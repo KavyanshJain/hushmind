@@ -1,0 +1,463 @@
+import Combine
+import Foundation
+import UserNotifications
+
+enum ScheduledReminder: Equatable, Sendable {
+    case task(UUID, Date)
+    case journal(JournalReminderTime)
+
+    static let taskPrefix = "hushmind.task."
+    static let journalID = "hushmind.journal.daily"
+    static let taskCategory = "hushmind.task"
+    static let journalCategory = "hushmind.journal"
+    static let versionKey = "due"
+
+    var identifier: String {
+        switch self {
+        case .task(let id, _): Self.taskPrefix + id.uuidString
+        case .journal: Self.journalID
+        }
+    }
+
+    static func owns(_ identifier: String) -> Bool {
+        identifier == journalID || identifier.hasPrefix(taskPrefix)
+    }
+}
+
+struct ReminderRequest {
+    let identifier: String
+    let value: ScheduledReminder?
+}
+
+enum ReminderAuthorization: Sendable {
+    case undecided, allowed, alertsOff, denied
+}
+
+@MainActor
+protocol ReminderNotifications {
+    func authorization() async -> ReminderAuthorization
+    func requestAuthorization() async throws
+    func pending() async -> [ReminderRequest]
+    func delivered() async -> [ReminderRequest]
+    func removePending(_ ids: [String])
+    func removeDelivered(_ ids: [String])
+    func add(_ reminder: ScheduledReminder) async throws
+}
+
+@MainActor
+private struct MacReminderNotifications: ReminderNotifications {
+    private var center: UNUserNotificationCenter { .current() }
+
+    func authorization() async -> ReminderAuthorization {
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .notDetermined: return .undecided
+        case .denied: return .denied
+        case .authorized, .provisional, .ephemeral:
+            return settings.alertSetting == .disabled ? .alertsOff : .allowed
+        @unknown default: return .denied
+        }
+    }
+
+    func requestAuthorization() async throws {
+        _ = try await center.requestAuthorization(options: [.alert, .sound])
+    }
+
+    func pending() async -> [ReminderRequest] {
+        await center.pendingNotificationRequests().map(Self.decode)
+    }
+
+    func delivered() async -> [ReminderRequest] {
+        await center.deliveredNotifications().map { Self.decode($0.request) }
+    }
+
+    func removePending(_ ids: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    func removeDelivered(_ ids: [String]) {
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    func add(_ reminder: ScheduledReminder) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = "Hushmind"
+        content.sound = .default
+        let trigger: UNNotificationTrigger
+        switch reminder {
+        case .task(_, let due):
+            let remaining = due.timeIntervalSinceNow
+            guard remaining > 0 else { return }
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
+            content.categoryIdentifier = ScheduledReminder.taskCategory
+            content.body = "You have a reminder."
+            content.userInfo = [ScheduledReminder.versionKey: due.timeIntervalSince1970]
+        case .journal(let time):
+            trigger = UNCalendarNotificationTrigger(dateMatching: time.components, repeats: true)
+            content.categoryIdentifier = ScheduledReminder.journalCategory
+            content.body = "It’s time to journal."
+        }
+        try await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+    }
+
+    private static func decode(_ request: UNNotificationRequest) -> ReminderRequest {
+        let id = request.identifier
+        var value: ScheduledReminder?
+        if request.content.categoryIdentifier == ScheduledReminder.taskCategory,
+           id.hasPrefix(ScheduledReminder.taskPrefix),
+           let task = UUID(uuidString: String(id.dropFirst(ScheduledReminder.taskPrefix.count))),
+           let timestamp = request.content.userInfo[ScheduledReminder.versionKey] as? Double,
+           timestamp.isFinite {
+            value = .task(task, Date(timeIntervalSince1970: timestamp))
+        } else if request.content.categoryIdentifier == ScheduledReminder.journalCategory,
+                  id == ScheduledReminder.journalID,
+                  let trigger = request.trigger as? UNCalendarNotificationTrigger,
+                  trigger.repeats, let hour = trigger.dateComponents.hour,
+                  let minute = trigger.dateComponents.minute,
+                  let time = JournalReminderTime(hour: hour, minute: minute) {
+            value = .journal(time)
+        }
+        return ReminderRequest(identifier: id, value: value)
+    }
+}
+
+@MainActor
+final class ReminderCenter: NSObject, ObservableObject {
+    @Published private(set) var tasks: [JournalTask] = []
+    @Published private(set) var journalTime: DateComponents?
+    @Published private(set) var notice: String?
+    @Published var requestedSource: UUID?
+    @Published var requestedReschedule: UUID?
+    var requestedSourceQuote: String?
+    var openJournal: (() -> Void)?
+
+    private let notifications: any ReminderNotifications
+    private var store: JournalStore?
+    private var waitingActions: [ReminderAction] = []
+    private var reconciler: Task<Void, Never>?
+    private var refreshNeeded = false
+    private var localProblem: String?
+    private var systemProblem: String?
+
+    override init() {
+        notifications = MacReminderNotifications()
+        super.init()
+    }
+
+    init(notifications: any ReminderNotifications) {
+        self.notifications = notifications
+        super.init()
+    }
+
+    func installNotificationHandler() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: ScheduledReminder.taskCategory, actions: [
+                UNNotificationAction(identifier: ReminderAction.done, title: "Done", options: []),
+                UNNotificationAction(identifier: ReminderAction.snooze, title: "Snooze 10 Minutes", options: []),
+                UNNotificationAction(identifier: ReminderAction.reschedule, title: "Reschedule", options: [.foreground])
+            ], intentIdentifiers: []),
+            UNNotificationCategory(identifier: ScheduledReminder.journalCategory, actions: [], intentIdentifiers: [])
+        ])
+    }
+
+    func attach(store: JournalStore) {
+        self.store = store
+        let actions = waitingActions
+        waitingActions.removeAll()
+        for action in actions { apply(action, to: store) }
+        queueRefresh()
+    }
+
+    func detach() {
+        store = nil
+        tasks = []
+        journalTime = nil
+        requestedSource = nil
+        requestedSourceQuote = nil
+        requestedReschedule = nil
+        localProblem = nil
+        systemProblem = nil
+        notice = nil
+    }
+
+    func prepareToClose() async {
+        await refresh()
+        detach()
+    }
+
+    @discardableResult
+    func confirm(entryID: UUID, source: String, title: String, due: Date) async -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !title.isEmpty else {
+            report("Enter a task title and source before confirming.")
+            return false
+        }
+        guard validate(due), let store = attachedStore() else { return false }
+        do {
+            guard try store.insertReminder(entryID: entryID, source: source, title: title, due: due) else {
+                report("This source already has a confirmed reminder.")
+                return false
+            }
+            report(nil)
+            await askForNotifications(ifAttachedTo: store)
+            await refresh()
+            return true
+        } catch {
+            report("Hushmind couldn’t confirm this reminder. Check that the entry is available for review.")
+            return false
+        }
+    }
+
+    func done(_ id: UUID) async {
+        guard let store = attachedStore() else { return }
+        do {
+            _ = try store.finishReminder(id: id)
+            report(nil)
+            await refresh()
+        } catch {
+            report("Hushmind couldn’t mark this task done.")
+        }
+    }
+
+    func snooze(_ id: UUID) async {
+        await reschedule(id, to: Date().addingTimeInterval(600))
+    }
+
+    @discardableResult
+    func reschedule(_ id: UUID, to due: Date, title: String? = nil) async -> Bool {
+        let title = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title?.isEmpty != true else {
+            report("Enter a task title before rescheduling.")
+            return false
+        }
+        guard validate(due), let store = attachedStore() else { return false }
+        do {
+            guard try store.moveReminder(id: id, to: due, title: title) else {
+                report("This task is no longer open.")
+                return false
+            }
+            report(nil)
+            await refresh()
+            return true
+        } catch {
+            report("Hushmind couldn’t reschedule this task.")
+            return false
+        }
+    }
+
+    @discardableResult
+    func setJournalReminder(hour: Int, minute: Int) async -> Bool {
+        guard let time = JournalReminderTime(hour: hour, minute: minute) else {
+            report("Choose a valid time for the daily reminder.")
+            return false
+        }
+        return await saveJournalReminder(time)
+    }
+
+    @discardableResult
+    func clearJournalReminder() async -> Bool {
+        await saveJournalReminder(nil)
+    }
+
+    func refresh() async {
+        queueRefresh()
+        await reconciler?.value
+    }
+
+    private func saveJournalReminder(_ time: JournalReminderTime?) async -> Bool {
+        guard let store = attachedStore() else { return false }
+        do {
+            try store.saveJournalReminder(time)
+            report(nil)
+            if time != nil { await askForNotifications(ifAttachedTo: store) }
+            await refresh()
+            return true
+        } catch {
+            report("Hushmind couldn’t update the daily reminder.")
+            return false
+        }
+    }
+
+    private func askForNotifications(ifAttachedTo store: JournalStore) async {
+        guard await notifications.authorization() == .undecided, self.store === store else { return }
+        do {
+            try await notifications.requestAuthorization()
+        } catch {
+            if self.store === store {
+                report("Hushmind couldn’t request notifications. Check Notifications in System Settings.")
+            }
+        }
+    }
+
+    private func attachedStore() -> JournalStore? {
+        if store == nil { report("Open the journal to change reminders.") }
+        return store
+    }
+
+    private func validate(_ due: Date) -> Bool {
+        guard due.timeIntervalSince1970.isFinite && due > Date() else {
+            report("Choose a reminder time in the future.")
+            return false
+        }
+        return true
+    }
+
+    private func report(_ problem: String?) {
+        localProblem = problem
+        notice = localProblem ?? systemProblem
+    }
+
+    private func queueRefresh() {
+        guard store != nil else { return }
+        refreshNeeded = true
+        guard reconciler == nil else { return }
+        reconciler = Task { [weak self] in
+            guard let self else { return }
+            while refreshNeeded, let store {
+                refreshNeeded = false
+                await reconcile(store)
+            }
+            reconciler = nil
+        }
+    }
+
+    private func reconcile(_ store: JournalStore) async {
+        let state: ReminderState
+        do {
+            state = try await Task.detached(priority: .utility) { try store.reminderState() }.value
+            guard self.store === store, !refreshNeeded else { return }
+        } catch {
+            report("Hushmind couldn’t read saved reminders.")
+            return
+        }
+        tasks = state.tasks
+        journalTime = state.journalTime?.components
+
+        let authorization = await notifications.authorization()
+        let pending = await notifications.pending()
+        let delivered = await notifications.delivered()
+        guard self.store === store, !refreshNeeded else { return }
+
+        let now = Date()
+        var current: [String: ScheduledReminder] = [:]
+        var future: [ScheduledReminder] = []
+        if let time = state.journalTime {
+            let reminder = ScheduledReminder.journal(time)
+            current[reminder.identifier] = reminder
+            future.append(reminder)
+        }
+        for task in state.tasks where !task.isDone {
+            let reminder = ScheduledReminder.task(task.id, task.due)
+            current[reminder.identifier] = reminder
+            if task.due > now { future.append(reminder) }
+        }
+
+        let expected = Set(future.map(\.identifier))
+        let obsoletePending = pending.filter {
+            ScheduledReminder.owns($0.identifier) &&
+                (!expected.contains($0.identifier) || $0.value != current[$0.identifier])
+        }.map(\.identifier)
+        let obsoleteDelivered = delivered.filter {
+            ScheduledReminder.owns($0.identifier) &&
+                ($0.value == nil || $0.value != current[$0.identifier])
+        }.map(\.identifier)
+        if !obsoletePending.isEmpty { notifications.removePending(obsoletePending) }
+        if !obsoleteDelivered.isEmpty { notifications.removeDelivered(obsoleteDelivered) }
+
+        var problem: String?
+        if !future.isEmpty {
+            switch authorization {
+            case .undecided, .denied:
+                problem = "Reminders are saved. Allow Hushmind notifications in System Settings to receive alerts."
+            case .alertsOff:
+                problem = "Hushmind banners are off. Check Notifications in System Settings."
+            case .allowed:
+                break
+            }
+        }
+        if authorization == .allowed || authorization == .alertsOff {
+            let existing = Set(pending.filter { $0.value != nil && $0.value == current[$0.identifier] }.map(\.identifier))
+            for reminder in future where !existing.contains(reminder.identifier) {
+                guard self.store === store, !refreshNeeded else { return }
+                do {
+                    try await notifications.add(reminder)
+                } catch {
+                    problem = "Reminders are saved. Hushmind couldn’t schedule all alerts and will retry when the app becomes active."
+                }
+            }
+        }
+        guard self.store === store, !refreshNeeded else { return }
+        systemProblem = problem
+        notice = localProblem ?? systemProblem
+    }
+
+    func receive(_ action: ReminderAction) {
+        guard let store else {
+            waitingActions.append(action)
+            return
+        }
+        apply(action, to: store)
+        queueRefresh()
+    }
+
+    private func apply(_ action: ReminderAction, to store: JournalStore) {
+        do {
+            if action.request == ScheduledReminder.journalID {
+                guard action.action == UNNotificationDefaultActionIdentifier,
+                      try store.reminderState().journalTime != nil else { return }
+                openJournal?()
+                return
+            }
+            guard action.request.hasPrefix(ScheduledReminder.taskPrefix),
+                  let id = UUID(uuidString: String(action.request.dropFirst(ScheduledReminder.taskPrefix.count))),
+                  let task = try store.reminderTask(id), !task.isDone,
+                  task.due.timeIntervalSince1970 == action.timestamp else { return }
+            report(nil)
+            switch action.action {
+            case ReminderAction.done:
+                _ = try store.finishReminder(id: id)
+            case ReminderAction.snooze:
+                _ = try store.moveReminder(id: id, to: Date().addingTimeInterval(600))
+            case ReminderAction.reschedule:
+                requestedReschedule = task.id
+                openJournal?()
+            case UNNotificationDefaultActionIdentifier:
+                requestedSourceQuote = task.source
+                requestedSource = task.entryID
+                openJournal?()
+            default:
+                break
+            }
+        } catch {
+            report("Hushmind couldn’t update this reminder from Notification Center.")
+        }
+    }
+}
+
+struct ReminderAction: Sendable {
+    static let done = "hushmind.task.done"
+    static let snooze = "hushmind.task.snooze"
+    static let reschedule = "hushmind.task.reschedule"
+
+    let action: String
+    let request: String
+    let timestamp: Double?
+}
+
+extension ReminderCenter: UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        let request = response.notification.request
+        guard ScheduledReminder.owns(request.identifier) else { return }
+        let action = ReminderAction(action: response.actionIdentifier, request: request.identifier,
+                                    timestamp: request.content.userInfo[ScheduledReminder.versionKey] as? Double)
+        await receive(action)
+    }
+}

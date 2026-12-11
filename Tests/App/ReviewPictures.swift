@@ -1,0 +1,164 @@
+#if HUSHMIND_QA
+import AppKit
+import SwiftUI
+import UserNotifications
+
+/// Exercises the native SwiftUI controls in the isolated, real QA app and records its composited windows.
+@MainActor enum ReviewPictures {
+    static func run(session: JournalSession, theme: JournalTheme, folder: URL) async throws {
+        let sample = "I felt relieved. Remind me to buy blue masking tape."
+        guard await session.saveText(sample), let journal = NSApp.windows.first(where: { $0.title == "Hushmind" }) else {
+            throw AppVerification.Failure("review pictures fixture was not ready")
+        }
+        defer { closeSheets(on: journal) }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .provisional])
+        NSApp.activate(ignoringOtherApps: true)
+        journal.center()
+        journal.makeKeyAndOrderFront(nil)
+        session.query = "blue masking tape"
+        try await AppVerification.until { session.entries.map(\.text) == [sample] }
+        guard let entry = session.entries.first else { throw AppVerification.Failure("pictures entry missing") }
+        try await press("journal.reviewEntry.\(entry.id)")
+        try await press("review.exclusion")
+        try await AppVerification.until { session.reviews.review?.excluded == true }
+        try await press("review.exclusion")
+        try await AppVerification.until { session.reviews.review?.excluded == false }
+        try await press("review.generate")
+        try await AppVerification.until { session.reviews.review?.generated != nil }
+        try await captureBoth("review", showing: "review.close", theme: theme, folder: folder)
+        try await press("review.setReminder")
+        try await require("reminder.ambiguous")
+        try await captureBoth("reminder-confirm", showing: "reminder.save", theme: theme, folder: folder)
+        try key(36, text: "\r", at: "reminder.save")
+        try await AppVerification.until { session.reminders.tasks.contains { $0.entryID == entry.id } }
+        try await absent("reminder.save")
+        try await press("review.acceptFeeling")
+        try await AppVerification.until { session.reviews.review?.feelings.first?.state == "confirmed" }
+        try key(53, text: "\u{1b}", at: "review.close")
+        try await absent("review.close")
+        try await press("journal.entry.\(entry.id)")
+        try await require("entry.review")
+        try key(15, text: "R", at: "entry.review", flags: [.command, .shift])
+        try await require("review.close")
+        try key(53, text: "\u{1b}", at: "review.close")
+        try await absent("review.close")
+        try key(53, text: "\u{1b}", at: "entry.review")
+        try await absent("entry.review")
+        try await press("journal.page.feelings")
+        try await require("feelings.source")
+        try await captureBoth("feelings", showing: "feelings.source", theme: theme, folder: folder)
+        try await press("journal.page.tasks")
+        guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }) else {
+            throw AppVerification.Failure("confirmed task missing")
+        }
+        try await captureBoth("tasks", showing: "tasks.source.\(task.id)", theme: theme, folder: folder)
+        try await press("tasks.source.\(task.id)")
+        try await require("entry.evidence")
+        try key(53, text: "\u{1b}", at: "entry.review")
+        try await absent("entry.evidence")
+        try await press("tasks.reschedule.\(task.id)")
+        try await require("reminder.save")
+        try key(53, text: "\u{1b}", at: "reminder.save")
+        try await absent("reminder.save")
+        try await press("tasks.snooze.\(task.id)")
+        try await AppVerification.until {
+            guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }) else { return false }
+            return abs(task.due.timeIntervalSinceNow - 600) < 15
+        }
+        try await press("tasks.done.\(task.id)")
+        try await AppVerification.until { session.reminders.tasks.first { $0.entryID == entry.id }?.isDone == true }
+        try await press("journal.settings")
+        try await require("settings.dailyTime")
+        try await captureBoth("notifications", showing: "settings.dailyTime", theme: theme, folder: folder)
+        try await press("settings.saveDailyReminder")
+        try await AppVerification.until { session.reminders.journalTime?.hour == 20 }
+        try await press("settings.clearDailyReminder")
+        try await AppVerification.until { session.reminders.journalTime == nil }
+    }
+
+    private static func captureBoth(_ name: String, showing identifier: String, theme: JournalTheme, folder: URL) async throws {
+        try await require(identifier)
+        for appearance in [JournalAppearance.light, .dark] {
+            theme.appearance = appearance
+            theme.accent = appearance == .light ? .iris : .moss
+            guard let window = ReviewControlAnchor.target(identifier)?.window else { throw AppVerification.Failure("no window for " + name) }
+            let url = folder.appendingPathComponent(name + "-" + appearance.rawValue + ".png")
+            var parent = window
+            while let sheetParent = parent.sheetParent { parent = sheetParent }
+            try await WindowPictures.capture(parent, at: url)
+        }
+    }
+
+    private static func closeSheets(on window: NSWindow) {
+        if let sheet = window.attachedSheet {
+            closeSheets(on: sheet)
+            window.endSheet(sheet)
+        }
+    }
+
+    private static func require(_ identifier: String) async throws {
+        do { try await AppVerification.until({ ReviewControlAnchor.target(identifier) != nil }, seconds: 4) }
+        catch { throw AppVerification.Failure("control unavailable: " + identifier) }
+    }
+
+    private static func absent(_ identifier: String) async throws {
+        do { try await AppVerification.until({ ReviewControlAnchor.target(identifier) == nil }, seconds: 4) }
+        catch { throw AppVerification.Failure("control remained open: " + identifier) }
+    }
+
+    private static func press(_ identifier: String) async throws {
+        try await require(identifier)
+        ReviewControlAnchor.target(identifier)?.scrollToVisible(ReviewControlAnchor.target(identifier)?.bounds ?? .zero)
+        try await Task.sleep(for: .milliseconds(250))
+        guard let target = ReviewControlAnchor.target(identifier), let window = target.window else {
+            throw AppVerification.Failure("control lost its window: " + identifier)
+        }
+        let bounds = target.convert(target.bounds, to: nil)
+        let location = NSPoint(x: bounds.midX, y: bounds.midY)
+        for type: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ) else { throw AppVerification.Failure("could not send a mouse event") }
+            NSApp.postEvent(event, atStart: false)
+        }
+    }
+
+    private static func key(_ code: UInt16, text: String, at identifier: String, flags: NSEvent.ModifierFlags = []) throws {
+        guard let window = ReviewControlAnchor.target(identifier)?.window,
+              let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: text,
+                charactersIgnoringModifiers: text.lowercased(), isARepeat: false, keyCode: code
+              ) else { throw AppVerification.Failure("could not send a key event at " + identifier) }
+        NSApp.postEvent(event, atStart: false)
+    }
+}
+
+/// Locates test controls for local AppKit event delivery without global accessibility permission.
+struct ReviewControlAnchor: NSViewRepresentable {
+    let identifier: String
+    static let isEnabled = ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "reviewPictures"
+    private static var views: [String: NSHashTable<NSView>] = [:]
+
+    private final class Marker: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = Marker()
+        let group = Self.views[identifier, default: .weakObjects()]
+        group.add(view)
+        Self.views[identifier] = group
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    static func target(_ identifier: String) -> NSView? {
+        views[identifier]?.allObjects.first {
+            $0.window?.isVisible == true && !$0.isHiddenOrHasHiddenAncestor && !$0.bounds.isEmpty
+        }
+    }
+}
+#endif

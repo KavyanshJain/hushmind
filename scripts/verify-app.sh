@@ -17,7 +17,20 @@ export HUSHMIND_QA_DIR="$qa_dir"
 export HUSHMIND_QA_WAV="$repo/.local/whisper.cpp-1.9.6/samples/jfk.wav"
 export HUSHMIND_QA_FIXTURE="$fixture"
 phases=(seed resume scale scale scale scale scale interrupt recoverMount pictures)
-if [[ "${1:-}" == "microphone" ]]; then
+if [[ "${1:-}" == "review" ]]; then
+  phases=(reviewUpgrade reviewReopen reviewVoice)
+  say -v Samantha -o "$qa_dir/review.aiff" "I felt scattered this morning. I finally sent the application. Maybe I'll call Sam. Remind me tomorrow at eleven AM to send Maya the draft."
+  export HUSHMIND_QA_REVIEW_WAV="$qa_dir/review.wav"
+  ffmpeg -hide_banner -loglevel error -i "$qa_dir/review.aiff" -ar 16000 -ac 1 "$HUSHMIND_QA_REVIEW_WAV"
+  Tests/Milestone2/seed-v1.sh "$qa_dir/legacy"
+  export HUSHMIND_QA_FIXTURE="$qa_dir/legacy/Journal.sqlite3"
+elif [[ "${1:-}" == "reviewPictures" ]]; then
+  phases=(reviewPictures)
+  Tests/Milestone2/seed-v1.sh "$qa_dir/legacy"
+  export HUSHMIND_QA_FIXTURE="$qa_dir/legacy/Journal.sqlite3"
+elif [[ "${1:-}" == "launch" ]]; then
+  phases=(scale scale scale scale scale scale)
+elif [[ "${1:-}" == "microphone" ]]; then
   phases=(microphone)
 elif [[ "${1:-}" == "load" ]]; then
   phases=(load)
@@ -26,7 +39,7 @@ elif [[ "${1:-}" == "load" ]]; then
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
   fi
 elif [[ -n "${1:-}" ]]; then
-  print -u2 "Usage: scripts/verify-app.sh [microphone|load]"
+  print -u2 "Usage: scripts/verify-app.sh [microphone|load|launch|review|reviewPictures]"
   exit 2
 fi
 for phase in "${phases[@]}"; do
@@ -40,6 +53,9 @@ for phase in "${phases[@]}"; do
   "$repo/.build/Acceptance/Hushmind.app/Contents/MacOS/Hushmind" > "$qa_dir/runtime.log" 2>&1
   cat "$HUSHMIND_QA_DIR/$phase.json"
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["result"] == "passed"' "$HUSHMIND_QA_DIR/$phase.json"
+  if [[ -f "$HUSHMIND_QA_DIR/$phase-profile.json" ]]; then
+    cp "$HUSHMIND_QA_DIR/$phase-profile.json" "$qa_dir/$phase-$HUSHMIND_QA_STARTED-profile.json"
+  fi
   cp "$HUSHMIND_QA_DIR/$phase.json" "$qa_dir/$phase-$HUSHMIND_QA_STARTED.json"
 done
 print "\nVerified Hushmind using $qa_dir"

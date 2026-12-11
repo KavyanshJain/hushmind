@@ -10,6 +10,7 @@
 		0997F478D7147B06B46C1691 /* SwiftUILoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A15EE5ED784579420C15392 /* SwiftUILoad.swift */; };
 		1179E69135DEA697DC2A3A48 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ADEE13288315318BA429C25 /* PreferencesView.swift */; };
 		189D0FF5198E8515ACB99D03 /* HushmindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */; };
+		2EFFF3042B1436AFD20F69C0 /* ReminderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853F43E5F80D789980ED5384 /* ReminderView.swift */; };
 		3ECB64D4C9DF4353554F77FE /* JournalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6895DAB3CE32408A15D634 /* JournalSession.swift */; };
 		3F0DDB891F043472E82231E8 /* WindowPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */; };
 		4694C62CCCA30664C65442AC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DD2A015A5869191D1B6A37D /* Assets.xcassets */; };
@@ -19,9 +20,17 @@
 		6D9BD95CADBA1933E0135023 /* LocalSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A879F72D2806CE8DD66448 /* LocalSpeech.swift */; };
 		7264252E9690503F02166858 /* RecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C22C1DE8042008DD5A247B /* RecorderView.swift */; };
 		8EC1EA51C49091D232AE15EE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3D3FE11228BAEFD74B2D12 /* Models.swift */; };
+		8EC502E01F6450076DFDC61D /* ReminderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7D26CE74485A6ED8F6E24B /* ReminderStore.swift */; };
 		9CC602905D4875A21E436A64 /* AppVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146AB219D5E421A27E006025 /* AppVerification.swift */; };
 		A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */; };
+		B836C8B7D95076ED97683350 /* ReviewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BD48CE5A19176A25747BFD /* ReviewStore.swift */; };
 		BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A83920EAB4F91CD15771A /* JournalView.swift */; };
+		C2E5E97166E01F22FA5B2CAC /* AcceptanceReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */; };
+		CA232E61BF4B1723BDB8D7D3 /* ReviewAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C54127A822BF17F17A85DE /* ReviewAnalysis.swift */; };
+		CF32E4410C0C9623E38B37A1 /* ReviewPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */; };
+		E432635EF54E52A31D4AD2F8 /* ReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB365ABAC9122BC5A3E85CEE /* ReminderCenter.swift */; };
+		FC0176DA640AEEF19D954109 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD41EC77F08A66A86DBC795D /* ReviewView.swift */; };
+		FFE3E3D79A3E8A67B65E4BE6 /* ReviewCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E056104CA94425E2FA5BC40 /* ReviewCenter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,9 +38,14 @@
 		146AB219D5E421A27E006025 /* AppVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVerification.swift; sourceTree = "<group>"; };
 		1C3A83920EAB4F91CD15771A /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
 		29A879F72D2806CE8DD66448 /* LocalSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSpeech.swift; sourceTree = "<group>"; };
+		2A7D26CE74485A6ED8F6E24B /* ReminderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderStore.swift; sourceTree = "<group>"; };
 		2ADEE13288315318BA429C25 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
+		2E056104CA94425E2FA5BC40 /* ReviewCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewCenter.swift; sourceTree = "<group>"; };
+		33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPictures.swift; sourceTree = "<group>"; };
 		3455CD2E416E58B1C1606D05 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
 		3F6E110D66A54F79FDA7A21C /* JournalVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalVault.swift; sourceTree = "<group>"; };
+		47C54127A822BF17F17A85DE /* ReviewAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewAnalysis.swift; sourceTree = "<group>"; };
+		58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcceptanceReview.swift; sourceTree = "<group>"; };
 		618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HushmindApp.swift; sourceTree = "<group>"; };
 		63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPictures.swift; sourceTree = "<group>"; };
 		6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneCapture.swift; sourceTree = "<group>"; };
@@ -39,15 +53,21 @@
 		6D3D3FE11228BAEFD74B2D12 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		7A6895DAB3CE32408A15D634 /* JournalSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalSession.swift; sourceTree = "<group>"; };
 		80C22C1DE8042008DD5A247B /* RecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderView.swift; sourceTree = "<group>"; };
+		853F43E5F80D789980ED5384 /* ReminderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderView.swift; sourceTree = "<group>"; };
 		8F309503B426B3A293677D58 /* Hushmind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hushmind.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB365ABAC9122BC5A3E85CEE /* ReminderCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderCenter.swift; sourceTree = "<group>"; };
+		D7BD48CE5A19176A25747BFD /* ReviewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewStore.swift; sourceTree = "<group>"; };
 		DF2ED77FA419C526EB16048E /* JournalTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalTheme.swift; sourceTree = "<group>"; };
+		FD41EC77F08A66A86DBC795D /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
 		1213F7E232F3432AE6E561C1 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */,
 				146AB219D5E421A27E006025 /* AppVerification.swift */,
+				33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */,
 				6A15EE5ED784579420C15392 /* SwiftUILoad.swift */,
 				63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */,
 			);
@@ -55,11 +75,22 @@
 			path = Tests/App;
 			sourceTree = "<group>";
 		};
+		2B2E5555D9CB9C2D3264E211 /* Reminders */ = {
+			isa = PBXGroup;
+			children = (
+				AB365ABAC9122BC5A3E85CEE /* ReminderCenter.swift */,
+				2A7D26CE74485A6ED8F6E24B /* ReminderStore.swift */,
+			);
+			path = Reminders;
+			sourceTree = "<group>";
+		};
 		391E9C22F815A287AB9BB2E4 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				C5B8686D9239D55B576ED684 /* App */,
 				DBFB789610A4A7CAA7E5AB32 /* Core */,
+				2B2E5555D9CB9C2D3264E211 /* Reminders */,
+				9AE1DFE4D0A252B6202F3BFE /* Review */,
 				3C61A0121089022F940D99D9 /* Speech */,
 				B08F3E222F92F088F9049B6C /* Storage */,
 				9E87CFD72036B6E3BD6BAF2B /* UI */,
@@ -84,6 +115,16 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
+		9AE1DFE4D0A252B6202F3BFE /* Review */ = {
+			isa = PBXGroup;
+			children = (
+				47C54127A822BF17F17A85DE /* ReviewAnalysis.swift */,
+				2E056104CA94425E2FA5BC40 /* ReviewCenter.swift */,
+				D7BD48CE5A19176A25747BFD /* ReviewStore.swift */,
+			);
+			path = Review;
+			sourceTree = "<group>";
+		};
 		9E87CFD72036B6E3BD6BAF2B /* UI */ = {
 			isa = PBXGroup;
 			children = (
@@ -91,6 +132,8 @@
 				1C3A83920EAB4F91CD15771A /* JournalView.swift */,
 				2ADEE13288315318BA429C25 /* PreferencesView.swift */,
 				80C22C1DE8042008DD5A247B /* RecorderView.swift */,
+				853F43E5F80D789980ED5384 /* ReminderView.swift */,
+				FD41EC77F08A66A86DBC795D /* ReviewView.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -239,6 +282,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C2E5E97166E01F22FA5B2CAC /* AcceptanceReview.swift in Sources */,
 				9CC602905D4875A21E436A64 /* AppVerification.swift in Sources */,
 				189D0FF5198E8515ACB99D03 /* HushmindApp.swift in Sources */,
 				3ECB64D4C9DF4353554F77FE /* JournalSession.swift in Sources */,
@@ -251,6 +295,14 @@
 				8EC1EA51C49091D232AE15EE /* Models.swift in Sources */,
 				1179E69135DEA697DC2A3A48 /* PreferencesView.swift in Sources */,
 				7264252E9690503F02166858 /* RecorderView.swift in Sources */,
+				E432635EF54E52A31D4AD2F8 /* ReminderCenter.swift in Sources */,
+				8EC502E01F6450076DFDC61D /* ReminderStore.swift in Sources */,
+				2EFFF3042B1436AFD20F69C0 /* ReminderView.swift in Sources */,
+				CA232E61BF4B1723BDB8D7D3 /* ReviewAnalysis.swift in Sources */,
+				FFE3E3D79A3E8A67B65E4BE6 /* ReviewCenter.swift in Sources */,
+				CF32E4410C0C9623E38B37A1 /* ReviewPictures.swift in Sources */,
+				B836C8B7D95076ED97683350 /* ReviewStore.swift in Sources */,
+				FC0176DA640AEEF19D954109 /* ReviewView.swift in Sources */,
 				0997F478D7147B06B46C1691 /* SwiftUILoad.swift in Sources */,
 				3F0DDB891F043472E82231E8 /* WindowPictures.swift in Sources */,
 			);

@@ -1,0 +1,163 @@
+import Foundation
+import UserNotifications
+
+private enum CheckError: Error {
+    case failed(String)
+    case injected
+}
+
+@MainActor
+private final class NotificationDouble: ReminderNotifications {
+    var permission = ReminderAuthorization.undecided
+    var authorizationRequests = 0
+    var additions = 0
+    var failAdd = false
+    var queued: [String: ReminderRequest] = [:]
+    var posted: [String: ReminderRequest] = [:]
+
+    func authorization() async -> ReminderAuthorization { permission }
+    func requestAuthorization() async throws {
+        authorizationRequests += 1
+        permission = .denied
+    }
+    func pending() async -> [ReminderRequest] { Array(queued.values) }
+    func delivered() async -> [ReminderRequest] { Array(posted.values) }
+    func removePending(_ ids: [String]) { for id in ids { queued.removeValue(forKey: id) } }
+    func removeDelivered(_ ids: [String]) { for id in ids { posted.removeValue(forKey: id) } }
+    func add(_ reminder: ScheduledReminder) async throws {
+        if failAdd { throw CheckError.injected }
+        additions += 1
+        queued[reminder.identifier] = ReminderRequest(identifier: reminder.identifier, value: reminder)
+    }
+}
+
+@main
+struct ReminderChecks {
+    @MainActor
+    static func main() async throws {
+        let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        let store = try JournalStore(root: directory)
+        let entry = UUID()
+        let title = "Send the fictional test notes"
+        let source = "I need to send the fictional test notes tomorrow."
+        try store.saveText(id: entry, text: source)
+        let notifications = NotificationDouble()
+        let reminders = ReminderCenter(notifications: notifications)
+        reminders.attach(store: store)
+        await reminders.refresh()
+        try check(notifications.authorizationRequests == 0 && notifications.queued.isEmpty, "Opening prompts or schedules nothing")
+        let due = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) + 3_600)
+        let confirmed = await reminders.confirm(entryID: entry, source: source, title: title, due: due)
+        try check(confirmed, "Confirmation persists before notification permission")
+        try check(notifications.authorizationRequests == 1, "Permission requested once after confirmation")
+        try check(notifications.queued.isEmpty && reminders.notice != nil, "Denied permission leaves an in-app notice")
+        guard let task = reminders.tasks.first else { throw CheckError.failed("In-app task survives denial") }
+        try check(task.title == title && task.source == source && task.due == due, "Confirmation preserves reviewed task")
+        let duplicate = await reminders.confirm(entryID: entry, source: source, title: "Different", due: .distantFuture)
+        try check(!duplicate && reminders.tasks.count == 1 && reminders.tasks.first == task, "Retry cannot replace confirmed task")
+        let past = await reminders.confirm(entryID: entry, source: "Past idea", title: title, due: .distantPast)
+        try check(!past && reminders.tasks.count == 1, "Past date rejected without creating a task")
+        _ = try store.setReviewExcluded(id: entry, excluded: true)
+        let excluded = await reminders.confirm(entryID: entry, source: "Excluded idea", title: title, due: due)
+        try check(!excluded && reminders.tasks.count == 1, "Exclusion blocks additional confirmations")
+
+        notifications.permission = .allowed
+        notifications.failAdd = true
+        await reminders.refresh()
+        try check(notifications.queued.isEmpty && reminders.tasks.count == 1, "Scheduling failure preserves task")
+        notifications.failAdd = false
+        await reminders.refresh()
+        let initial = ScheduledReminder.task(task.id, due)
+        let id = initial.identifier
+        try check(notifications.queued[id]?.value == initial, "Permission change or scheduling failure recovered on refresh")
+        let additions = notifications.additions
+        await reminders.refresh()
+        try check(notifications.additions == additions, "Refreshing existing request does not resubmit it")
+
+        let stale = ReminderAction(action: ReminderAction.done, request: id, timestamp: due.timeIntervalSince1970)
+        notifications.posted[id] = notifications.queued[id]
+        let newDue = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) + 1_800)
+        let blank = await reminders.reschedule(task.id, to: newDue, title: "  ")
+        try check(!blank, "Blank task title is rejected")
+        try check(reminders.tasks.first == task && notifications.queued[id]?.value == initial,
+                  "Rejecting a title leaves the task and request intact")
+        let newTitle = "Send the revised fictional notes"
+        try check(await reminders.reschedule(task.id, to: newDue, title: newTitle), "Reschedule saved")
+        try check(notifications.queued.count == 1 && notifications.queued[id]?.value == .task(task.id, newDue) &&
+                  notifications.posted[id] == nil, "Rescheduling keeps one request and cancels stale delivery")
+        reminders.receive(stale)
+        await reminders.refresh()
+        try check(reminders.tasks.first?.isDone == false, "Stale notification response cannot complete a rescheduled task")
+
+        let reopenedStore = try JournalStore(root: directory)
+        await reminders.prepareToClose()
+        try check(notifications.queued[id] != nil, "Quitting preserves valid reminders")
+        let reopened = ReminderCenter(notifications: notifications)
+        var openings = 0
+        reopened.openJournal = { openings += 1 }
+        reopened.receive(ReminderAction(action: UNNotificationDefaultActionIdentifier, request: id,
+                                        timestamp: newDue.timeIntervalSince1970))
+        try check(openings == 0, "Cold-start response waits for journal access")
+        reopened.attach(store: reopenedStore)
+        await reopened.refresh()
+        try check(reopened.tasks.count == 1 && reopened.tasks.first?.title == newTitle &&
+                  reopened.tasks.first?.due == newDue && reopened.tasks.first?.source == source &&
+                  notifications.queued.count == 1, "The updated wording, time and single request survive reopen")
+        try check(reopened.requestedSource == entry && reopened.requestedSourceQuote == source && openings == 1,
+                  "Default notification response routes to the exact source")
+        reopened.receive(ReminderAction(action: ReminderAction.reschedule, request: id,
+                                        timestamp: newDue.timeIntervalSince1970))
+        try check(reopened.requestedReschedule == task.id && openings == 2, "Reschedule response opens the task editor")
+        let snoozeStarted = Date()
+        reopened.receive(ReminderAction(action: ReminderAction.snooze, request: id,
+                                        timestamp: newDue.timeIntervalSince1970))
+        await reopened.refresh()
+        guard let snoozed = reopened.tasks.first?.due else { throw CheckError.failed("Snoozed time missing") }
+        try check((599...602).contains(snoozed.timeIntervalSince(snoozeStarted)), "Snooze uses ten minutes")
+        try check(reopened.tasks.first?.title == newTitle, "Snooze preserves the edited title")
+        try check(notifications.queued[id]?.value == .task(task.id, snoozed), "Snooze replaces the pending request")
+        notifications.posted[id] = notifications.queued[id]
+        reopened.receive(ReminderAction(action: ReminderAction.done, request: id,
+                                        timestamp: snoozed.timeIntervalSince1970))
+        await reopened.refresh()
+        try check(reopened.tasks.first?.isDone == true && notifications.queued[id] == nil && notifications.posted[id] == nil,
+                  "Done persists and cancels pending and delivered requests")
+
+        _ = try store.setReviewExcluded(id: entry, excluded: false)
+        try check(await reopened.confirm(entryID: entry, source: "A second fictional action", title: title, due: due),
+                  "Different reviewed source can be confirmed")
+        let deleted = try reopened.tasks.first(where: { !$0.isDone }).unwrap("Second reminder missing")
+        let deletedID = ScheduledReminder.task(deleted.id, due).identifier
+        notifications.posted[deletedID] = notifications.queued[deletedID]
+        try reopenedStore.delete(id: entry)
+        await reopened.refresh()
+        try check(reopened.tasks.isEmpty && notifications.queued[deletedID] == nil && notifications.posted[deletedID] == nil,
+                  "Deleting the source cascades and clears task notifications")
+
+        try check(await reopened.setJournalReminder(hour: 18, minute: 32), "Manual recurring time saved")
+        let journalID = ScheduledReminder.journalID
+        let firstTime = JournalReminderTime(hour: 18, minute: 32)!
+        try check(notifications.queued[journalID]?.value == .journal(firstTime), "One daily notice scheduled")
+        _ = await reopened.setJournalReminder(hour: 20, minute: 15)
+        let nextTime = JournalReminderTime(hour: 20, minute: 15)!
+        try check(notifications.queued.count == 1 && notifications.queued[journalID]?.value == .journal(nextTime),
+                  "Changing recurring time replaces existing request")
+        try check(try JournalStore(root: directory).reminderState().journalTime == nextTime, "Daily schedule survives reopen")
+        notifications.posted[journalID] = notifications.queued[journalID]
+        try check(await reopened.clearJournalReminder(), "Manual recurring time cleared")
+        try check(reopened.journalTime == nil && notifications.queued.isEmpty && notifications.posted.isEmpty,
+                  "Clearing daily reminder cancels pending and delivered occurrences")
+        print("Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.")
+    }
+
+    private static func check(_ condition: Bool, _ message: String) throws {
+        guard condition else { throw CheckError.failed(message) }
+    }
+}
+
+private extension Optional {
+    func unwrap(_ failure: String) throws -> Wrapped {
+        guard let self else { throw CheckError.failed(failure) }
+        return self
+    }
+}

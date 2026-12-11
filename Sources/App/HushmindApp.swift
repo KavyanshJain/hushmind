@@ -3,13 +3,21 @@ import SwiftUI
 
 @MainActor
 final class HushmindDelegate: NSObject, NSApplicationDelegate {
-    var session: JournalSession?
+    static let session = JournalSession()
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        Self.session.reminders.installNotificationHandler()
+        Self.session.open()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if Self.session.ready { Task { await Self.session.reminders.refresh() } }
+    }
     private var terminating = false
     private var vaultClosed = false
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if vaultClosed { return .terminateNow }
-        guard let session else { return .terminateNow }
+        let session = Self.session
         guard !terminating else { return .terminateCancel }
         terminating = true
         Task {
@@ -30,7 +38,7 @@ final class HushmindDelegate: NSObject, NSApplicationDelegate {
 @main
 struct HushmindApp: App {
     @NSApplicationDelegateAdaptor(HushmindDelegate.self) private var delegate
-    @StateObject private var session = JournalSession()
+    @StateObject private var session = HushmindDelegate.session
     @StateObject private var theme = JournalTheme()
     @StateObject private var recorder = RecorderPanelController()
 
@@ -54,10 +62,12 @@ struct HushmindApp: App {
                 }
             }
             .environmentObject(session)
+            .environmentObject(session.reviews)
+            .environmentObject(session.reminders)
             .environmentObject(theme)
             .preferredColorScheme(theme.colorScheme)
+            .background { JournalWindowRouter(reminders: session.reminders) }
             .onAppear {
-                delegate.session = session
                 recorder.installShortcut(session: session, theme: theme)
                 if !session.ready { session.open() }
                 #if HUSHMIND_QA
@@ -74,6 +84,7 @@ struct HushmindApp: App {
         }
         Settings {
             PreferencesView()
+                .environmentObject(session.reminders)
                 .environmentObject(session)
                 .environmentObject(theme)
                 .preferredColorScheme(theme.colorScheme)
@@ -92,5 +103,18 @@ private struct StatusMenu: View {
             openWindow(id: "journal")
             NSRunningApplication.current.activate(options: [.activateAllWindows])
         }, openRecorder: showRecorder)
+    }
+}
+
+private struct JournalWindowRouter: View {
+    @Environment(\.openWindow) private var openWindow
+    let reminders: ReminderCenter
+    var body: some View {
+        Color.clear.onAppear {
+            reminders.openJournal = {
+                openWindow(id: "journal")
+                NSRunningApplication.current.activate(options: [.activateAllWindows])
+            }
+        }
     }
 }

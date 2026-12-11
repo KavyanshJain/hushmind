@@ -5,10 +5,13 @@ struct JournalView: View {
 
     @EnvironmentObject private var session: JournalSession
     @EnvironmentObject private var theme: JournalTheme
+    @EnvironmentObject private var reminders: ReminderCenter
     @Environment(\.colorScheme) private var scheme
     @FocusState private var searchFocused: Bool
     @State private var presentWriter = false
-    @State private var selected: JournalEntry?
+    @State private var page = JournalPage.journal
+    @State private var presentedEntry: EntryPresentation?
+    @State private var reschedule: JournalTask?
     @State private var timelinePosition = ScrollPosition(edge: .top)
 
     private var palette: JournalPalette { theme.palette(scheme) }
@@ -18,7 +21,7 @@ struct JournalView: View {
         HStack(spacing: 0) {
             sidebar
                 .frame(width: 225)
-            timeline
+            readingPane
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.paper)
                 .overlay(alignment: .leading) { Rectangle().fill(palette.rule).frame(width: 1) }
@@ -28,8 +31,51 @@ struct JournalView: View {
         .tint(palette.accent)
         .frame(minWidth: 720, minHeight: 470)
         .sheet(isPresented: $presentWriter) { EntryEditor(entry: nil) }
-        .sheet(item: $selected) { EntryEditor(entry: $0) }
+        .sheet(item: $presentedEntry) { presentation in
+            if presentation.review {
+                EntryReviewView(entry: presentation.entry)
+            } else {
+                EntryEditor(entry: presentation.entry, evidence: presentation.evidence)
+            }
+        }
+        .sheet(item: $reschedule) { TaskRescheduleView(task: $0) }
         .onChange(of: session.query) { _, _ in timelinePosition.scrollTo(edge: .top) }
+        .task(id: reminders.requestedSource) {
+            guard let id = reminders.requestedSource else { return }
+            let source = reminders.requestedSourceQuote
+            await showSource(id, evidence: source)
+            if reminders.requestedSource == id {
+                reminders.requestedSourceQuote = nil
+                reminders.requestedSource = nil
+            }
+        }
+        .task(id: reminders.requestedReschedule) {
+            guard let id = reminders.requestedReschedule else { return }
+            page = .tasks
+            await reminders.refresh()
+            reschedule = reminders.tasks.first { $0.id == id && !$0.isDone }
+            if reminders.requestedReschedule == id { reminders.requestedReschedule = nil }
+        }
+    }
+
+    @ViewBuilder private var readingPane: some View {
+        switch page {
+        case .journal:
+            timeline
+        case .tasks:
+            JournalTasksView(onSource: { task in
+                Task { await showSource(task.entryID, evidence: task.source) }
+            }, onReschedule: { reschedule = $0 })
+        case .feelings:
+            JournalFeelingsView(onSource: { feeling in
+                Task { await showSource(feeling.entryID, evidence: feeling.quote) }
+            })
+        }
+    }
+
+    private func showSource(_ id: UUID, evidence: String?) async {
+        guard let entry = await session.entry(id: id), !Task.isCancelled else { return }
+        presentedEntry = EntryPresentation(entry: entry, evidence: evidence)
     }
 
     // Stable app identity and capture controls stay alongside the changing reading surface.
@@ -49,17 +95,11 @@ struct JournalView: View {
             searchField
                 .padding(.bottom, 15)
 
-            HStack(spacing: 9) {
-                Image(systemName: "book.closed")
-                    .font(.system(size: 13, weight: .medium))
-                Text("Journal").font(.system(size: 13, weight: .semibold))
-                Spacer(minLength: 4)
+            VStack(spacing: 3) {
+                sidebarButton(.journal, title: "Journal", symbol: "book.closed")
+                sidebarButton(.tasks, title: "Tasks", symbol: "checkmark.circle")
+                sidebarButton(.feelings, title: "Feelings", symbol: "heart.text.clipboard")
             }
-            .padding(10)
-            .foregroundStyle(palette.accent)
-            .background(palette.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isSelected)
 
             Spacer(minLength: 20)
             GlassEffectContainer(spacing: 8) {
@@ -105,11 +145,28 @@ struct JournalView: View {
             }
             .buttonStyle(.borderless)
             .foregroundStyle(palette.muted)
-            .accessibilityIdentifier("journal.settings")
+            .journalControl("journal.settings")
         }
         .padding(.horizontal, 19)
         .padding(.top, 25)
         .padding(.bottom, 22)
+    }
+
+    private func sidebarButton(_ destination: JournalPage, title: String, symbol: String) -> some View {
+        Button {
+            page = destination
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 13, weight: page == destination ? .semibold : .medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(JournalRowStyle(palette: palette))
+        .foregroundStyle(page == destination ? palette.accent : palette.ink)
+        .background(page == destination ? palette.accent.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .accessibilityAddTraits(page == destination ? .isSelected : [])
+        .journalControl("journal.page.\(destination)")
     }
 
     private var searchField: some View {
@@ -127,6 +184,7 @@ struct JournalView: View {
                 .accessibilityLabel("Search entries")
                 .accessibilityIdentifier("journal.search")
                 .onExitCommand { session.query = "" }
+                .onChange(of: session.query) { _, _ in page = .journal }
             if !session.query.isEmpty {
                 Button {
                     session.query = ""
@@ -153,7 +211,7 @@ struct JournalView: View {
                 .allowsHitTesting(false)
         }
         .background {
-            Button("Focus Search") { searchFocused = true }
+            Button("Focus Search") { page = .journal; searchFocused = true }
                 .keyboardShortcut("f")
                 .opacity(0)
                 .accessibilityHidden(true)
@@ -221,14 +279,7 @@ struct JournalView: View {
                     dateColumn(day.date)
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(day.entries) { entry in
-                            Button {
-                                selected = entry
-                            } label: {
-                                TimelineEntryRow(entry: entry, palette: palette)
-                            }
-                            .buttonStyle(JournalRowStyle(palette: palette))
-                            .accessibilityHint("Open entry")
-                            .accessibilityIdentifier("journal.entry")
+                            timelineRow(entry)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -244,6 +295,30 @@ struct JournalView: View {
                     .padding(.top, 18)
                     .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    private func timelineRow(_ entry: JournalEntry) -> some View {
+        HStack(alignment: .top, spacing: 7) {
+            Button {
+                presentedEntry = EntryPresentation(entry: entry)
+            } label: {
+                TimelineEntryRow(entry: entry, palette: palette)
+            }
+            .buttonStyle(JournalRowStyle(palette: palette))
+            .accessibilityHint("Open entry")
+            .journalControl("journal.entry.\(entry.id)")
+
+            Button("Review entry", systemImage: "text.magnifyingglass") {
+                presentedEntry = EntryPresentation(entry: entry, review: true)
+            }
+            .buttonStyle(JournalGlassButtonStyle(palette: palette, height: 27))
+            .font(.system(size: 11, weight: .medium))
+            .fixedSize()
+            .padding(.top, 6)
+            .help("Review the saved entry")
+            .accessibilityLabel("Review entry from \(entry.created.formatted(date: .abbreviated, time: .shortened))")
+            .journalControl("journal.reviewEntry.\(entry.id)")
         }
     }
 
@@ -301,6 +376,17 @@ struct JournalView: View {
         }
         return days
     }
+}
+
+private enum JournalPage {
+    case journal, tasks, feelings
+}
+
+private struct EntryPresentation: Identifiable {
+    let entry: JournalEntry
+    var review = false
+    var evidence: String?
+    var id: UUID { entry.id }
 }
 
 private struct JournalDay: Identifiable {
@@ -383,6 +469,7 @@ private func entryPreview(_ entry: JournalEntry) -> String {
 
 private struct EntryEditor: View {
     let entry: JournalEntry?
+    let evidence: String?
 
     @EnvironmentObject private var session: JournalSession
     @EnvironmentObject private var theme: JournalTheme
@@ -393,10 +480,12 @@ private struct EntryEditor: View {
     @State private var showingOriginal = false
     @State private var deleting = false
     @State private var saving = false
+    @State private var reviewing = false
     @State private var error: String?
 
-    init(entry: JournalEntry?) {
+    init(entry: JournalEntry?, evidence: String? = nil) {
         self.entry = entry
+        self.evidence = evidence
         _draft = State(initialValue: entry?.text ?? "")
     }
 
@@ -415,7 +504,14 @@ private struct EntryEditor: View {
                     .foregroundStyle(palette.accent)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if let current { entryMenu(current) }
+                if let current {
+                    Button("Review entry", systemImage: "text.magnifyingglass") { reviewing = true }
+                        .buttonStyle(JournalGlassButtonStyle(palette: palette))
+                        .keyboardShortcut("r", modifiers: [.command, .shift])
+                        .help("Review the saved entry")
+                        .journalControl("entry.review")
+                    entryMenu(current)
+                }
             }
 
             Text(current == nil ? "Write a thought" : isVoice ? "Voice note" : "Written entry")
@@ -424,13 +520,26 @@ private struct EntryEditor: View {
                 .accessibilityAddTraits(.isHeader)
             if let current, !current.original.isEmpty {
                 Picker("Text version", selection: $showingOriginal) {
-                    Text("Entry").tag(false)
+                    Text(current.text == current.original ? "Entry" : "Edited entry").tag(false)
                     Text(isVoice ? "Original transcript" : "Original text").tag(true)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 290)
                 .accessibilityLabel("Text version")
+            }
+            if let evidence, !evidence.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Source excerpt")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                    ViewThatFits(in: .vertical) {
+                        SourceQuote(text: evidence, palette: palette)
+                        ScrollView { SourceQuote(text: evidence, palette: palette) }
+                    }
+                    .frame(maxHeight: 66, alignment: .topLeading)
+                }
+                .journalControl("entry.evidence")
             }
             if let current, current.text.isEmpty, isVoice {
                 voiceNotice(current)
@@ -491,6 +600,9 @@ private struct EntryEditor: View {
         .preferredColorScheme(theme.colorScheme)
         .onAppear { editing = current == nil }
         .onDisappear { session.stopPlayback() }
+        .sheet(isPresented: $reviewing) {
+            if let current { EntryReviewView(entry: current) }
+        }
         .onChange(of: current?.text) { oldValue, newValue in
             if draft == (oldValue ?? "") { draft = newValue ?? "" }
         }

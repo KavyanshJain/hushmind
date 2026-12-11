@@ -25,8 +25,8 @@ enum JournalStoreError: LocalizedError {
 /// A journal store lives for one mount of the protected vault. Calls may come from
 /// different executors, but the connection and associated file operations share one lock.
 final class JournalStore: @unchecked Sendable {
-    private let lock = NSLock()
-    private let db: OpaquePointer
+    let lock = NSLock()
+    let db: OpaquePointer
     private let audioDirectory: URL
     private let stagingDirectory: URL
     private let files = FileManager.default
@@ -59,6 +59,7 @@ final class JournalStore: @unchecked Sendable {
         let journalMode = try rows("PRAGMA journal_mode = WAL", []) { string($0, 0) }.first
         guard journalMode == "wal" else { throw JournalStoreError.database(SQLITE_CANTOPEN) }
         try execute("""
+            PRAGMA foreign_keys = ON;
             PRAGMA temp_store = MEMORY;
             PRAGMA synchronous = FULL;
             PRAGMA fullfsync = ON;
@@ -90,35 +91,45 @@ final class JournalStore: @unchecked Sendable {
             }
             bindings.append(contentsOf: [.integer(Int64(limit)), .integer(Int64(max(0, offset)))])
             return try rows("""
-                SELECT e.id, e.created, e.text, e.original, e.kind, e.status, e.audio IS NOT NULL
+                SELECT e.id, e.created, e.text, e.original, e.kind, e.status, e.audio IS NOT NULL, e.creation_zone
                 \(source)
                 ORDER BY e.created DESC, e.rowid DESC
                 LIMIT ? OFFSET ?
-                """, bindings) { stmt in
-                guard let id = UUID(uuidString: string(stmt, 0)) else {
-                    throw JournalStoreError.database(SQLITE_CORRUPT)
-                }
-                return JournalEntry(id: id, created: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 1)),
-                                    text: string(stmt, 2), original: string(stmt, 3), kind: string(stmt, 4),
-                                    status: string(stmt, 5), hasAudio: sqlite3_column_int(stmt, 6) != 0)
-            }
+                """, bindings, readEntry)
+        }
+    }
+
+    private func readEntry(_ row: OpaquePointer) throws -> JournalEntry {
+        guard let id = UUID(uuidString: string(row, 0)) else { throw JournalStoreError.database(SQLITE_CORRUPT) }
+        return JournalEntry(id: id, created: Date(timeIntervalSince1970: sqlite3_column_double(row, 1)),
+                            text: string(row, 2), original: string(row, 3), kind: string(row, 4),
+                            status: string(row, 5), hasAudio: sqlite3_column_int(row, 6) != 0,
+                            creationZoneID: sqlite3_column_type(row, 7) == SQLITE_NULL ? nil : string(row, 7))
+    }
+
+    func entry(id: UUID) throws -> JournalEntry? {
+        try lock.withLock {
+            try rows("""
+                SELECT id, created, text, original, kind, status, audio IS NOT NULL, creation_zone
+                FROM entries WHERE id = ?
+                """, [.uuid(id)], readEntry).first
         }
     }
 
     func saveText(id: UUID, text: String) throws {
         try lock.withLock {
             try run("""
-                INSERT INTO entries (id, created, text, original, kind, status)
-                VALUES (?, ?, ?, ?, 'text', 'none')
+                INSERT INTO entries (id, created, text, original, kind, status, creation_zone)
+                VALUES (?, ?, ?, ?, 'text', 'none', ?)
                 ON CONFLICT(id) DO NOTHING
-                """, [.uuid(id), .date(Date()), .text(text), .text(text)])
+                """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)])
             if sqlite3_changes(db) == 0 {
                 try requireKind(id, "text")
             }
         }
     }
 
-    func saveAudio(id: UUID, staged: URL, transcribe: Bool) throws {
+    func saveAudio(id: UUID, staged: URL, transcribe: Bool, recordedAt: Date = Date(), zone: TimeZone = .current) throws {
         try lock.withLock {
             if let kind = try entryKind(id) {
                 guard kind == "voice" else { throw JournalStoreError.entryUnavailable }
@@ -144,9 +155,9 @@ final class JournalStore: @unchecked Sendable {
                 try Self.syncDirectory(audioDirectory)
                 try transaction {
                     try run("""
-                        INSERT INTO entries (id, created, text, original, kind, status, audio)
-                        VALUES (?, ?, '', '', 'voice', ?, ?)
-                        """, [.uuid(id), .date(Date()), .text(transcribe ? "pending" : "none"), .text(name)])
+                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone)
+                        VALUES (?, ?, '', '', 'voice', ?, ?, ?)
+                        """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"), .text(name), .text(zone.identifier)])
                     try run("INSERT OR IGNORE INTO file_removals (directory, name) VALUES ('staging', ?)",
                             [.text(stageName)])
                 }
@@ -281,8 +292,10 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 1:
+        case 2:
             return
+        case 1:
+            break
         case 0:
             try transaction {
                 try execute("""
@@ -336,6 +349,19 @@ final class JournalStore: @unchecked Sendable {
             }
         default:
             throw JournalStoreError.unsupportedSchema
+        }
+        try transaction {
+            // Age-based retention also covers audio-only entries. Restrict the scan to
+            // recordings so opening a large written journal does not walk its timeline.
+            try execute("""
+                ALTER TABLE entries ADD COLUMN creation_zone TEXT;
+                DROP INDEX entries_retention;
+                CREATE INDEX entries_retention ON entries(created)
+                WHERE audio IS NOT NULL;
+                """)
+            try migrateReview()
+            try migrateReminders()
+            try execute("PRAGMA user_version = 2")
         }
     }
 
@@ -450,7 +476,7 @@ final class JournalStore: @unchecked Sendable {
         }.joined(separator: " AND ")
     }
 
-    private enum Value {
+    enum Value {
         case text(String)
         case real(Double)
         case integer(Int64)
@@ -459,7 +485,7 @@ final class JournalStore: @unchecked Sendable {
         static func date(_ value: Date) -> Self { .real(value.timeIntervalSince1970) }
     }
 
-    private func transaction<T>(_ operation: () throws -> T) throws -> T {
+    func transaction<T>(_ operation: () throws -> T) throws -> T {
         try execute("BEGIN IMMEDIATE")
         do {
             let result = try operation()
@@ -471,18 +497,18 @@ final class JournalStore: @unchecked Sendable {
         }
     }
 
-    private func execute(_ sql: String) throws {
+    func execute(_ sql: String) throws {
         try check(sqlite3_exec(db, sql, nil, nil, nil))
     }
 
-    private func run(_ sql: String, _ bindings: [Value]) throws {
+    func run(_ sql: String, _ bindings: [Value]) throws {
         try withStatement(sql, bindings) { statement in
             let status = sqlite3_step(statement)
             guard status == SQLITE_DONE else { throw JournalStoreError.database(status) }
         }
     }
 
-    private func rows<T>(_ sql: String, _ bindings: [Value],
+    func rows<T>(_ sql: String, _ bindings: [Value],
                          _ read: (OpaquePointer) throws -> T) throws -> [T] {
         try withStatement(sql, bindings) { statement in
             var results: [T] = []
@@ -521,7 +547,7 @@ final class JournalStore: @unchecked Sendable {
         return try operation(statement)
     }
 
-    private func string(_ statement: OpaquePointer, _ column: Int32) -> String {
+    func string(_ statement: OpaquePointer, _ column: Int32) -> String {
         guard let value = sqlite3_column_text(statement, column) else { return "" }
         let count = Int(sqlite3_column_bytes(statement, column))
         return String(decoding: UnsafeBufferPointer(start: value, count: count), as: UTF8.self)

@@ -8,6 +8,13 @@ struct JournalEntry: Identifiable, Hashable, Sendable {
     let kind: String
     let status: String
     let hasAudio: Bool
+    var creationZoneID: String? = nil
+
+    var reviewCalendar: Calendar {
+        var calendar = Calendar.current
+        if let creationZoneID, let zone = TimeZone(identifier: creationZoneID) { calendar.timeZone = zone }
+        return calendar
+    }
 }
 
 struct SpeechJob: Sendable {

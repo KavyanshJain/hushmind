@@ -27,6 +27,7 @@ struct PreferencesView: View {
 
                 settingsSection("Appearance", symbol: "circle.lefthalf.filled") { appearanceControls }
                 settingsSection("Local Speech", symbol: "waveform") { speechControls }
+                settingsSection("Notifications", symbol: "bell") { DailyReminderSettings() }
                 settingsSection("Recording Retention", symbol: "externaldrive") { retentionControls }
 
                 if let message = session.message, !message.isEmpty {
@@ -164,7 +165,13 @@ struct PreferencesView: View {
             }
             Text(session.retentionDays == 0
                  ? "Audio is removed as soon as its transcript is saved."
-                 : "Audio is removed when it reaches the age you choose. Recordings awaiting a transcript are kept.")
+                 : session.retentionDays == -1
+                 ? "Audio stays on this Mac until you clear it or delete the entry."
+                 : "Audio is removed at the chosen age. Recordings awaiting a transcript are kept.")
+                .font(.system(size: 11))
+                .foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Written entries and transcripts stay in your journal until you delete them.")
                 .font(.system(size: 11))
                 .foregroundStyle(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)

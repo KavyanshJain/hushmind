@@ -132,6 +132,18 @@ struct JournalMark: View {
 }
 
 extension View {
+    @ViewBuilder func journalControl(_ identifier: String) -> some View {
+        #if HUSHMIND_QA
+        if ReviewControlAnchor.isEnabled {
+            accessibilityIdentifier(identifier).background(ReviewControlAnchor(identifier: identifier))
+        } else {
+            accessibilityIdentifier(identifier)
+        }
+        #else
+        accessibilityIdentifier(identifier)
+        #endif
+    }
+
     func recorderGlass(
         _ palette: JournalPalette,
         radius: CGFloat,

@@ -30,8 +30,10 @@ enum AppVerification {
                         "I nearly skipped the garden this morning. Sat by the pond for ten minutes and watched a kingfisher return to the same branch."
                     ] { guard await s.saveText(note) else { throw Failure("fictional entry save") } }
                 }
-                try await until({ !s.entries.isEmpty })
                 let startTime = Double(env["HUSHMIND_QA_STARTED"] ?? "") ?? Date().timeIntervalSince1970
+                metrics["vault_ready_ms"] = String(format: "%.1f", (Date().timeIntervalSince1970-startTime)*1000)
+                try await until({ !s.entries.isEmpty })
+                metrics["first_rows_ms"] = String(format: "%.1f", (Date().timeIntervalSince1970-startTime)*1000)
                 // Deliver one complete AppKit display pass with the loaded rows.
                 NSApp.windows.first(where: { $0.title == "Hushmind" })?.displayIfNeeded()
                 recorder.show(session: s, theme: theme)
@@ -41,6 +43,14 @@ enum AppVerification {
                 metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
                 metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
                 switch phase {
+                case "reviewUpgrade", "reviewReopen":
+                    let result = try await AcceptanceReview.run(session: s, reopen: phase == "reviewReopen")
+                    metrics.merge(result) { _, new in new }
+                case "reviewVoice":
+                    guard let wav = env["HUSHMIND_QA_REVIEW_WAV"] else { throw Failure("missing fictional review audio") }
+                    metrics.merge(try await AcceptanceReview.reviewSpeech(session: s, wav: URL(fileURLWithPath: wav))) { _, new in new }
+                case "reviewPictures":
+                    try await ReviewPictures.run(session: s, theme: theme, folder: folder)
                 case "seed":
                     s.setProcessingPaused(true)
                     theme.appearance = .dark; theme.accent = .moss

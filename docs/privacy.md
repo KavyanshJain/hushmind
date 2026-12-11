@@ -8,6 +8,12 @@ While the app is open, the volume is mounted and readable to processes with suff
 
 Journal editors and the search field disable system Writing Tools and automatic correction. The bundled speech helper runs in a separate process with network operations denied by a macOS sandbox profile. A missing helper or a failed inference leaves the recording available for retry. A model is opened only by an active job and the process exits after that job. User preferences contain appearance, retention, processing settings and the chosen model path. There is no account, remote inference client, journal-content telemetry, or runtime model downloader. Hushmind discards speech-engine diagnostic output and captures transcripts over a private pipe.
 
+## Optional review and notifications
+
+Review uses the entry’s saved text only when you request generation. Source quotations, suggested and confirmed feelings, edits to the organisation, task wording and reminder times are stored inside the same vault. Excluding an entry omits it from tracked feelings and disables new suggestions. Confirmed tasks can still be managed. Deleting the entry cascades to its associated review and tasks.
+
+After confirmation, macOS Notification Center receives a generic message, an opaque identifier and timing information so it can deliver while the vault is closed. The alert omits names, journal passages, feeling labels and task wording. Notification permission is independent of saving the task.
+
 ## Retention
 
 The default is 30 days from recording. Custom positive day counts expire completed and audio-only recordings. Pending, failed and in-progress transcriptions keep their source for retry. The immediate setting removes audio after a successful transcript and keeps audio-only entries. Forever disables age expiry. Expiry runs at open, at a daily boundary while running, when settings change and after a transcription completes.

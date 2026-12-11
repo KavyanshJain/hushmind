@@ -148,6 +148,8 @@ struct StorageChecks {
         try store.delete(id: durableVoice)
         try require(try store.list(query: "badiya", offset: 0, limit: 10).isEmpty, "deletion updates FTS")
 
+        try checkReviewAndExpiry(store, root: root)
+
         let reap = UUID().uuidString + ".wav"
         let fakeOrphan = root.appendingPathComponent("Audio").appendingPathComponent(reap)
         try Data("interrupted handoff".utf8).write(to: fakeOrphan)
@@ -155,6 +157,57 @@ struct StorageChecks {
         try require(!FileManager.default.fileExists(atPath: fakeOrphan.path), "reopen reaps unreferenced recording names")
 
         print("PASS: abrupt-process durable save, FTS, pagination, interrupted jobs, retry, edit preservation, retention, clear, deletion and file reconciliation")
+    }
+
+    private static func checkReviewAndExpiry(_ store: JournalStore, root: URL) throws {
+        let cutoff = Date(timeIntervalSince1970: 1_800_000_000 - 30 * 86_400)
+        let travelID = UUID()
+        let zone = try unwrap(TimeZone(identifier: "Pacific/Auckland"), "fixture zone")
+        try store.saveAudio(id: travelID, staged: makeRecording(root, travelID), transcribe: false, recordedAt: cutoff, zone: zone)
+        let recorded = try unwrap(store.entry(id: travelID), "recorded entry")
+        try require(recorded.created == cutoff && recorded.reviewCalendar.timeZone == zone, "capture date and time zone survive save")
+        for transcribe in [true, false] {
+            for seconds in [-1, 0, 1] {
+                let id = UUID()
+                try store.saveAudio(id: id, staged: makeRecording(root, id), transcribe: transcribe)
+                if transcribe {
+                    let job = try unwrap(store.claim(), "dated recording claimed")
+                    try store.complete(job, text: "I felt relieved. I felt scattered.")
+                }
+                try store.run("UPDATE entries SET created=? WHERE id=?", [.date(cutoff.addingTimeInterval(Double(seconds))), .uuid(id)])
+                try store.pruneAudio(olderThan: cutoff, includeAudioOnly: true)
+                let entry = try unwrap(store.entry(id: id), "retention preserves entry")
+                try require(entry.hasAudio == (seconds > 0), "expiry at 30 days using dated fixtures")
+                if transcribe {
+                    try require(entry.original == entry.text && entry.text.contains("relieved"), "expiry preserves words")
+                }
+            }
+        }
+        let id = UUID()
+        try store.saveText(id: id, text: "I felt relieved. I felt scattered.")
+        var entry = try unwrap(store.entry(id: id), "written review fixture")
+        let first = try store.saveGeneratedReview(entry: entry, result: ReviewAnalysis.generate(text: entry.text, created: entry.created, calendar: .current))
+        let dismissed = try unwrap(first.feelings.first { $0.label == "relieved" }, "relieved suggestion")
+        let confirmed = try unwrap(first.feelings.first { $0.label == "scattered" }, "scattered suggestion")
+        _ = try store.updateFeeling(entryID: id, id: dismissed.id, label: dismissed.label, state: "dismissed")
+        _ = try store.updateFeeling(entryID: id, id: confirmed.id, label: "Overloaded", state: "confirmed")
+        try store.update(id: id, text: entry.text + " I sent the message.")
+        entry = try unwrap(store.entry(id: id), "edited review fixture")
+        let output = ReviewAnalysis.generate(text: entry.text, created: entry.created, calendar: .current)
+        _ = try store.saveGeneratedReview(entry: entry, result: output)
+        let reopened = try JournalStore(root: root)
+        let saved = try reopened.loadReview(id: id)
+        try require(saved.feelings.contains { $0.id == dismissed.id && $0.state == "dismissed" }, "dismissal survives regeneration and reopen")
+        try require(try reopened.feelingHistory().map(\.label) == ["Overloaded"], "only confirmed vocabulary enters history")
+        _ = try reopened.setReviewExcluded(id: id, excluded: true)
+        try require(try reopened.feelingHistory().isEmpty, "excluded entry omitted from history")
+        do {
+            _ = try reopened.saveGeneratedReview(entry: entry, result: output)
+            throw Failure("excluded generation was accepted")
+        } catch ReviewError.excluded {}
+        _ = try reopened.setReviewExcluded(id: id, excluded: false)
+        try reopened.delete(id: id)
+        try require(try reopened.feelingHistory().isEmpty, "delete cascades to feelings")
     }
 
     private static func saveAndExit(root: URL) throws {

@@ -47,3 +47,9 @@ xcrun swiftc -swift-version 6 -parse-as-library Tests/Speech/FoundationModelsPro
   -o .local/foundation-models-probe
 .local/foundation-models-probe
 ```
+
+## Candidates for the mixed-language evaluation
+
+Oriserve Apex targets Roman-script Hindi-English transcription. A local English regression check and naturally spoken fictional Hindi-English recordings are needed before choosing it as a default. The current project selects OpenAI Whisper and accepts compatible local whisper.cpp models. [Oriserve Apex model card](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex)
+
+Sarvam lists Apple silicon support and commercial-partnership access for the Edge runtime. The product page describes both fully offline operation and an optional cloud overflow path. Hushmind would need an offline-only integration and explicit redistribution rights for its free Mac release. Those rights and hardware results have yet to be verified for this project. [Sarvam Edge](https://www.sarvam.ai/products/edge)

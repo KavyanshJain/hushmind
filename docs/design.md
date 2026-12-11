@@ -10,6 +10,16 @@ The interaction references emphasize distinct controls, keyboard focus, material
 - [Liquid Glass UI component guidance](https://liquidglass.onemorethink.dev/docs/ai)
 - [Applying Liquid Glass to custom SwiftUI views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views)
 
+## Entry review and reminders
+
+Review is available on each saved entry in the timeline and from entry detail. Opening a review loads its saved state. Use Organise Entry to run the local analysis, or Exclude Entry to opt that entry out. The review labels the generated organisation, edited organisation, and the text used as evidence. Generated passages keep the journal’s words. Entry detail shows the original transcript and current entry text.
+
+Feeling suggestions stay beside their quotes until you act. Accept or rename a feeling to add it to the Feelings page. Dismiss removes it from that history. A confirmed feeling links to its source entry and quote.
+
+Reminder suggestions open a form with an editable title, date, and time. Ambiguous suggestions ask you to choose a time. A past date requires a new time before the form can save. Confirm adds the reminder to Tasks, where you can open its source, complete it, snooze it for ten minutes, or edit its title and time. Settings offers a separate daily journal notification with a time you choose. Notification previews use generic wording.
+
+The sheets share the journal’s paper surface and accent colors. Their glass controls use the same solid backing when reduced transparency is enabled. Entry detail offers Shift–Command–R for Review. Escape closes sheets, Command–Return saves organisation or feeling edits, and Return confirms the reminder form.
+
 ## Native appearance and keyboard checks
 
 The visual fixture runs the shipping SwiftUI views and the same floating AppKit panel on macOS 27.2.1. It uses fictional entries, a deterministic level signal, and separate appearance preferences. The screenshots under `screenshots/app` come from the integrated app. The images linked here are from the isolated fixture.

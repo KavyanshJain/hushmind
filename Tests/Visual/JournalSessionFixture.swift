@@ -56,6 +56,8 @@ final class JournalSession: ObservableObject {
 
     func loadMore() { canLoadMore = false }
 
+    func entry(id: UUID) async -> JournalEntry? { fixtureEntries.first { $0.id == id } }
+
     func saveText(_ text: String) async -> Bool {
         recordEntry(text: text, kind: "text", status: "none", hasAudio: false)
         return true

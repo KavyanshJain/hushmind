@@ -15,12 +15,16 @@ struct VisualHost: App {
     @StateObject private var session = JournalSession()
     @StateObject private var recorder = RecorderPanelController()
     @StateObject private var theme = JournalTheme(defaults: UserDefaults(suiteName: "HushmindVisualFixture")!)
+    @StateObject private var reviews = ReviewCenter()
+    @StateObject private var reminders = ReminderCenter()
 
     var body: some Scene {
         Window("Hushmind Visual Fixture", id: "visual-fixture") {
             JournalView { recorder.show(session: session, theme: theme) }
                 .environmentObject(session)
                 .environmentObject(theme)
+                .environmentObject(reviews)
+                .environmentObject(reminders)
                 .visualAccessibilityPreview
                 .preferredColorScheme(theme.colorScheme)
                 .onAppear {
@@ -33,6 +37,7 @@ struct VisualHost: App {
             PreferencesView()
                 .environmentObject(session)
                 .environmentObject(theme)
+                .environmentObject(reminders)
                 .visualAccessibilityPreview
         }
     }

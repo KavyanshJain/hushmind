@@ -1,10 +1,10 @@
 # Hushmind for Mac
 
-Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. The first milestone captures a thought without asking for a title or category. The release app in this workspace includes the multilingual speech model.
+Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. Capture a thought without a title or category. Reopen it whenever you want to organise your words, name a feeling or set a reminder. The release app in this workspace includes the multilingual speech model.
 
 ## Launch
 
-From the project directory:
+For the verified Milestone 2 build on the development Mac, quit the previous Hushmind instance and open `.build/Milestone2/Hushmind.app`. After a standard rebuild, launch from the project directory:
 
 ```sh
 open .build/Release/Hushmind.app
@@ -20,6 +20,9 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Keep audio without processing | Choose **Options → Save Audio Only**. Open the entry to play it or request a transcript later. |
 | Write | Press **Command–N** in the journal, or choose **Write** in Quick Capture. **Command–Return** saves. |
 | Search and edit | Press **Command–F**, enter a word or prefix, then open a result. Edit the passage and save. The original remains available. |
+| Review an existing entry | Open the journal, search for a phrase and choose **Review entry** on the result. Generate a review to see the local suggestions. |
+| Set a reminder | From a review, choose a suggested reminder, edit its wording and time, and confirm. Open **Tasks** to snooze, reschedule, complete or return to the source passage. |
+| See confirmed feelings | Open **Feelings** in the journal. Accept or rename feelings in each entry’s review. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
 
 The shortcut registers while Hushmind runs. The menu-bar item also opens Quick Capture. If the microphone is denied, use **Write** immediately or enable Hushmind in **System Settings → Privacy & Security → Microphone**.
@@ -39,10 +42,11 @@ After adding or removing source files, regenerate the Xcode project with `xcodeg
 ## Verification
 
 - [Protection, retention and recovery](docs/privacy.md)
+- [Everyday journaling and Milestone 2 checks](docs/milestone-2.md)
 - [Mac acceptance and load measurements](docs/verification.md)
 - [SQLite fixtures and search timings](docs/storage.md)
 - [Local speech, model provenance and language evaluation](docs/speech.md)
 - [Themes and keyboard controls](docs/design.md)
 - [Warm light and graphite screenshots](docs/screenshots/appearances.jpg)
 
-Reminders, optional organization and feeling review, editable memory, grounded reflections and weekly notifications belong to later milestones. Android and sync are outside this build.
+Editable memory, grounded reflections, Romanized Hinglish evaluation and encrypted backup are on the roadmap.
