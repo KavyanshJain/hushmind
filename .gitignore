@@ -1,0 +1,17 @@
+.build/
+.local/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# Local journal, recording and speech assets
+*.sparsebundle/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.wav
+*.aiff
+ggml-*.bin
+.env
+.env.local

@@ -1,0 +1,441 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0997F478D7147B06B46C1691 /* SwiftUILoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A15EE5ED784579420C15392 /* SwiftUILoad.swift */; };
+		1179E69135DEA697DC2A3A48 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ADEE13288315318BA429C25 /* PreferencesView.swift */; };
+		189D0FF5198E8515ACB99D03 /* HushmindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */; };
+		3ECB64D4C9DF4353554F77FE /* JournalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6895DAB3CE32408A15D634 /* JournalSession.swift */; };
+		3F0DDB891F043472E82231E8 /* WindowPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */; };
+		4694C62CCCA30664C65442AC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DD2A015A5869191D1B6A37D /* Assets.xcassets */; };
+		475B27E6C28BEC59B80F9FB7 /* JournalVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6E110D66A54F79FDA7A21C /* JournalVault.swift */; };
+		5613344BB27175ED9136C10A /* JournalTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2ED77FA419C526EB16048E /* JournalTheme.swift */; };
+		606A3A3889BF983119086BE1 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3455CD2E416E58B1C1606D05 /* JournalStore.swift */; };
+		6D9BD95CADBA1933E0135023 /* LocalSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A879F72D2806CE8DD66448 /* LocalSpeech.swift */; };
+		7264252E9690503F02166858 /* RecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C22C1DE8042008DD5A247B /* RecorderView.swift */; };
+		8EC1EA51C49091D232AE15EE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3D3FE11228BAEFD74B2D12 /* Models.swift */; };
+		9CC602905D4875A21E436A64 /* AppVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146AB219D5E421A27E006025 /* AppVerification.swift */; };
+		A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */; };
+		BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A83920EAB4F91CD15771A /* JournalView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0DD2A015A5869191D1B6A37D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		146AB219D5E421A27E006025 /* AppVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVerification.swift; sourceTree = "<group>"; };
+		1C3A83920EAB4F91CD15771A /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
+		29A879F72D2806CE8DD66448 /* LocalSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSpeech.swift; sourceTree = "<group>"; };
+		2ADEE13288315318BA429C25 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
+		3455CD2E416E58B1C1606D05 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
+		3F6E110D66A54F79FDA7A21C /* JournalVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalVault.swift; sourceTree = "<group>"; };
+		618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HushmindApp.swift; sourceTree = "<group>"; };
+		63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPictures.swift; sourceTree = "<group>"; };
+		6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneCapture.swift; sourceTree = "<group>"; };
+		6A15EE5ED784579420C15392 /* SwiftUILoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUILoad.swift; sourceTree = "<group>"; };
+		6D3D3FE11228BAEFD74B2D12 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		7A6895DAB3CE32408A15D634 /* JournalSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalSession.swift; sourceTree = "<group>"; };
+		80C22C1DE8042008DD5A247B /* RecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderView.swift; sourceTree = "<group>"; };
+		8F309503B426B3A293677D58 /* Hushmind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hushmind.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF2ED77FA419C526EB16048E /* JournalTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalTheme.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1213F7E232F3432AE6E561C1 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				146AB219D5E421A27E006025 /* AppVerification.swift */,
+				6A15EE5ED784579420C15392 /* SwiftUILoad.swift */,
+				63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */,
+			);
+			name = App;
+			path = Tests/App;
+			sourceTree = "<group>";
+		};
+		391E9C22F815A287AB9BB2E4 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				C5B8686D9239D55B576ED684 /* App */,
+				DBFB789610A4A7CAA7E5AB32 /* Core */,
+				3C61A0121089022F940D99D9 /* Speech */,
+				B08F3E222F92F088F9049B6C /* Storage */,
+				9E87CFD72036B6E3BD6BAF2B /* UI */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		3C61A0121089022F940D99D9 /* Speech */ = {
+			isa = PBXGroup;
+			children = (
+				29A879F72D2806CE8DD66448 /* LocalSpeech.swift */,
+				6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */,
+			);
+			path = Speech;
+			sourceTree = "<group>";
+		};
+		915C8693E18207AB85E52947 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				0DD2A015A5869191D1B6A37D /* Assets.xcassets */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		9E87CFD72036B6E3BD6BAF2B /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				DF2ED77FA419C526EB16048E /* JournalTheme.swift */,
+				1C3A83920EAB4F91CD15771A /* JournalView.swift */,
+				2ADEE13288315318BA429C25 /* PreferencesView.swift */,
+				80C22C1DE8042008DD5A247B /* RecorderView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		AA69A088835517885D7374A8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8F309503B426B3A293677D58 /* Hushmind.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AECC27AFCB884459AA7EC1EF = {
+			isa = PBXGroup;
+			children = (
+				1213F7E232F3432AE6E561C1 /* App */,
+				915C8693E18207AB85E52947 /* Config */,
+				391E9C22F815A287AB9BB2E4 /* Sources */,
+				AA69A088835517885D7374A8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B08F3E222F92F088F9049B6C /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				3455CD2E416E58B1C1606D05 /* JournalStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		C5B8686D9239D55B576ED684 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		DBFB789610A4A7CAA7E5AB32 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				7A6895DAB3CE32408A15D634 /* JournalSession.swift */,
+				3F6E110D66A54F79FDA7A21C /* JournalVault.swift */,
+				6D3D3FE11228BAEFD74B2D12 /* Models.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		94C608941296AFF9B1D4911E /* Hushmind */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F58E8E1247D7CA429537F82 /* Build configuration list for PBXNativeTarget "Hushmind" */;
+			buildPhases = (
+				D38BEAB7242935DD4946E161 /* Sources */,
+				79D09D15CA1FC990F26C01F4 /* Resources */,
+				8084DC7BD9BC4610A186AF1E /* Embed offline speech runtime and model */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Hushmind;
+			packageProductDependencies = (
+			);
+			productName = Hushmind;
+			productReference = 8F309503B426B3A293677D58 /* Hushmind.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		96AB27A412AF3F29D719EE43 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					94C608941296AFF9B1D4911E = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = E9FAC68E0859C9F69B430ECF /* Build configuration list for PBXProject "Hushmind" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AECC27AFCB884459AA7EC1EF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AA69A088835517885D7374A8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				94C608941296AFF9B1D4911E /* Hushmind */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		79D09D15CA1FC990F26C01F4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4694C62CCCA30664C65442AC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		8084DC7BD9BC4610A186AF1E /* Embed offline speech runtime and model */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/.local/whisper-cli",
+				"$(SRCROOT)/.local/models/ggml-base.bin",
+				"$(SRCROOT)/docs/speech-whisper-cpp-license.txt",
+				"$(SRCROOT)/docs/speech-openai-whisper-license.txt",
+			);
+			name = "Embed offline speech runtime and model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/whisper-cli",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/models/ggml-base.bin",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Licenses/whisper.cpp.txt",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Licenses/OpenAI-Whisper.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nmkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/models\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses\"\n/bin/cp \"$SRCROOT/.local/whisper-cli\" \"$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/whisper-cli\"\n/bin/cp \"$SRCROOT/.local/models/ggml-base.bin\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/models/ggml-base.bin\"\n/bin/cp \"$SRCROOT/docs/speech-whisper-cpp-license.txt\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses/whisper.cpp.txt\"\n/bin/cp \"$SRCROOT/docs/speech-openai-whisper-license.txt\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses/OpenAI-Whisper.txt\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D38BEAB7242935DD4946E161 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9CC602905D4875A21E436A64 /* AppVerification.swift in Sources */,
+				189D0FF5198E8515ACB99D03 /* HushmindApp.swift in Sources */,
+				3ECB64D4C9DF4353554F77FE /* JournalSession.swift in Sources */,
+				606A3A3889BF983119086BE1 /* JournalStore.swift in Sources */,
+				5613344BB27175ED9136C10A /* JournalTheme.swift in Sources */,
+				475B27E6C28BEC59B80F9FB7 /* JournalVault.swift in Sources */,
+				BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */,
+				6D9BD95CADBA1933E0135023 /* LocalSpeech.swift in Sources */,
+				A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */,
+				8EC1EA51C49091D232AE15EE /* Models.swift in Sources */,
+				1179E69135DEA697DC2A3A48 /* PreferencesView.swift in Sources */,
+				7264252E9690503F02166858 /* RecorderView.swift in Sources */,
+				0997F478D7147B06B46C1691 /* SwiftUILoad.swift in Sources */,
+				3F0DDB891F043472E82231E8 /* WindowPictures.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		9BD360C78CEF0FCAB4B0C52C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		B4D7766106828AC22457208F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Hushmind.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.journal;
+				PRODUCT_NAME = Hushmind;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		D71BE1AF4C6A768207C9104C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		EE41C6FE4D3DF5EDCF75086E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Hushmind.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.journal;
+				PRODUCT_NAME = Hushmind;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5F58E8E1247D7CA429537F82 /* Build configuration list for PBXNativeTarget "Hushmind" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4D7766106828AC22457208F /* Debug */,
+				EE41C6FE4D3DF5EDCF75086E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E9FAC68E0859C9F69B430ECF /* Build configuration list for PBXProject "Hushmind" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D71BE1AF4C6A768207C9104C /* Debug */,
+				9BD360C78CEF0FCAB4B0C52C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 96AB27A412AF3F29D719EE43 /* Project object */;
+}

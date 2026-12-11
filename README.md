@@ -1,0 +1,48 @@
+# Hushmind for Mac
+
+Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. The first milestone captures a thought without asking for a title or category. The release app in this workspace includes the multilingual speech model.
+
+## Launch
+
+From the project directory:
+
+```sh
+open .build/Release/Hushmind.app
+```
+
+The first launch creates an encrypted local journal and its login-keychain item. Hushmind stays available in the menu bar after the journal window closes. **Quit Hushmind** closes the vault.
+
+| What you want to do | How |
+| --- | --- |
+| Capture from another app | Press **Control–Option–Space**, then **Return** to record. Allow microphone access when macOS asks. |
+| Pause or resume | Press **Command–P** in the recorder. |
+| Save and return | Press **Command–Return**. The panel closes after the recording commits. Its transcript appears in the journal as soon as the local job finishes. |
+| Keep audio without processing | Choose **Options → Save Audio Only**. Open the entry to play it or request a transcript later. |
+| Write | Press **Command–N** in the journal, or choose **Write** in Quick Capture. **Command–Return** saves. |
+| Search and edit | Press **Command–F**, enter a word or prefix, then open a result. Edit the passage and save. The original remains available. |
+| Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
+
+The shortcut registers while Hushmind runs. The menu-bar item also opens Quick Capture. If the microphone is denied, use **Write** immediately or enable Hushmind in **System Settings → Privacy & Security → Microphone**.
+
+## Rebuild
+
+The Xcode project and shared Hushmind scheme are included. On a fresh checkout, install the command-line tools for an Xcode with the macOS 26 or newer SDK and have CMake or uv available. The first command downloads the pinned speech source and model and builds the helper. Local journal processing uses the installed assets.
+
+```sh
+scripts/speech-setup.sh
+scripts/build.sh
+open .build/Release/Hushmind.app
+```
+
+After adding or removing source files, regenerate the Xcode project with `xcodegen generate`. The supplied build is ad-hoc signed for personal use on this Mac. Public distribution and notarization are later milestones.
+
+## Verification
+
+- [Protection, retention and recovery](docs/privacy.md)
+- [Mac acceptance and load measurements](docs/verification.md)
+- [SQLite fixtures and search timings](docs/storage.md)
+- [Local speech, model provenance and language evaluation](docs/speech.md)
+- [Themes and keyboard controls](docs/design.md)
+- [Warm light and graphite screenshots](docs/screenshots/appearances.jpg)
+
+Reminders, optional organization and feeling review, editable memory, grounded reflections and weekly notifications belong to later milestones. Android and sync are outside this build.

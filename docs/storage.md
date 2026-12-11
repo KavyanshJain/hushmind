@@ -1,0 +1,47 @@
+# Journal storage
+
+Hushmind opens one SQLite connection after its encrypted APFS vault is mounted. The database, its WAL and shared-memory sidecar, the `Staging` directory, and committed `Audio` files live inside that mount. SQLite uses in-memory temporary storage for queries. The timeline and search read SQLite without opening recordings or loading the speech model. The protection of journal files at rest depends on the encrypted vault being sealed.
+
+## Saves, search, and jobs
+
+- Schema version 1 is installed in one transaction. SQLite uses WAL logging, synchronous commits and full filesystem synchronization. The entry UUID makes saves idempotent and remains stable through edits, transcription and audio expiry.
+- The newest-first timeline has a pagination index. FTS5 indexes both the displayed text and the original. Triggers update the changed entry after a save, edit, transcription or deletion. Search treats user input as literal terms, supports diacritic-insensitive matching and uses a prefix match for the last word.
+- Recording save synchronizes the staged WAV, gives it a second name in the vault, and commits the entry and its transcription state together. The original staging name is removed after commit. A crash before commit leaves the staging file available for draft recovery. An interrupted post-commit file removal is retried after reopening.
+- A pending recording gets one active lease. On reopen, interrupted leases return to pending. A failed job retains its audio so it can be retried. Pausing releases the lease, and a stale completion cannot change a reclaimed entry. The first completed transcript is stored as the original and preserves a displayed-text edit made while transcription was pending.
+- Age-based retention removes completed and audio-only recordings by recording date. Immediate expiry applies after successful transcription. The app’s 30-day, custom, immediate and forever settings determine when it runs. Clear All Recordings removes committed audio explicitly, including failed and pending recordings, and preserves their entries. Deleting an entry removes its search results and schedules removal of its audio.
+
+## Run the storage checks
+
+From the repository root:
+
+```sh
+Tests/Storage/run.sh
+Tests/Storage/run.sh benchmark
+```
+
+The integration check terminates a writer process without closing its SQLite connection, reopens the journal, and verifies the saved text, recording and pending job. It also covers interrupted claims, manual retry, pause and resume, edits before transcription completes, FTS updates and deletion, pagination, and early or immediate retention. It uses synthetic recording bytes to exercise file operations.
+
+### Populate an isolated QA journal
+
+```sh
+Tests/Storage/run.sh populate /path/to/new-fixture-directory
+```
+
+The command also accepts an empty, writable QA mountpoint. It refuses a directory with existing journal or staging files. Run it before opening that vault in the QA app. For a GUI test that starts from an initialized QA vault, close the QA app and use the generated `Journal.sqlite3` in the isolated vault while it is mounted. Use a QA build with a separate bundle identifier to keep the personal journal and keychain item separate. The fixture database contains only fictional text.
+
+Pass an already-mounted QA directory to `Tests/Storage/run.sh check /path/to/qa-mount` or `Tests/Storage/run.sh benchmark /path/to/qa-mount` to use the vault filesystem. These commands create a unique child directory and remove it on completion.
+
+## 50,000-entry fixture
+
+Measured with the Swift `-O` storage fixture on a MacBook Air with Apple M5, 16 GB unified memory, and macOS 27.2.1. The 50,000 text entries each contain 580–591 UTF-8 bytes in each of their editable and original copies. The SQLite database occupied 144,826,368 bytes.
+
+The query mix covers common terms, combinations, accent-insensitive text, Romanized Hinglish, a prefix, a unique entry and a miss. The fixture used `backend`, `cafe cedar`, `aaj badiya`, `astron`, `fictional entry`, `river draft`, `journalcase043217`, and `zzmissing`. Each page requests up to 50 rows.
+
+| Operation | Samples | p50 | p95 | Max |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh connection and first timeline page | 12 | 0.63 ms | 0.70 ms | 0.70 ms |
+| First search on a fresh connection | 12 | 12.54 ms | 64.96 ms | 64.96 ms |
+| Search on a warm connection | 960 | 12.09 ms | 65.59 ms | 70.79 ms |
+| Second timeline page on a warm connection | 120 | 0.05 ms | 0.06 ms | 0.06 ms |
+
+Fresh connections still benefited from the operating system’s filesystem cache. These timings cover storage in a local temporary directory. Full app launch through vault unlock and UI readiness, cold disk cache, and UI performance under transcription load require separate measurements.

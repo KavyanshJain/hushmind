@@ -1,0 +1,57 @@
+name: Hushmind
+options:
+  deploymentTarget:
+    macOS: '26.0'
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: '26.0'
+    SWIFT_VERSION: '5.0'
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: '-'
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Hushmind:
+    type: application
+    platform: macOS
+    sources:
+      - Sources
+      - Tests/App
+      - Config/Assets.xcassets
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_NAME: Hushmind
+        PRODUCT_BUNDLE_IDENTIFIER: app.hushmind.journal
+        INFOPLIST_FILE: Config/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Hushmind.entitlements
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: '$(inherited) @executable_path/../Frameworks'
+    postBuildScripts:
+      - name: Embed offline speech runtime and model
+        script: |
+          set -eu
+          mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/models" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses"
+          /bin/cp "$SRCROOT/.local/whisper-cli" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/whisper-cli"
+          /bin/cp "$SRCROOT/.local/models/ggml-base.bin" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/models/ggml-base.bin"
+          /bin/cp "$SRCROOT/docs/speech-whisper-cpp-license.txt" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses/whisper.cpp.txt"
+          /bin/cp "$SRCROOT/docs/speech-openai-whisper-license.txt" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Licenses/OpenAI-Whisper.txt"
+        inputFiles:
+          - $(SRCROOT)/.local/whisper-cli
+          - $(SRCROOT)/.local/models/ggml-base.bin
+          - $(SRCROOT)/docs/speech-whisper-cpp-license.txt
+          - $(SRCROOT)/docs/speech-openai-whisper-license.txt
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/whisper-cli
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/models/ggml-base.bin
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Licenses/whisper.cpp.txt
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Licenses/OpenAI-Whisper.txt
+schemes:
+  Hushmind:
+    build:
+      targets:
+        Hushmind: all
+    run:
+      config: Debug
+    archive:
+      config: Release

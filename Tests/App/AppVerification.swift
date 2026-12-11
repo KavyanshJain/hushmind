@@ -1,0 +1,173 @@
+#if HUSHMIND_QA
+import AppKit
+import AVFoundation
+import Foundation
+
+/// Runs only in an explicitly instrumented build with a separate bundle identifier and vault.
+@MainActor
+enum AppVerification {
+    private static var started = false
+    struct Failure: LocalizedError {
+        let detail: String
+        var errorDescription: String? { detail }
+        init(_ detail: String) { self.detail = detail }
+    }
+
+    static func start(session s: JournalSession, theme: JournalTheme, recorder: RecorderPanelController) {
+        let env = ProcessInfo.processInfo.environment
+        guard !started, let path = env["HUSHMIND_QA_DIR"], let phase = env["HUSHMIND_QA_PHASE"] else { return }
+        started = true
+        let folder = URL(fileURLWithPath: path)
+        var metrics: [String: String] = [:]
+        Task {
+            do {
+                try await until({ s.ready || (!s.opening && s.message != nil) })
+                guard s.ready else { throw Failure(s.message ?? "vault did not open") }
+                if phase == "pictures" {
+                    for note in [
+                        "Took the long way home. The bakery on Birch Street had its windows open, and for once I left my headphones in my pocket.",
+                        "Maya and I finished the first page of the field guide. We left room in the margins for things we might see next week.",
+                        "I nearly skipped the garden this morning. Sat by the pond for ten minutes and watched a kingfisher return to the same branch."
+                    ] { guard await s.saveText(note) else { throw Failure("fictional entry save") } }
+                }
+                try await until({ !s.entries.isEmpty })
+                let startTime = Double(env["HUSHMIND_QA_STARTED"] ?? "") ?? Date().timeIntervalSince1970
+                // Deliver one complete AppKit display pass with the loaded rows.
+                NSApp.windows.first(where: { $0.title == "Hushmind" })?.displayIfNeeded()
+                recorder.show(session: s, theme: theme)
+                try await until({ NSApp.windows.contains { $0.title == "Quick Capture" && $0.isVisible } })
+                NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
+                metrics["launch_to_rows_and_recorder_ms"] = String(format: "%.1f", (Date().timeIntervalSince1970-startTime)*1000)
+                metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
+                metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
+                switch phase {
+                case "seed":
+                    s.setProcessingPaused(true)
+                    theme.appearance = .dark; theme.accent = .moss
+                    guard await s.saveText("Fictional field note. A kestrel landed on the garden gate.") else { throw Failure("typed save") }
+                    guard let wav = env["HUSHMIND_QA_WAV"] else { throw Failure("missing wave fixture") }
+                    let start = Date()
+                    guard try await s.saveFixture(URL(fileURLWithPath: wav), transcribe: true) else { throw Failure("voice save") }
+                    metrics["voice_save_ms_including_fixture_copy"] = String(format: "%.2f", Date().timeIntervalSince(start)*1000)
+                    try await until({ s.entries.contains { $0.status == "pending" && $0.hasAudio } })
+                    metrics["saved_while_paused"] = "true"
+                case "resume":
+                    guard theme.appearance == .dark && theme.accent == .moss && s.processingPaused else { throw Failure("saved preferences") }
+                    guard let id = s.entries.first(where: { $0.status == "pending" })?.id, let bundled = s.modelURL else {
+                        throw Failure("pending job or bundled model missing")
+                    }
+                    // Exercise failure with a real incompatible model, then retry the same row.
+                    let invalid = folder.appendingPathComponent("invalid-test-model.bin")
+                    try Data("fixture".utf8).write(to: invalid)
+                    s.chooseModel(invalid); s.setProcessingPaused(false)
+                    try await until({ s.entries.contains { $0.id == id && $0.status == "failed" && $0.hasAudio } })
+                    let failed = s.entries.first { $0.id == id }!
+                    s.chooseModel(bundled)
+                    s.retry(failed)
+                    try await until({ s.entries.contains { $0.id == id && $0.status == "done" } }, seconds: 180)
+                    let entry = s.entries.first { $0.id == id }!
+                    guard entry.original.lowercased().contains("country") else { throw Failure("unexpected JFK transcript") }
+                    s.query = "country"
+                    try await until({ s.entries.count == 1 && s.entries[0].id == id })
+                    guard await s.update(entry, text: "A fictional transcript correction about a kingfisher.") else { throw Failure("edit failed") }
+                    s.query = "kingfisher"
+                    try await until({ s.entries.count == 1 && s.entries[0].text.contains("kingfisher") })
+                    guard s.entries[0].original == entry.original, s.entries[0].hasAudio else { throw Failure("original or audio lost") }
+                    metrics["failed_retry_search_edit"] = "passed"
+                    s.setRetention(0)
+                    try await until({
+                        s.refresh()
+                        return s.entries.first?.hasAudio == false
+                    }, interval: 0.1)
+                    metrics["retention_source_preserved"] = String(s.entries.first?.original == entry.original)
+                    s.setRetention(30)
+                    s.query = "kestrel"
+                    try await until({ s.entries.count == 1 && s.entries[0].kind == "text" })
+                    metrics["typed_entry_survived"] = "true"
+                case "microphone":
+                    NSApp.activate(ignoringOtherApps: true)
+                    // macOS owns this prompt. Audio capture begins only after explicit permission.
+                    if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+                        AVCaptureDevice.requestAccess(for: .audio) { _ in }
+                        try await until({ AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }, seconds: 75)
+                    }
+                    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+                        throw Failure("macOS microphone permission was not granted")
+                    }
+                    recorder.show(session: s, theme: theme)
+                    await s.startRecording()
+                    guard s.captureState == .recording else { throw Failure(s.message ?? "no audio input") }
+                    try await Task.sleep(for: .seconds(1))
+                    s.togglePause()
+                    guard s.captureState == .paused else { throw Failure("microphone did not pause") }
+                    s.togglePause()
+                    guard s.captureState == .recording else { throw Failure("microphone did not resume") }
+                    try await Task.sleep(for: .seconds(1))
+                    guard await s.saveRecording(transcribe: false) else { throw Failure("microphone save failed") }
+                    try await until({ s.entries.contains { $0.kind == "voice" && $0.status == "none" && $0.hasAudio } })
+                    let captured = s.entries.first { $0.kind == "voice" && $0.hasAudio }!
+                    s.delete(captured)
+                    try await until({ !s.entries.contains { $0.id == captured.id } })
+                    metrics["microphone_record_pause_resume_save_delete"] = "passed"
+                case "interrupt":
+                    guard await s.saveText("Fictional interrupted session recovery marker.") else { throw Failure("interrupted save") }
+                case "recoverMount":
+                    s.query = "interrupted session recovery"
+                    try await until({ s.entries.count == 1 && s.entries[0].text.contains("recovery marker") })
+                    metrics["reattached_after_process_exit"] = "true"
+                case "pictures":
+                    if recorder.hasShortcut && CGPreflightPostEventAccess() {
+                        NSApp.deactivate()
+                        try await Task.sleep(for: .milliseconds(180))
+                        let outside = NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier
+                        for down in [true, false] {
+                            let event = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: down)
+                            event?.flags = [.maskControl, .maskAlternate]
+                            event?.post(tap: .cghidEventTap)
+                        }
+                        try await until({ NSApp.windows.contains { $0.title == "Quick Capture" && $0.isVisible } }, seconds: 3)
+                        metrics["global_shortcut_opened_from_other_app"] = String(outside)
+                        NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
+                    }
+                    NSApp.activate(ignoringOtherApps: true)
+                    for appearance in [JournalAppearance.light, .dark] {
+                        theme.appearance = appearance
+                        theme.accent = .iris
+                        NSApp.windows.first(where: { $0.title == "Hushmind" })?.makeKeyAndOrderFront(nil)
+                        try await WindowPictures.capture("Hushmind", at: folder.appendingPathComponent("journal-" + appearance.rawValue + ".png"))
+                        recorder.show(session: s, theme: theme)
+                        try await WindowPictures.capture("Quick Capture", at: folder.appendingPathComponent("recorder-" + appearance.rawValue + ".png"))
+                        NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
+                    }
+                case "load":
+                    guard let input = env["HUSHMIND_QA_LONG_WAV"] else { throw Failure("missing load fixture") }
+                    let result = try await SwiftUILoad.run(session: s, recorder: recorder, theme: theme, wav: URL(fileURLWithPath: input))
+                    metrics.merge(result) { _, updated in updated }
+                case "scale":
+                    s.query = "journalcase049999"
+                    try await until({ s.entries.count == 1 && s.entries[0].text.contains("journalcase049999") })
+                    metrics["fixture_query"] = "passed"
+                default: throw Failure("unknown phase")
+                }
+                metrics["result"] = "passed"
+            } catch {
+                metrics["result"] = "failed"
+                metrics["error"] = error.localizedDescription
+                metrics["app_message"] = s.message ?? ""
+            }
+            let report = folder.appendingPathComponent(phase + ".json")
+            try? JSONSerialization.data(withJSONObject: metrics, options: [.prettyPrinted, .sortedKeys]).write(to: report, options: .atomic)
+            if phase == "interrupt" && metrics["result"] == "passed" { _exit(0) }
+            NSApp.terminate(nil)
+        }
+    }
+
+    static func until(_ condition: () -> Bool, seconds: TimeInterval = 30, interval: TimeInterval = 0.015) async throws {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition() {
+            guard Date() < end else { throw Failure("timed out waiting for acceptance condition") }
+            try await Task.sleep(for: .seconds(interval))
+        }
+    }
+}
+#endif
