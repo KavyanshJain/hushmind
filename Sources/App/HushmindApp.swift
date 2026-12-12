@@ -47,6 +47,9 @@ struct HushmindApp: App {
             Group {
                 if session.ready {
                     JournalView { recorder.show(session: session, theme: theme) }
+                        #if HUSHMIND_QA
+                        .modifier(QAMoodEffects())
+                        #endif
                 } else {
                     VStack(spacing: 16) {
                         JournalMark(color: .accentColor)

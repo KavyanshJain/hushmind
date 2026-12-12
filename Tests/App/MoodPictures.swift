@@ -1,5 +1,18 @@
 #if HUSHMIND_QA
 import AppKit
+import SwiftUI
+
+struct QAMoodEffects: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.environment["HUSHMIND_VISUAL_MODE"] == "accessibility" {
+            content
+                .environment(\._accessibilityReduceMotion, true)
+                .environment(\._accessibilityReduceTransparency, true)
+        } else {
+            content
+        }
+    }
+}
 
 extension MoodAcceptance {
     static func pictures(session: JournalSession, theme: JournalTheme, folder: URL) async throws -> [String: String] {
@@ -8,6 +21,26 @@ extension MoodAcceptance {
             throw AppVerification.Failure("journal window missing")
         }
         defer { ReviewPictures.closeSheets(on: window) }
+        // Inspect only our fictional QA window, without requesting system accessibility control.
+        func inspect(_ name: String, requiring expected: String) throws {
+            var lines = [String]()
+            func visit(_ item: Any, depth: Int) {
+                guard depth < 24, lines.count < 1000, let node = item as? NSObject else { return }
+                func attribute(_ name: String) -> AnyObject? {
+                    let key = NSSelectorFromString(name)
+                    guard node.responds(to: key) else { return nil }
+                    return node.perform(key)?.takeUnretainedValue()
+                }
+                let text = ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"]
+                    .compactMap { attribute($0) as? String }.joined(separator: " ")
+                if !text.isEmpty { lines.append(text) }
+                for child in attribute("accessibilityChildren") as? [Any] ?? [] { visit(child, depth: depth + 1) }
+            }
+            visit(window.attachedSheet ?? window, depth: 0)
+            try AcceptanceReview.check(lines.contains { name == "insightsLogAX" ? $0 == expected : $0.contains(expected) }, "Missing accessibility value in " + name)
+            try lines.joined(separator: "\n").write(to: folder.appendingPathComponent(name + ".txt"),
+                                                   atomically: true, encoding: .utf8)
+        }
         let calendar = Calendar.current
         let labels = [["Calm"], ["Curious", "Hopeful"], ["Energised"], ["Relieved", "Calm"],
                       ["Scattered"], ["Grateful"], ["Hopeful"], ["Tired", "Calm"]]
@@ -57,6 +90,8 @@ extension MoodAcceptance {
         try await ReviewPictures.press("moods.selectEntry.\(source.uuidString)")
         try await ReviewPictures.absent("moods.entrySearch")
         try await ReviewPictures.captureBoth("log", showing: "moods.save", theme: theme, folder: folder)
+        try inspect("editorAX", requiring: "Optional intensity")
+        try await Task.sleep(for: .milliseconds(500))
         try await ReviewPictures.press("moods.save")
         try await ReviewPictures.absent("moods.save")
         try await AppVerification.until { moods.snapshot?.selected.contains(where: { $0.isManual && $0.labels.count == 3 && $0.entryID == source && $0.note.hasPrefix("Walked") }) == true }
@@ -65,17 +100,43 @@ extension MoodAcceptance {
         }
         try await ReviewPictures.press("moods.edit.\(created.id.uuidString)")
         try await ReviewPictures.press("moods.label.Hopeful")
-        try await Task.sleep(for: .milliseconds(300))
+        try await Task.sleep(for: .milliseconds(600))
+        try inspect("editAX", requiring: "Save Changes")
         try ReviewPictures.key(36, text: "\r", at: "moods.save", flags: [.command])
         try await ReviewPictures.absent("moods.save")
-        try await AppVerification.until { moods.snapshot?.selected.contains(where: { $0.id == created.id && $0.labels.count == 2 }) == true }
+        try await AppVerification.until { moods.snapshot?.selected.contains(where: { $0.id == created.id && $0.date == created.date && $0.labels.count == 2 }) == true }
         try await ReviewPictures.captureBoth("dashboard", showing: "moods.log", theme: theme, folder: folder)
+        try inspect("dashboardAX", requiring: "Today, 2 observations")
+        try await ReviewPictures.press("moods.history")
+        try await ReviewPictures.require("moods.moreHistory")
+        try await ReviewPictures.absent("moods.allHistory")
+        try inspect("historyAX", requiring: "All dates")
+        try await ReviewPictures.captureBoth("history", showing: "moods.moreHistory", theme: theme, folder: folder)
+        try await ReviewPictures.press("moods.moreHistory")
+        try await Task.sleep(for: .milliseconds(350))
+        try inspect("secondPageAX", requiring: "Page 2")
+        try await ReviewPictures.press("moods.previousHistory")
+        try await ReviewPictures.press("moods.closeHistory")
+        try await ReviewPictures.absent("moods.closeHistory")
+        try await ReviewPictures.press("moods.previous")
+        try await ReviewPictures.press("moods.log")
+        try await ReviewPictures.captureBoth("backdate", showing: "moods.save", theme: theme, folder: folder)
+        try inspect("pastAX", requiring: "Log Mood for")
+        try ReviewPictures.key(53, text: "\u{1b}", at: "moods.save")
+        try await ReviewPictures.absent("moods.save")
+        try await ReviewPictures.press("moods.today")
         try await ReviewPictures.press("moods.calendarMode")
         try await ReviewPictures.press("moods.day.3")
         try await AppVerification.until { calendar.component(.day, from: moods.request.selectedDay) == 3 }
         try await ReviewPictures.captureBoth("calendar", showing: "moods.previous", theme: theme, folder: folder)
         try await ReviewPictures.press("moods.charts")
         try await ReviewPictures.require("moods.range.week")
+        try ReviewPictures.key(46, text: "M", at: "moods.log", flags: [.command, .shift])
+        try await ReviewPictures.require("moods.save")
+        try await Task.sleep(for: .milliseconds(350))
+        try inspect("insightsLogAX", requiring: "Log Mood")
+        try ReviewPictures.key(53, text: "\u{1b}", at: "moods.save")
+        try await ReviewPictures.absent("moods.save")
         try await ReviewPictures.press("moods.range.week")
         try await AppVerification.until { moods.range == .week && moods.displayedRequest == moods.request }
         try await ReviewPictures.press("moods.range.month")
@@ -86,6 +147,7 @@ extension MoodAcceptance {
         try await AppVerification.until { moods.range == .custom && moods.displayedRequest == moods.request }
         try await ReviewPictures.press("moods.range.month")
         try await ReviewPictures.captureBoth("charts", showing: "moods.charts", theme: theme, folder: folder)
+        try inspect("chartAX", requiring: "Explore intervals")
         try await ReviewPictures.require("moods.timeOfDay")
         if let target = ReviewControlAnchor.target("moods.timeOfDay") {
             target.scrollToVisible(target.bounds)
@@ -93,12 +155,25 @@ extension MoodAcceptance {
         try await ReviewPictures.captureBoth("patterns", showing: "moods.timeOfDay", theme: theme, folder: folder)
         try await ReviewPictures.press("moods.frequencies", x: 0.23, y: 0.78)
         try await ReviewPictures.require("moods.closeHistory")
+        try await Task.sleep(for: .milliseconds(350))
+        try inspect("filteredAX", requiring: "All History")
+        try await ReviewPictures.press("moods.allHistory")
+        try await ReviewPictures.absent("moods.allHistory")
+        try await ReviewPictures.require("moods.moreHistory")
         try await ReviewPictures.press("moods.closeHistory")
         try await ReviewPictures.absent("moods.closeHistory")
         try await ReviewPictures.press("moods.trend", x: 0.54, y: 0.32)
         try await ReviewPictures.require("moods.closeHistory")
         try await ReviewPictures.press("moods.closeHistory")
         try await ReviewPictures.absent("moods.closeHistory")
+        try await Task.sleep(for: .milliseconds(400))
+        try await ReviewPictures.press("moods.exploreIntervals", x: 6 / max(7, ReviewControlAnchor.target("moods.exploreIntervals")?.bounds.width ?? 7))
+        try await ReviewPictures.require("moods.interval.0")
+        try await ReviewPictures.press("moods.interval.0")
+        try await ReviewPictures.require("moods.allHistory")
+        try await ReviewPictures.press("moods.closeHistory")
+        try await ReviewPictures.absent("moods.closeHistory")
+
         window.setContentSize(NSSize(width: 730, height: 510))
         try await WindowPictures.capture(window, at: folder.appendingPathComponent("compact-charts.png"))
         try await ReviewPictures.press("moods.calendar")
@@ -122,7 +197,6 @@ extension MoodAcceptance {
         window.makeKeyAndOrderFront(nil)
         let moods = session.moods
         let anchor = Calendar.current.date(from: DateComponents(year: 2025, month: 12, day: 10))!
-        moods.selectDay(anchor)
         moods.setCustomRange(from: Calendar.current.date(byAdding: .day, value: -29, to: anchor)!, through: anchor)
         try await ReviewPictures.press("journal.page.feelings")
         let start = ProcessInfo.processInfo.systemUptime

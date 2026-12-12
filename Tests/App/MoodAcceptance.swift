@@ -84,6 +84,16 @@ import Foundation
         moods.selectDay(february)
         moods.setCustomRange(from: february, through: february)
         try await AppVerification.until { moods.snapshot?.stats.count == 0 && moods.snapshot?.selected.isEmpty == true }
+        try AcceptanceReview.check(moods.snapshot?.recent.count == 2, "recent incorrectly filtered")
+        for index in 1...14 {
+            moods.moveMonth(-1)
+            moods.range = index.isMultiple(of: 2) ? .year : .week
+        }
+        moods.disappear()
+        moods.appear()
+        try await AppVerification.until { moods.displayedRequest == moods.request }
+        try AcceptanceReview.check(moods.request.selectedDay == moods.request.today && moods.range == .year,
+                                   "stale calendar selection on return or lost Insights range")
         moods.range = .month
         moods.goToday()
         try await AppVerification.until { moods.snapshot?.stats.count == 2 }

@@ -143,6 +143,19 @@ struct ReminderChecks {
         try check(notifications.queued.count == 1 && notifications.queued[journalID]?.value == .journal(nextTime),
                   "Changing recurring time replaces existing request")
         try check(try JournalStore(root: directory).reminderState().journalTime == nextTime, "Daily schedule survives reopen")
+        try check(nextTime.components.timeZone == nil, "Daily trigger follows the local clock")
+        for zone in ["America/New_York", "Asia/Kolkata"] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            for (month, day) in [(3, 9), (11, 2)] {
+                let start = calendar.date(from: DateComponents(year: 2024, month: month, day: day, hour: 21))!
+                let next = try calendar.nextDate(after: start, matching: nextTime.components,
+                                                 matchingPolicy: .nextTime).unwrap("Missing next local reminder")
+                let parts = calendar.dateComponents([.day, .hour, .minute], from: next)
+                try check(parts.day == day + 1 && parts.hour == 20 && parts.minute == 15,
+                          "Recurring clock time survives offset changes")
+            }
+        }
         notifications.posted[journalID] = notifications.queued[journalID]
         try check(await reopened.clearJournalReminder(), "Manual recurring time cleared")
         try check(reopened.journalTime == nil && notifications.queued.isEmpty && notifications.posted.isEmpty,

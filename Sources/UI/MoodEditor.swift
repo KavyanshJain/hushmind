@@ -29,7 +29,8 @@ struct MoodEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text(editing ? "Edit Mood" : "Log Mood")
+            Text(editing ? "Edit Mood" : draft.date < moods.request.today
+                 ? "Log Mood for \(draft.date.formatted(date: .abbreviated, time: .omitted))" : "Log Mood")
                 .font(.system(size: 29, design: .serif))
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
@@ -139,7 +140,7 @@ struct MoodEditor: View {
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     MoodSectionLabel("Date & time", color: palette.muted)
-                    DatePicker("Mood date and time", selection: $draft.date, displayedComponents: [.date, .hourAndMinute])
+                    DatePicker("Mood date and time", selection: $draft.date, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
                         .labelsHidden()
                         .journalControl("moods.date")
                 }
@@ -155,7 +156,8 @@ struct MoodEditor: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .help("Optional. 1 is low intensity and 5 is high intensity.")
-                    .accessibilityHint("Optional, from 1 to 5.")
+                    .accessibilityLabel("Optional intensity")
+                    .accessibilityHint("1 is low and 5 is high.")
                     .frame(width: 205)
                     .journalControl("moods.intensity")
                 }
@@ -237,6 +239,10 @@ struct MoodEditor: View {
         guard !saving else { return }
         addLabel()
         guard !draft.labels.isEmpty else { return }
+        guard draft.date <= Date.now else {
+            error = "Choose the current time or an earlier one."
+            return
+        }
         let record = draft
         run(action: { await moods.save(record) }, failure: "The mood log couldn’t be saved. Check the linked entry and try again.")
     }

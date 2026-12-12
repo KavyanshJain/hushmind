@@ -1,6 +1,8 @@
 import Foundation
 
 struct MoodRecord: Identifiable, Sendable, Equatable {
+    static let allDates = DateInterval(start: .distantPast, end: .distantFuture)
+
     var id = UUID()
     var date = Date()
     var labels: [String] = []
@@ -46,6 +48,16 @@ struct MoodRequest: Equatable, Sendable {
     var period: DateInterval
     var calendar: Calendar
     var today: Date
+
+    func loggingDate(inInsights: Bool, now: Date, local: Calendar) -> Date {
+        guard !inInsights, local == calendar, local.startOfDay(for: now) == today,
+              selectedDay < today else { return now }
+        let time = local.dateComponents([.hour, .minute], from: now)
+        guard let date = local.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0,
+                                    second: 0, of: selectedDay),
+              local.isDate(date, inSameDayAs: selectedDay) else { return selectedDay }
+        return date
+    }
 }
 
 struct MoodSnapshot: Sendable {

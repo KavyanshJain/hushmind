@@ -1,12 +1,14 @@
 import SwiftUI
 
 enum MoodHistoryQuery: Equatable, Hashable {
+    case all
     case period(DateInterval, String?)
     case entries(Date)
 }
 
 struct MoodHistory: View {
     let query: MoodHistoryQuery
+    let showAll: () -> Void
     let onEdit: (MoodRecord) -> Void
     let onSource: (UUID, String?) -> Void
 
@@ -19,7 +21,7 @@ struct MoodHistory: View {
     @State private var offset = 0
     @State private var hasMore = false
     @State private var loading = true
-    @State private var paging: Task<Void, Never>?
+    private let pageSize = 20
 
     private var palette: JournalPalette { theme.palette(scheme) }
 
@@ -28,9 +30,13 @@ struct MoodHistory: View {
             Text(title)
                 .font(.system(size: 27, design: .serif))
                 .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .font(.callout)
-                .foregroundStyle(palette.muted)
+            HStack {
+                Text(subtitle).font(.callout).foregroundStyle(palette.muted)
+                Spacer()
+                if case .period = query {
+                    Button("All History", action: showAll).journalControl("moods.allHistory")
+                }
+            }
             Divider().overlay(palette.rule)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
@@ -45,16 +51,24 @@ struct MoodHistory: View {
                     }
                     if loading {
                         ProgressView().controlSize(.small)
-                    } else if hasMore {
-                        Button("Show More") { paging = Task { await load() } }.journalControl("moods.moreHistory")
                     } else if entries.isEmpty && records.isEmpty {
-                        Text("There’s nothing to show for this date range.")
+                        Text(query == .all ? "No mood history yet." : "No records match this filter.")
                             .foregroundStyle(palette.muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .id(offset)
             HStack {
+                if offset > 0 || hasMore {
+                    Button("Previous") { move(-1) }
+                        .disabled(loading || offset == 0)
+                        .journalControl("moods.previousHistory")
+                    Text("Page \(offset / pageSize + 1)").font(.callout)
+                    Button("Next") { move(1) }
+                        .disabled(loading || !hasMore)
+                        .journalControl("moods.moreHistory")
+                }
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -66,12 +80,20 @@ struct MoodHistory: View {
         .background(palette.paper)
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
-        .task { await load() }
-        .onDisappear { paging?.cancel() }
+        .task(id: offset) { await load() }
+    }
+
+    private func move(_ step: Int) {
+        guard !loading else { return }
+        loading = true
+        records = []
+        entries = []
+        offset += step * pageSize
     }
 
     private var title: String {
         switch query {
+        case .all: "Mood History"
         case .period(_, let label): label ?? "Mood History"
         case .entries: "Journal Entries"
         }
@@ -79,6 +101,7 @@ struct MoodHistory: View {
 
     private var subtitle: String {
         switch query {
+        case .all: "All dates · Newest first"
         case .period(let period, _): moodPeriodCaption(period, calendar: moods.request.calendar)
         case .entries(let date): date.formatted(date: .complete, time: .omitted)
         }
@@ -88,21 +111,27 @@ struct MoodHistory: View {
         loading = true
         let count: Int
         switch query {
-        case .period(let period, let label):
-            let results = await moods.records(in: period, label: label, offset: offset)
+        case .all, .period:
+            let period: DateInterval
+            let label: String?
+            if case .period(let interval, let filter) = query {
+                period = interval
+                label = filter
+            } else {
+                period = MoodRecord.allDates
+                label = nil
+            }
+            let results = await moods.records(in: period, label: label, offset: offset, limit: pageSize + 1)
             guard !Task.isCancelled else { return }
-            let known = Set(records.map(\.id))
-            records.append(contentsOf: results.filter { !known.contains($0.id) })
+            records = Array(results.prefix(pageSize))
             count = results.count
         case .entries(let date):
-            let results = await moods.entries(on: date, offset: offset)
+            let results = await moods.entries(on: date, offset: offset, limit: pageSize + 1)
             guard !Task.isCancelled else { return }
-            let known = Set(entries.map(\.id))
-            entries.append(contentsOf: results.filter { !known.contains($0.id) })
+            entries = Array(results.prefix(pageSize))
             count = results.count
         }
-        offset += count
-        hasMore = count == 20
+        hasMore = count > pageSize
         loading = false
     }
 }
@@ -138,7 +167,7 @@ struct MoodObservationRow: View {
                     }
                     .buttonStyle(MoodFlatButton(palette: palette, selected: false))
                     .foregroundStyle(palette.accent)
-                    .accessibilityLabel("Edit mood log")
+                    .accessibilityLabel("Edit \(record.labels.joined(separator: ", ")) mood log, \(date)")
                     .help("Edit mood log")
                     .journalControl("\(anchorPrefix).edit.\(record.id.uuidString)")
                 }

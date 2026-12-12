@@ -151,6 +151,23 @@ struct MoodChecks {
         let start = date(2024, 3, 10, calendar: calendar)
         let next = date(2024, 3, 11, calendar: calendar)
         try check(next.timeIntervalSince(start) == 23 * 3_600, "daylight saving fixture is 23 hours")
+        let now = date(2024, 3, 10, 14, calendar: calendar)
+        var request = MoodRequest(selectedDay: start, period: DateInterval(start: start, end: next),
+                                  calendar: calendar, today: start)
+        func log(_ insights: Bool, at instant: Date, in zone: Calendar) -> Date {
+            request.loggingDate(inInsights: insights, now: instant, local: zone)
+        }
+        request.selectedDay = date(2024, 3, 9, calendar: calendar)
+        try check(log(false, at: now, in: calendar) == date(2024, 3, 9, 14, calendar: calendar), "intentional backdate")
+        try check(log(true, at: now, in: calendar) == now, "Insights always logs now")
+        try check(log(false, at: next, in: calendar) == next, "midnight before refresh")
+        try check(log(false, at: now, in: Self.calendar("UTC")) == now, "zone change before refresh")
+        request.selectedDay = next
+        try check(log(false, at: now, in: calendar) == now, "future day defaults to now")
+        do {
+            try store.saveMood(MoodRecord(date: Date().addingTimeInterval(3600), labels: ["Future"]))
+            throw Failure("future save succeeded")
+        } catch MoodStoreError.invalidRecord {}
         let stamps = [
             date(2024, 3, 9, 23, calendar: calendar),
             start,
@@ -216,6 +233,17 @@ struct MoodChecks {
         try check(midnightStats.count == 1 && midnightStats.previousCount == 1 &&
                   midnightStats.buckets.map(\.count) == [0, 1] && midnightStats.buckets[1].interval.start == nextMidnight,
                   "buckets use true day boundaries when a timezone skips midnight")
+        for age in [31, 91, 400] {
+            let old = calendar.date(byAdding: .day, value: -age, to: start)!
+            try store.saveMood(MoodRecord(date: old, labels: ["Archive"]))
+        }
+        let pages = try stride(from: 0, to: 25, by: 5).flatMap {
+            try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: $0, limit: 5)
+        }
+        try check(pages.count == 23 && Set(pages.map(\.id)).count == 23 &&
+                  pages.map(\.date) == pages.map(\.date).sorted(by: >), "all history, newest first across years")
+        try check(try store.moodSnapshot(midnightRequest).recent.map(\.id) == Array(pages.prefix(8)).map(\.id),
+                  "recent ignores a historical Insights range")
         var shortRequest = midnightRequest
         shortRequest.period = DateInterval(start: skippedMidnight, end: nextMidnight)
         try check(try store.moodSnapshot(shortRequest).stats.previousCount == 1,
@@ -230,6 +258,7 @@ struct MoodChecks {
                                    end: date(2026, 1, 1, calendar: calendar))
         var monthTimes: [Double] = []
         var archiveTimes: [Double] = []
+        var allTimes: [Double] = []
         var filteredTimes: [Double] = []
         for sample in 0..<100 {
             let selected = calendar.date(byAdding: .month, value: -(sample % 95), to: current)!
@@ -247,6 +276,10 @@ struct MoodChecks {
                     try check(snapshot.stats.count > 8_000, "archive covers most observations")
                 })
             }
+            allTimes.append(try elapsed {
+                let page = try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: sample * 80, limit: 20)
+                try check(page.count == 20, "deep history pages")
+            })
             filteredTimes.append(try elapsed {
                 let results = try store.moodRecords(in: archive, label: sample.isMultiple(of: 2) ? "proud" : "unrecorded",
                                                     offset: 35, limit: 20)
@@ -254,6 +287,7 @@ struct MoodChecks {
             })
         }
         print("Fictional seed: 50,000 entries, 6,250 manual observations, 1,863 visible confirmed observations over nearly eight years")
+        printStats("All history pages through offset 7920", allTimes)
         printStats("Month snapshot", monthTimes)
         printStats("Eight-year snapshot", archiveTimes)
         printStats("Eight-year filtered page (present and missing labels)", filteredTimes)

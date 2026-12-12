@@ -61,7 +61,7 @@ struct MoodDashboard: View {
                     MoodEditor(record: record)
                         .id(record.id)
                 case .history(let query):
-                    MoodHistory(query: query, onEdit: edit, onSource: openSource)
+                    MoodHistory(query: query, showAll: { self.presentation = .history(.all) }, onEdit: edit, onSource: openSource)
                         .id(query)
                 case .customRange:
                     MoodCustomRange()
@@ -92,7 +92,7 @@ struct MoodDashboard: View {
                 Spacer(minLength: 0)
                 if !showingInsights {
                     historyButton("History", identifier: "moods.history") {
-                        presentation = .history(.period(moods.request.period, nil))
+                        presentation = .history(.all)
                     }
                     .padding(.trailing, 5)
                     Button { moods.goToday() } label: {
@@ -217,16 +217,16 @@ struct MoodDashboard: View {
                 Spacer()
                 if !snapshot.recent.isEmpty {
                     historyButton("View all", identifier: "moods.recentHistory") {
-                        presentation = .history(.period(moods.request.period, nil))
+                        presentation = .history(.all)
                     }
                 }
             }
-            Text(moodPeriodCaption(moods.request.period, calendar: moods.request.calendar))
+            Text("Latest 8 across all dates")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             Divider().overlay(palette.rule)
             if snapshot.recent.isEmpty {
-                Text("Mood logs and confirmed feelings in this date range will appear here.")
+                Text("Mood logs and confirmed feelings will appear here.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)
             } else {
@@ -257,13 +257,7 @@ struct MoodDashboard: View {
     }
 
     private func newObservation() -> MoodRecord {
-        let calendar = moods.request.calendar
-        let day = moods.request.selectedDay
-        let now = Date()
-        guard !calendar.isDate(day, inSameDayAs: now) else { return MoodRecord(date: now) }
-        let time = calendar.dateComponents([.hour, .minute], from: now)
-        let date = calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day)
-        return MoodRecord(date: date ?? day)
+        MoodRecord(date: moods.request.loggingDate(inInsights: showingInsights, now: Date(), local: .current))
     }
 
     private func openSource(_ id: UUID, _ evidence: String?) {
@@ -384,7 +378,14 @@ private struct MoodCalendar: View {
                                 .minimumScaleFactor(0.7)
                         }
                     } else {
-                        MoodDots(labels: Array(summary.labels.prefix(3)), palette: palette, diameter: 5)
+                        HStack(spacing: 3) {
+                            MoodDots(labels: Array(summary.labels.prefix(2)), palette: palette, diameter: 5)
+                            if summary.observations > 0 {
+                                Text(summary.observations.formatted())
+                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                        }
                     }
                 }
                 .frame(height: 9, alignment: .center)
@@ -394,8 +395,8 @@ private struct MoodCalendar: View {
         }
         .buttonStyle(MoodFlatButton(palette: palette, selected: selected, paper: true))
         .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
-        .accessibilityValue((today ? "Today, " : "") + value)
-        .accessibilityHint(summary.labels.isEmpty || showingJournal ? "" : summary.labels.joined(separator: ", "))
+        .accessibilityValue((today ? "Today, " : "") + value
+            + (summary.labels.isEmpty || showingJournal ? "" : ", " + summary.labels.joined(separator: ", ")))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .journalControl("moods.day.\(request.calendar.component(.day, from: date))")
     }

@@ -45,7 +45,7 @@ final class MoodCenter: ObservableObject {
 
     func appear() {
         visible = true
-        refreshCalendar()
+        refreshCalendar(resetDay: true)
     }
 
     func disappear() {
@@ -56,7 +56,7 @@ final class MoodCenter: ObservableObject {
         displayedRequest = nil
     }
 
-    func refreshCalendar() {
+    func refreshCalendar(resetDay: Bool = false) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let previous = request
@@ -69,7 +69,8 @@ final class MoodCenter: ObservableObject {
                 period = DateInterval(start: a, end: b)
             } else { period = previous.period }
         } else { period = range.interval(today: today, calendar: calendar) }
-        let day = previous.selectedDay == previous.today ? today : calendar.startOfDay(for: previous.selectedDay)
+        let changed = previous.today != today || previous.calendar != calendar
+        let day = resetDay || changed ? today : previous.selectedDay
         request = MoodRequest(selectedDay: day, period: period, calendar: calendar, today: today)
         reload()
     }
@@ -156,13 +157,13 @@ final class MoodCenter: ObservableObject {
         await perform { try $0.entry(id: id) } ?? nil
     }
 
-    func records(in interval: DateInterval, label: String?, offset: Int) async -> [MoodRecord] {
-        await perform { try $0.moodRecords(in: interval, label: label, offset: offset, limit: 20) } ?? []
+    func records(in interval: DateInterval, label: String?, offset: Int, limit: Int = 20) async -> [MoodRecord] {
+        await perform { try $0.moodRecords(in: interval, label: label, offset: offset, limit: limit) } ?? []
     }
 
-    func entries(on date: Date, offset: Int) async -> [JournalEntry] {
+    func entries(on date: Date, offset: Int, limit: Int = 20) async -> [JournalEntry] {
         guard let interval = request.calendar.dateInterval(of: .day, for: date) else { return [] }
-        return await perform { try $0.moodEntries(in: interval, offset: offset, limit: 20) } ?? []
+        return await perform { try $0.moodEntries(in: interval, offset: offset, limit: limit) } ?? []
     }
 
     private func perform<T: Sendable>(_ work: @escaping @Sendable (JournalStore) throws -> T) async -> T? {

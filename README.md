@@ -24,8 +24,9 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Add a manual task | Choose **Tasks → New Task**, enter a title and time, and select **Add Task**. |
 | Save an appointment | Write “meeting with Alex at 11am today” and save. Confirm the offered time or choose a future one. Cancelling keeps the journal entry. |
 | Set a reminder | From a review, choose a suggested reminder, edit its wording and time, and confirm. Open **Tasks** to snooze, reschedule, complete or return to the source passage. |
-| Log a mood | Choose **Moodlets → Log Mood** or press **⇧⌘M** in Moodlets. Select one or more labels, add your own, and save. A note, intensity and journal link are optional. |
+| Log a mood | Choose **Moodlets → Log Mood** or press **⇧⌘M** in Moodlets. Select one or more labels, add your own, and save. A note, intensity and journal link are optional. To backdate, select a past day in Calendar and check the date in the editor heading. Insights starts new logs at the current time. |
 | Explore a day | Pick a day under **Calendar** to read its moods and journal entries. Use **Show Journal** to see entry counts. |
+| Browse all moods | Choose **Calendar → History**. Use **Previous** and **Next** to page through all dates. A filtered list offers **All History**. |
 | Explore a period | Choose **Insights**, pick a date range and select a mood to see the records behind its count. |
 | See confirmed feelings | Open **Moodlets** in the journal. Accept or rename feelings in each entry’s review. Excluding an entry hides its review and confirmed Moodlets until you include it again. Existing tasks and original text are preserved. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |

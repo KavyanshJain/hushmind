@@ -115,7 +115,7 @@ extension JournalStore {
             guard !label.isEmpty, keys.insert(moodLabelKey(label)).inserted else { return nil }
             return label
         }
-        guard record.isManual, !labels.isEmpty, record.date.timeIntervalSince1970.isFinite,
+        guard record.isManual, !labels.isEmpty, record.date.timeIntervalSince1970.isFinite, record.date <= Date(),
               record.intensity.map({ (1...5).contains($0) }) ?? true else {
             throw MoodStoreError.invalidRecord
         }
@@ -172,7 +172,7 @@ extension JournalStore {
                 }
                 snapshot.selected = try readMoodPage(in: selected, label: nil, offset: 0, limit: 10)
                 snapshot.entries = try readMoodEntryPage(in: selected, offset: 0, limit: 10)
-                snapshot.recent = try readMoodPage(in: request.period, label: nil, offset: 0, limit: 8)
+                snapshot.recent = try readMoodPage(in: MoodRecord.allDates, label: nil, offset: 0, limit: 8)
                 snapshot.stats = try cachedStats ?? readMoodStats(in: request.period, calendar: calendar)
                 return snapshot
             }

@@ -137,7 +137,17 @@ enum SwiftUILoad {
         let idleMS = ms(since: idleStart)
         let idleCPU = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpuStart) / (idleMS * 1_000_000) * 100
 
+        // Separate trailing UI work after clearing the search from a second, settled interval.
+        let settledStart = now()
+        let settledCPUStart = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+        try await Task.sleep(for: .seconds(15))
+        let settledMS = ms(since: settledStart)
+        let settledCPU = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - settledCPUStart)
+            / (settledMS * 1_000_000) * 100
+
         return [
+            "load_settled_cpu_pct_one_core": format(settledCPU),
+            "load_settled_seconds": format(settledMS / 1000),
             "load_voice_save_with_copy_ms": format(voiceSave),
             "load_completion_observed_s": format(completion / 1000),
             "load_job_status_observed": progress.joined(separator: ","),
