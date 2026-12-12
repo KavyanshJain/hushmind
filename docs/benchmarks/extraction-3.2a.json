@@ -1,0 +1,40 @@
+{
+  "en" : {
+    "counts" : {
+      "FN" : 24,
+      "FP" : 24,
+      "quotes" : 252,
+      "TN" : 120,
+      "TP" : 48,
+      "unaligned" : 0
+    },
+    "objects" : 12,
+    "patterns" : 18,
+    "zero_based_error_patterns" : [
+      2,
+      3,
+      11,
+      13
+    ]
+  },
+  "hi" : {
+    "counts" : {
+      "FN" : 48,
+      "FP" : 24,
+      "quotes" : 228,
+      "TN" : 120,
+      "TP" : 24,
+      "unaligned" : 0
+    },
+    "objects" : 12,
+    "patterns" : 18,
+    "zero_based_error_patterns" : [
+      0,
+      1,
+      2,
+      3,
+      11,
+      12
+    ]
+  }
+}

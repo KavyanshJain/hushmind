@@ -15,3 +15,7 @@ xcuserdata/
 ggml-*.bin
 .env
 .env.local
+
+# Local evaluation caches
+__pycache__/
+*.pyc

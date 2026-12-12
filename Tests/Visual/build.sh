@@ -16,6 +16,6 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 PLIST
 xcrun swiftc -swift-version 6 -O -target arm64-apple-macos26.0 -D HUSHMIND_VISUAL_QA \
     -module-cache-path .build/visual-fixture/cache \
-    Sources/Core/Models.swift Sources/Storage/JournalStore.swift Sources/Review/*.swift \
+    Sources/Core/Models.swift Sources/Memory/Memory{Models,Store*}.swift Sources/Storage/JournalStore.swift Sources/Review/*.swift \
     Sources/Moods/*.swift Sources/Reminders/*.swift Sources/UI/*.swift Tests/Visual/*.swift \
     -o "$app/Contents/MacOS/HushmindVisualFixture"

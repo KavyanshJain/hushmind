@@ -57,6 +57,7 @@ final class JournalStore: @unchecked Sendable {
 
         try check(sqlite3_busy_timeout(db, 3_000))
         try registerMoodSQLFunctions()
+        try registerMemorySQLFunctions()
         let journalMode = try rows("PRAGMA journal_mode = WAL", []) { string($0, 0) }.first
         guard journalMode == "wal" else { throw JournalStoreError.database(SQLITE_CANTOPEN) }
         try execute("""
@@ -66,7 +67,12 @@ final class JournalStore: @unchecked Sendable {
             PRAGMA fullfsync = ON;
             PRAGMA checkpoint_fullfsync = ON;
             """)
+        #if MEMORY_INTEGRITY_TEST
+        try installMemoryFaults()
+        #endif
         try migrate()
+        try migrateMemory()
+        try execute("UPDATE memory_jobs SET token = NULL WHERE token IS NOT NULL")
         try execute("UPDATE entries SET status = 'pending', lease = NULL WHERE status = 'processing'")
         try? drainFileRemovals()
         try removeUnreferencedAudio()
@@ -120,8 +126,8 @@ final class JournalStore: @unchecked Sendable {
     func saveText(id: UUID, text: String) throws {
         try lock.withLock {
             try run("""
-                INSERT INTO entries (id, created, text, original, kind, status, creation_zone)
-                VALUES (?, ?, ?, ?, 'text', 'none', ?)
+                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch)
+                VALUES (?, ?, ?, ?, 'text', 'none', ?, (SELECT epoch FROM memory_policy))
                 ON CONFLICT(id) DO NOTHING
                 """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)])
             if sqlite3_changes(db) == 0 {
@@ -156,9 +162,11 @@ final class JournalStore: @unchecked Sendable {
                 try Self.syncDirectory(audioDirectory)
                 try transaction {
                     try run("""
-                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone)
-                        VALUES (?, ?, '', '', 'voice', ?, ?, ?)
-                        """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"), .text(name), .text(zone.identifier)])
+                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch)
+                        VALUES (?, ?, '', '', 'voice', ?, ?, ?,
+                                (SELECT CASE WHEN ? <= reset_at THEN 0 ELSE epoch END FROM memory_policy))
+                        """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"),
+                              .text(name), .text(zone.identifier), .date(recordedAt)])
                     try run("INSERT OR IGNORE INTO file_removals (directory, name) VALUES ('staging', ?)",
                             [.text(stageName)])
                 }
@@ -293,7 +301,7 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 4:
+        case 4, 5:
             return
         case 3:
             try migrateMoods()
@@ -475,7 +483,7 @@ final class JournalStore: @unchecked Sendable {
         guard fsync(fd) == 0 else { throw JournalStoreError.recordingCleanup }
     }
 
-    private static func searchExpression(_ input: String) -> String? {
+    static func searchExpression(_ input: String) -> String? {
         let words = input.split { character in
             !character.isLetter && !character.isNumber
         }

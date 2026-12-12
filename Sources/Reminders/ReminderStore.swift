@@ -73,6 +73,37 @@ extension JournalStore {
         }
     }
 
+    // Called inside the v5 transaction. Existing tasks intentionally retain NULL
+    // timestamps. Removal of a journal entry also erases its linked task events.
+    func migrateTaskHistory() throws {
+        try execute("""
+            ALTER TABLE journal_tasks ADD COLUMN created_at REAL;
+            ALTER TABLE journal_tasks ADD COLUMN completed_at REAL;
+            CREATE TABLE task_lifecycle (
+                task_id TEXT NOT NULL,
+                entry_id TEXT REFERENCES entries(id) ON DELETE CASCADE,
+                action TEXT NOT NULL CHECK(action IN ('created','rescheduled','marked_done','cancelled')),
+                recorded_at REAL NOT NULL,
+                due REAL NOT NULL
+            );
+            CREATE INDEX task_events ON task_lifecycle(task_id, recorded_at);
+            CREATE INDEX task_events_source ON task_lifecycle(entry_id) WHERE entry_id IS NOT NULL;
+            CREATE TRIGGER task_created AFTER INSERT ON journal_tasks WHEN new.created_at IS NOT NULL BEGIN
+                INSERT INTO task_lifecycle VALUES(new.id,new.entry_id,'created',new.created_at,new.due);
+            END;
+            CREATE TRIGGER task_rescheduled AFTER UPDATE OF due ON journal_tasks WHEN old.due<>new.due BEGIN
+                INSERT INTO task_lifecycle VALUES(new.id,new.entry_id,'rescheduled',unixepoch('subsec'),new.due);
+            END;
+            CREATE TRIGGER task_marked AFTER UPDATE OF done ON journal_tasks WHEN old.done=0 AND new.done=1 BEGIN
+                INSERT INTO task_lifecycle VALUES(new.id,new.entry_id,'marked_done',new.completed_at,new.due);
+            END;
+            CREATE TRIGGER task_cancelled BEFORE DELETE ON journal_tasks
+            WHEN old.done=0 AND (old.entry_id IS NULL OR EXISTS(SELECT 1 FROM entries WHERE id=old.entry_id)) BEGIN
+                INSERT INTO task_lifecycle VALUES(old.id,old.entry_id,'cancelled',unixepoch('subsec'),old.due);
+            END;
+            """)
+    }
+
     func reminderState() throws -> ReminderState {
         try lock.withLock {
             let tasks = try rows("""
@@ -100,8 +131,8 @@ extension JournalStore {
     func insertReminder(entryID: UUID?, source: String, title: String, due: Date) throws -> Bool {
         try lock.withLock {
             guard let entryID else {
-                try run("INSERT INTO journal_tasks(id,source,title,due) VALUES (?, '', ?, ?)",
-                        [.uuid(UUID()), .text(title), .date(due)])
+                try run("INSERT INTO journal_tasks(id,source,title,due,created_at) VALUES (?, '', ?, ?, ?)",
+                        [.uuid(UUID()), .text(title), .date(due), .date(Date())])
                 return true
             }
             guard try rows("""
@@ -113,16 +144,24 @@ extension JournalStore {
                 sqlite3_column_int($0, 0)
             }).first == 1 else { throw JournalStoreError.entryUnavailable }
             try run("""
-                INSERT INTO journal_tasks (id, entry_id, source, title, due) VALUES (?, ?, ?, ?, ?)
+                INSERT INTO journal_tasks (id, entry_id, source, title, due, created_at) VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT (entry_id, source) DO NOTHING
-                """, [.uuid(UUID()), .uuid(entryID), .text(source), .text(title), .date(due)])
+                """, [.uuid(UUID()), .uuid(entryID), .text(source), .text(title), .date(due), .date(Date())])
             return sqlite3_changes(db) == 1
         }
     }
 
     func finishReminder(id: UUID) throws -> Bool {
         try lock.withLock {
-            try run("UPDATE journal_tasks SET done = 1 WHERE id = ? AND done = 0", [.uuid(id)])
+            try run("UPDATE journal_tasks SET done = 1, completed_at = ? WHERE id = ? AND done = 0",
+                    [.date(Date()), .uuid(id)])
+            return sqlite3_changes(db) == 1
+        }
+    }
+
+    func cancelReminder(id: UUID) throws -> Bool {
+        try lock.withLock {
+            try run("DELETE FROM journal_tasks WHERE id = ? AND done = 0", [.uuid(id)])
             return sqlite3_changes(db) == 1
         }
     }

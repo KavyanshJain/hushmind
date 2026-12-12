@@ -48,7 +48,7 @@ xcrun swiftc -O -swift-version 6 -target arm64-apple-macos26.0 \
   -module-cache-path "$build/ModuleCache" \
   "$repo/Sources/Core/Models.swift" \
   "$repo/Sources/Moods/MoodModels.swift" "$repo/Sources/Moods/MoodStore.swift" \
-  "$repo/Sources/Storage/JournalStore.swift" "$repo/Sources/Review/ReviewAnalysis.swift" \
+  "$repo/Sources/Storage/JournalStore.swift" "$repo"/Sources/Memory/Memory{Models,Store*}.swift "$repo/Sources/Review/ReviewAnalysis.swift" \
   "$repo/Sources/Review/ReviewStore.swift" "$repo/Sources/Reminders/ReminderStore.swift" \
   "$speech_source" \
   "$repo/Tests/Performance/InteractiveLoad.swift" \
