@@ -1,0 +1,51 @@
+import Foundation
+
+/// A passage always comes from the current, displayed journal revision.
+struct MemorySource: Identifiable, Sendable, Hashable {
+    let id: UUID
+    let revision: Int
+    let text: String
+    let created: Date
+    let kind: String
+}
+
+struct PersonalMemory: Identifiable, Sendable {
+    let id: UUID
+    let version: Int
+    let text: String
+    let confirmed: Bool
+    let corrected: Bool
+    let created: Date
+    let validFrom: Date?
+    let validUntil: Date?
+    let event: String? // A user's description, including approximate or unknown dates.
+    let sources: [MemorySource]
+}
+
+struct MemorySettings: Sendable {
+    let enabled: Bool
+    let paused: Bool
+    let allowHistory: Bool
+    let blockedTerms: [String]
+    let epoch: Int
+}
+
+enum MemoryRemoval: String, Sendable { case delete, forget, reject, dismiss }
+enum MemoryEdit: String, Sendable { case edit, correct, confirm }
+enum MemoryAction: Sendable {
+    case create(text: String, sources: [MemorySource], event: String?, validFrom: Date?, validUntil: Date?, epoch: Int)
+    case revise(PersonalMemory, text: String, edit: MemoryEdit)
+    case remove(PersonalMemory, reason: MemoryRemoval)
+    case exclude(UUID)
+    case block(String)
+    case unblock(String)
+    case permissions(enabled: Bool, paused: Bool, allowHistory: Bool)
+    case reset
+}
+
+protocol PersonalMemoryStore: Sendable {
+    func memorySettings() throws -> MemorySettings
+    func memories(query: String, offset: Int, limit: Int) throws -> [PersonalMemory]
+    func memorySources(query: String, offset: Int, limit: Int) throws -> [MemorySource]
+    func applyMemory(_ action: MemoryAction) throws
+}
