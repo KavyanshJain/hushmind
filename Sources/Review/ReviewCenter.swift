@@ -7,6 +7,7 @@ final class ReviewCenter: ObservableObject {
     @Published private(set) var review: EntryReview?
     @Published private(set) var busy = false
     @Published private(set) var notice: String?
+    @Published private(set) var moodletsRevision = 0
     private weak var store: JournalStore?
     private var selected: UUID?
     private var request = UUID()
@@ -39,7 +40,7 @@ final class ReviewCenter: ObservableObject {
 
     func generate(_ entry: JournalEntry) async {
         guard selected == entry.id, !busy, review?.excluded == false else { return }
-        if review?.generated != nil && review?.input == entry.text { return }
+        if review?.generated?.rulesVersion == GeneratedReview.currentVersion && review?.input == entry.text { return }
         if pressure() { notice = "Local review is paused while the Mac is conserving resources. Try again later."; return }
         let calendar = entry.reviewCalendar
         await perform(id: entry.id) { store in
@@ -51,11 +52,13 @@ final class ReviewCenter: ObservableObject {
     func setExcluded(_ excluded: Bool, entry: JournalEntry) async {
         guard selected == entry.id else { return }
         await perform(id: entry.id) { try $0.setReviewExcluded(id: entry.id, excluded: excluded) }
+        moodletsRevision += 1
     }
 
     func setFeeling(_ item: ReviewedFeeling, label: String, state: String) async {
         guard let id = review?.entryID else { return }
         await perform(id: id) { try $0.updateFeeling(entryID: id, id: item.id, label: label, state: state) }
+        moodletsRevision += 1
     }
 
     func saveOrganization(_ text: String) async {

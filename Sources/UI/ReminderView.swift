@@ -7,6 +7,7 @@ struct JournalTasksView: View {
     @EnvironmentObject private var reminders: ReminderCenter
     @EnvironmentObject private var theme: JournalTheme
     @Environment(\.colorScheme) private var scheme
+    @State private var creating = false
     @State private var showingCompleted = false
 
     private var palette: JournalPalette { theme.palette(scheme) }
@@ -15,6 +16,9 @@ struct JournalTasksView: View {
 
     var body: some View {
         JournalReadingPage(title: "Tasks", palette: palette) {
+            Button("New Task…", systemImage: "plus") { creating = true }
+                .buttonStyle(JournalGlassButtonStyle(palette: palette, prominent: true))
+                .journalControl("tasks.new")
             if let notice = reminders.notice {
                 Label(notice, systemImage: "info.circle")
                     .font(.callout)
@@ -22,7 +26,7 @@ struct JournalTasksView: View {
             }
             if active.isEmpty {
                 Text("No upcoming tasks").font(.system(size: 25, design: .serif))
-                Text("Confirm reminders from an entry review to add them here.")
+                Text("Add a task here or confirm a reminder from your journal.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)
             }
@@ -36,6 +40,11 @@ struct JournalTasksView: View {
         }
         .task { await reminders.refresh() }
         .accessibilityIdentifier("tasks.page")
+        .sheet(isPresented: $creating) {
+            ReminderEditView(draft: ReminderDraft(title: "", quote: "", proposedDate: nil)) { title, due in
+                await reminders.confirm(title: title, due: due)
+            }
+        }
     }
 
     private func row(_ task: JournalTask) -> some View {
@@ -65,9 +74,11 @@ struct JournalTasksView: View {
                 SourceQuote(text: task.source, palette: palette)
             }
             HStack(spacing: 7) {
-                Button("Source Entry", systemImage: "book.closed") { onSource(task) }
-                    .buttonStyle(.borderless)
-                    .journalControl("tasks.source.\(task.id)")
+                if task.entryID != nil {
+                    Button("Source Entry", systemImage: "book.closed") { onSource(task) }
+                        .buttonStyle(.borderless)
+                        .journalControl("tasks.source.\(task.id)")
+                }
                 Spacer(minLength: 6)
                 if !task.isDone {
                     Button("Snooze 10 Min", systemImage: "zzz") { Task { await reminders.snooze(task.id) } }
@@ -101,7 +112,7 @@ struct JournalFeelingsView: View {
     private var palette: JournalPalette { theme.palette(scheme) }
 
     var body: some View {
-        JournalReadingPage(title: "Feelings", palette: palette) {
+        JournalReadingPage(title: "Moodlets", palette: palette) {
             if let feelings {
                 if feelings.isEmpty {
                     Text("No confirmed feelings yet").font(.system(size: 25, design: .serif))
@@ -131,7 +142,10 @@ struct JournalFeelingsView: View {
                 ProgressView("Loading confirmed feelings…")
             }
         }
-        .task { feelings = await reviews.confirmedFeelings() }
+        .task(id: reviews.moodletsRevision) {
+            let updated = await reviews.confirmedFeelings()
+            if !Task.isCancelled { feelings = updated }
+        }
         .accessibilityIdentifier("feelings.page")
     }
 }
@@ -166,6 +180,41 @@ struct ReminderDraft: Identifiable {
     let proposedDate: Date?
 }
 
+struct SavedAppointment: Identifiable {
+    let id: UUID
+    let candidate: ReminderCandidate
+
+    @MainActor
+    static func offer(for id: UUID, in session: JournalSession) async -> SavedAppointment? {
+        guard let entry = await session.entry(id: id) else { return nil }
+        let candidate = await Task.detached(priority: .utility) {
+            ReviewAnalysis.appointment(in: entry.text, created: entry.created, calendar: entry.reviewCalendar)
+        }.value
+        return candidate.map { SavedAppointment(id: id, candidate: $0) }
+    }
+}
+
+extension View {
+    func savedAppointmentSheet(_ offer: Binding<SavedAppointment?>, onDismiss: @escaping () -> Void) -> some View {
+        sheet(item: offer, onDismiss: onDismiss) { appointment in
+            SavedAppointmentView(appointment: appointment)
+        }
+    }
+}
+
+private struct SavedAppointmentView: View {
+    let appointment: SavedAppointment
+    @EnvironmentObject private var reminders: ReminderCenter
+
+    var body: some View {
+        let candidate = appointment.candidate
+        ReminderEditView(draft: ReminderDraft(title: candidate.title, quote: candidate.quote,
+                                               proposedDate: candidate.proposedDate)) { title, due in
+            await reminders.confirm(entryID: appointment.id, source: candidate.quote, title: title, due: due)
+        }
+    }
+}
+
 struct TaskRescheduleView: View {
     let task: JournalTask
     @EnvironmentObject private var reminders: ReminderCenter
@@ -191,6 +240,7 @@ struct ReminderEditView: View {
     @State private var due: Date
     @State private var saving = false
     @State private var localError: String?
+    @FocusState private var titleFocused: Bool
 
     init(draft: ReminderDraft, isRescheduling: Bool = false, save: @escaping (String, Date) async -> Bool) {
         self.draft = draft
@@ -205,18 +255,22 @@ struct ReminderEditView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(isRescheduling ? "Reschedule reminder" : "Confirm reminder")
+            Text(isRescheduling ? "Reschedule reminder" : draft.quote.isEmpty ? "New task" : "Confirm reminder")
                 .font(.system(size: 30, design: .serif))
                 .accessibilityAddTraits(.isHeader)
             TextField("Task title", text: $title)
                 .textFieldStyle(.roundedBorder)
                 .writingToolsBehavior(.disabled)
                 .autocorrectionDisabled()
+                .focused($titleFocused)
+                .onSubmit(submit)
                 .accessibilityIdentifier("reminder.title")
-            ScrollView { SourceQuote(text: draft.quote, palette: palette).frame(maxWidth: .infinity, alignment: .leading) }
-                .defaultScrollAnchor(.top)
-                .frame(maxHeight: 68)
-            if draft.proposedDate == nil {
+            if !draft.quote.isEmpty {
+                ScrollView { SourceQuote(text: draft.quote, palette: palette).frame(maxWidth: .infinity, alignment: .leading) }
+                    .defaultScrollAnchor(.top)
+                    .frame(maxHeight: 68)
+            }
+            if draft.proposedDate == nil && !draft.quote.isEmpty {
                 Text("The date and time are unclear. Choose when you’d like the reminder.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)
@@ -236,7 +290,7 @@ struct ReminderEditView: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(saving)
-                Button(isRescheduling ? "Save Changes" : "Confirm Reminder", action: submit)
+                Button(isRescheduling ? "Save Changes" : draft.quote.isEmpty ? "Add Task" : "Confirm Reminder", action: submit)
                     .buttonStyle(JournalGlassButtonStyle(palette: palette, prominent: true))
                     .keyboardShortcut(.defaultAction)
                     .disabled(isPast || saving || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -248,10 +302,12 @@ struct ReminderEditView: View {
         .background(palette.paper)
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
+        .onAppear { if draft.title.isEmpty { titleFocused = true } }
         .accessibilityIdentifier("reminder.sheet")
     }
 
     private func submit() {
+        guard !saving, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard !isPast else {
             localError = "This time has passed. Choose a future time."
             return

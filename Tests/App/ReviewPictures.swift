@@ -67,6 +67,41 @@ import UserNotifications
         }
         try await press("tasks.done.\(task.id)")
         try await AppVerification.until { session.reminders.tasks.first { $0.entryID == entry.id }?.isDone == true }
+        try await press("tasks.new")
+        try await require("reminder.save")
+        try await enter("Manual fictional task", at: "reminder.save")
+        try await captureBoth("manual-task", showing: "reminder.save", theme: theme, folder: folder)
+        try await press("reminder.save")
+        try await AppVerification.until { session.reminders.tasks.contains { $0.title == "Manual fictional task" && $0.entryID == nil } }
+        try await absent("reminder.save")
+        try await press("tasks.new")
+        try await enter("Keyboard task", at: "reminder.save")
+        try await Task.sleep(for: .milliseconds(300))
+        try key(36, text: "\r", at: "reminder.save")
+        try await absent("reminder.save")
+        try AcceptanceReview.check(session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1,
+                                   "Return should create exactly one manual task")
+        try await press("journal.writeEntry")
+        try await require("entry.save")
+        try await enter("meeting with alex at 11am tomorrow", at: "entry.save")
+        try await press("entry.save")
+        try await require("reminder.save")
+        try await captureBoth("appointment", showing: "reminder.save", theme: theme, folder: folder)
+        try key(36, text: "\r", at: "reminder.save")
+        try await AppVerification.until { session.reminders.tasks.contains { $0.title == "meeting with alex" && $0.entryID != nil } }
+        try await absent("entry.save")
+        let taskCount = session.reminders.tasks.count
+        try await press("journal.quickCapture")
+        try await press("capture.write")
+        try await enter("meeting with alex at 11am today", at: "capture.saveText")
+        try await press("capture.saveText")
+        try await require("reminder.save")
+        try await Task.sleep(for: .milliseconds(350))
+        try key(53, text: "\u{1b}", at: "reminder.save")
+        try await absent("reminder.save")
+        try AcceptanceReview.check(session.reminders.tasks.count == taskCount, "Cancel scheduled a task")
+        session.query = "alex"
+        try await AppVerification.until { session.entries.count == 2 }
         try await press("journal.settings")
         try await require("settings.dailyTime")
         try await captureBoth("notifications", showing: "settings.dailyTime", theme: theme, folder: folder)
@@ -94,6 +129,16 @@ import UserNotifications
             closeSheets(on: sheet)
             window.endSheet(sheet)
         }
+    }
+
+    private static func enter(_ text: String, at identifier: String) async throws {
+        try await AppVerification.until {
+            ReviewControlAnchor.target(identifier)?.window?.firstResponder is NSTextView
+        }
+        guard let editor = ReviewControlAnchor.target(identifier)?.window?.firstResponder as? NSTextView else {
+            throw AppVerification.Failure("Text input unavailable")
+        }
+        editor.insertText(text, replacementRange: editor.selectedRange())
     }
 
     private static func require(_ identifier: String) async throws {

@@ -60,6 +60,7 @@ final class RecorderPanelController: ObservableObject {
             }
         )
         .environmentObject(session)
+        .environmentObject(session.reminders)
         .environmentObject(theme)
         #if HUSHMIND_VISUAL_QA
         let host = NSHostingView(rootView: content.visualAccessibilityPreview)
@@ -172,6 +173,7 @@ struct RecorderView: View {
     @State private var draft = ""
     @State private var error: String?
     @State private var saving = false
+    @State private var appointment: SavedAppointment?
     @State private var discarding = false
     @State private var samples = Array(repeating: 0.0, count: 48)
 
@@ -207,6 +209,7 @@ struct RecorderView: View {
         .frame(width: 430, height: captureHeight)
         .tint(theme.accent.color(in: scheme))
         .preferredColorScheme(theme.colorScheme)
+        .savedAppointmentSheet($appointment, onDismiss: hide)
         .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: captureHeight)
         .onAppear { resize(CGSize(width: 430, height: captureHeight)) }
         .onChange(of: captureHeight) { _, height in resize(CGSize(width: 430, height: height)) }
@@ -273,7 +276,7 @@ struct RecorderView: View {
                 .buttonStyle(JournalGlassButtonStyle(palette: palette))
                 .keyboardShortcut("n")
                 .disabled(!session.ready)
-                .accessibilityIdentifier("capture.write")
+                .journalControl("capture.write")
             }
             .controlSize(.large)
             Text(session.ready ? "A voice note or a few words." : "Opening your journal…")
@@ -320,7 +323,7 @@ struct RecorderView: View {
                 .buttonStyle(JournalGlassButtonStyle(palette: palette, prominent: true))
                 .keyboardShortcut(.return, modifiers: [.command])
                 .disabled(!canWrite || saving)
-                .accessibilityIdentifier("capture.saveText")
+                .journalControl("capture.saveText")
             }
         }
     }
@@ -448,13 +451,18 @@ struct RecorderView: View {
         error = nil
         let text = draft
         Task {
-            let saved = await session.saveText(text)
+            let id = UUID()
+            let saved = await session.saveText(text, id: id)
             saving = false
             if saved {
                 draft = ""
                 writing = false
                 announceSaved()
-                hide()
+                if let offer = await SavedAppointment.offer(for: id, in: session) {
+                    appointment = offer
+                } else {
+                    hide()
+                }
             } else {
                 error = session.message ?? "The entry couldn’t be saved. Try Save Entry again."
             }

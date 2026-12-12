@@ -45,7 +45,7 @@ import UserNotifications
             await reminders.refresh()
             let tasks = reminders.tasks.filter { $0.entryID == id }
             try check(tasks.count == 1 && tasks[0].title == "Send Maya my revised draft", "task count or wording after relaunch")
-            guard let source = await session.entry(id: tasks[0].entryID) else { throw AppVerification.Failure("source missing") }
+            guard let sourceID = tasks[0].entryID, let source = await session.entry(id: sourceID) else { throw AppVerification.Failure("source missing") }
             try check(source.original.contains(tasks[0].source), "source quote after audio removal")
             return ["legacy_review_after_relaunch": "passed", "one_task_and_source_after_expiry": "passed"]
         }

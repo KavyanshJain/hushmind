@@ -164,12 +164,12 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    func saveText(_ text: String) async -> Bool {
+    func saveText(_ text: String, id: UUID = UUID()) async -> Bool {
         guard !shuttingDown, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let store else { return false }
         pendingStoreOperations += 1
         defer { pendingStoreOperations -= 1 }
         do {
-            try await Task.detached(priority: .userInitiated) { try store.saveText(id: UUID(), text: text) }.value
+            try await Task.detached(priority: .userInitiated) { try store.saveText(id: id, text: text) }.value
             refresh()
             return true
         }

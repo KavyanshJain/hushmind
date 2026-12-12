@@ -147,6 +147,12 @@ struct ReminderChecks {
         try check(await reopened.clearJournalReminder(), "Manual recurring time cleared")
         try check(reopened.journalTime == nil && notifications.queued.isEmpty && notifications.posted.isEmpty,
                   "Clearing daily reminder cancels pending and delivered occurrences")
+        try check(await reopened.confirm(title: "Prepare fictional notes", due: due), "Manual task saved")
+        let manual = try reopened.tasks.first.unwrap("Manual task missing")
+        try check(manual.entryID == nil && manual.source.isEmpty, "Manual task has no journal source")
+        try check(try JournalStore(root: directory).reminderTask(manual.id) == manual, "Manual task survives reopen")
+        await reopened.done(manual.id)
+        try check(reopened.tasks.first?.isDone == true, "Manual task supports Done")
         print("Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.")
     }
 

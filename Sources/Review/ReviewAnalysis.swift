@@ -1,6 +1,8 @@
 import Foundation
 
 struct GeneratedReview: Codable, Equatable, Sendable {
+    static let currentVersion = 2
+    var rulesVersion: Int? = Self.currentVersion
     var passages: [ReviewPassage]
     var feelings: [FeelingCandidate]
     var reminders: [ReminderCandidate]
@@ -68,6 +70,9 @@ enum ReviewAnalysis {
         }
         guard !qualification.matches(quote), !questionEnd.matches(quote) else {
             return Excerpt(quote: quote)
+        }
+        if let candidate = appointment(in: quote, created: created, calendar: calendar) {
+            return Excerpt(quote: quote, kind: "Appointment", reminder: candidate)
         }
         if completion.matches(quote) {
             return Excerpt(quote: quote, kind: "Accomplishment")
@@ -203,6 +208,21 @@ enum ReviewAnalysis {
         return ReminderCandidate(title: title, quote: quote, proposedDate: proposedDate)
     }
 
+    // Short calendar-style notes can offer a reminder immediately after a written save.
+    static func appointment(in text: String, created: Date, calendar: Calendar) -> ReminderCandidate? {
+        let quote = text.trimmed
+        guard appointmentStart.matches(quote), !appointmentConflict.matches(quote),
+              !qualification.matches(quote), !conditional.matches(quote), !questionEnd.matches(quote),
+              sentences(in: quote).count == 1 else { return nil }
+        let (title, schedule) = trailingSchedule(in: quote)
+        guard !schedule.isEmpty else { return nil }
+        return ReminderCandidate(title: title, quote: quote,
+                                 proposedDate: date(for: schedule, created: created, calendar: calendar, allowPast: true))
+    }
+
+    private static let appointmentStart = Pattern(#"^(?:meeting|appointment|interview|call)\s+with\s+\p{L}"#)
+    private static let appointmentConflict = Pattern(#"\b(?:cancelled|canceled|postponed|was|went|finished|ended|missed|moved|not|never)\b"#)
+
     private static func scheduleBeforeTask(in request: String, separator: NSRange) -> String? {
         let prefix = (request as NSString).substring(to: separator.location).trimmed
         return prefix.isEmpty || scheduleOpening.matches(prefix) ? prefix : nil
@@ -225,7 +245,7 @@ enum ReviewAnalysis {
         return (task, "")
     }
 
-    private static func date(for phrase: String, created: Date, calendar: Calendar) -> Date? {
+    private static func date(for phrase: String, created: Date, calendar: Calendar, allowPast: Bool = false) -> Date? {
         let clean = phrase.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?;,")))
         if let match = relative.first(in: clean), let quantity = match.group(1, in: clean),
            let amount = number(from: quantity), (1...10_000).contains(amount),
@@ -248,7 +268,7 @@ enum ReviewAnalysis {
                                             matchingPolicy: .strict, repeatedTimePolicy: .first),
               let last = calendar.nextDate(after: after, matching: components,
                                            matchingPolicy: .strict, repeatedTimePolicy: .last),
-              first == last, first > created, calendar.isDate(first, inSameDayAs: day) else {
+              first == last, (allowPast || first > created), calendar.isDate(first, inSameDayAs: day) else {
             return nil
         }
         return first

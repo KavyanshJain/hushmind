@@ -4,7 +4,7 @@ Hushmind is a private voice and written journal for Apple silicon Macs running m
 
 ## Launch
 
-For the verified Milestone 2 build on the development Mac, quit the previous Hushmind instance and open `.build/Milestone2/Hushmind.app`. After a standard rebuild, launch from the project directory:
+Quit any older copy from the menu bar, then launch the current Release build from the project directory:
 
 ```sh
 open .build/Release/Hushmind.app
@@ -21,8 +21,10 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Write | Press **Command–N** in the journal, or choose **Write** in Quick Capture. **Command–Return** saves. |
 | Search and edit | Press **Command–F**, enter a word or prefix, then open a result. Edit the passage and save. The original remains available. |
 | Review an existing entry | Open the journal, search for a phrase and choose **Review entry** on the result. Generate a review to see the local suggestions. |
+| Add a manual task | Choose **Tasks → New Task**, enter a title and time, and select **Add Task**. |
+| Save an appointment | Write “meeting with Alex at 11am today” and save. Confirm the offered time or choose a future one. Cancelling keeps the journal entry. |
 | Set a reminder | From a review, choose a suggested reminder, edit its wording and time, and confirm. Open **Tasks** to snooze, reschedule, complete or return to the source passage. |
-| See confirmed feelings | Open **Feelings** in the journal. Accept or rename feelings in each entry’s review. |
+| See confirmed feelings | Open **Moodlets** in the journal. Accept or rename feelings in each entry’s review. Excluding an entry hides its review and confirmed Moodlets until you include it again. Existing tasks and original text are preserved. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
 
 The shortcut registers while Hushmind runs. The menu-bar item also opens Quick Capture. If the microphone is denied, use **Write** immediately or enable Hushmind in **System Settings → Privacy & Security → Microphone**.

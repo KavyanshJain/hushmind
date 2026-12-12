@@ -105,7 +105,7 @@ struct EntryReviewView: View {
                 if review?.excluded == true {
                     Text("Excluded from organisation")
                         .font(.system(size: 16, weight: .semibold, design: .serif))
-                    Text("Include this entry whenever you’re ready to review it.")
+                    Text("Your entry stays in the journal. Include it to see its review and confirmed Moodlets again.")
                         .font(.callout)
                         .foregroundStyle(palette.muted)
                 } else if !hasText {
@@ -128,8 +128,8 @@ struct EntryReviewView: View {
                         if reviews.busy { ProgressView().controlSize(.small).accessibilityLabel("Organising entry") }
                     }
                     .padding(.top, 3)
-                } else if input != entry.text {
-                    Text("This review uses an earlier version of the entry.")
+                } else if input != entry.text || review?.generated?.rulesVersion != GeneratedReview.currentVersion {
+                    Text(input != entry.text ? "This review uses an earlier version of the entry." : "Updated reminder detection is available.")
                         .font(.callout)
                         .foregroundStyle(palette.muted)
                     Button("Review Current Text", systemImage: "arrow.clockwise") {
@@ -148,6 +148,7 @@ struct EntryReviewView: View {
             .buttonStyle(JournalGlassButtonStyle(palette: palette))
             .fixedSize()
             .disabled(reviews.busy || review == nil)
+            .help("Excluding hides this review and its confirmed Moodlets. Your original entry and confirmed tasks are kept.")
             .journalControl("review.exclusion")
         }
         .frame(maxWidth: .infinity, alignment: .leading)

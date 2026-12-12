@@ -27,7 +27,14 @@ enum ReviewAnalysisChecks {
             check(decoded == result, "Codable round trip")
         }
 
+        let meeting = "meeting with alex at 11am today"
+        let morning = makeDate(2026, 12, 11, 11, 0, calendar: calendar)
+        let result = ReviewAnalysis.generate(text: meeting, created: created, calendar: calendar)
+        check(result.reminders == [ReminderCandidate(title: "meeting with alex", quote: meeting, proposedDate: morning)],
+              "calendar shorthand preserves the same-day clock even after it passes")
+        check(ReviewAnalysis.generate(text: "Maybe a meeting with Alex at 11am today.", created: created, calendar: calendar).reminders.isEmpty, "tentative meeting stays a possibility")
         let negativeCases = [
+            "Meeting with Alex was cancelled at 11am today.",
             "I didn’t send the application.",
             "I have not sent the application.",
             "I don’t think I sent the application.",

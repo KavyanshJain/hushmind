@@ -206,6 +206,7 @@ struct StorageChecks {
             throw Failure("excluded generation was accepted")
         } catch ReviewError.excluded {}
         _ = try reopened.setReviewExcluded(id: id, excluded: false)
+        try require(try reopened.feelingHistory().map(\.label) == ["Overloaded"], "including restores confirmed Moodlets")
         try reopened.delete(id: id)
         try require(try reopened.feelingHistory().isEmpty, "delete cascades to feelings")
     }

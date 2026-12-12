@@ -64,7 +64,7 @@ struct JournalView: View {
             timeline
         case .tasks:
             JournalTasksView(onSource: { task in
-                Task { await showSource(task.entryID, evidence: task.source) }
+                if let id = task.entryID { Task { await showSource(id, evidence: task.source) } }
             }, onReschedule: { reschedule = $0 })
         case .feelings:
             JournalFeelingsView(onSource: { feeling in
@@ -98,7 +98,7 @@ struct JournalView: View {
             VStack(spacing: 3) {
                 sidebarButton(.journal, title: "Journal", symbol: "book.closed")
                 sidebarButton(.tasks, title: "Tasks", symbol: "checkmark.circle")
-                sidebarButton(.feelings, title: "Feelings", symbol: "heart.text.clipboard")
+                sidebarButton(.feelings, title: "Moodlets", symbol: "heart.text.clipboard")
             }
 
             Spacer(minLength: 20)
@@ -112,7 +112,7 @@ struct JournalView: View {
                     .buttonStyle(JournalGlassButtonStyle(palette: palette, prominent: true, height: 34))
                     .controlSize(.large)
                     .help("Open the floating recorder. Control–Option–Space from any app.")
-                    .accessibilityIdentifier("journal.quickCapture")
+                    .journalControl("journal.quickCapture")
 
                     Button {
                         presentWriter = true
@@ -124,7 +124,7 @@ struct JournalView: View {
                     .buttonStyle(JournalGlassButtonStyle(palette: palette, height: 34))
                     .controlSize(.large)
                     .keyboardShortcut("n")
-                    .accessibilityIdentifier("journal.writeEntry")
+                    .journalControl("journal.writeEntry")
                 }
             }
             Text("⌃⌥Space for Quick Capture")
@@ -481,6 +481,7 @@ private struct EntryEditor: View {
     @State private var deleting = false
     @State private var saving = false
     @State private var reviewing = false
+    @State private var appointment: SavedAppointment?
     @State private var error: String?
 
     init(entry: JournalEntry?, evidence: String? = nil) {
@@ -584,11 +585,11 @@ private struct EntryEditor: View {
                 Button(current == nil || canSave ? "Cancel" : "Done") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 if !showingOriginal {
-                    Button(saving ? "Saving…" : current == nil ? "Save Entry" : "Save Changes", action: save)
+                    Button(saveLabel, action: save)
                         .buttonStyle(.glassProminent)
                         .keyboardShortcut(.return, modifiers: .command)
                         .disabled(!canSave || saving)
-                        .accessibilityIdentifier("entry.save")
+                        .journalControl("entry.save")
                 }
             }
         }
@@ -600,6 +601,7 @@ private struct EntryEditor: View {
         .preferredColorScheme(theme.colorScheme)
         .onAppear { editing = current == nil }
         .onDisappear { session.stopPlayback() }
+        .savedAppointmentSheet($appointment) { dismiss() }
         .sheet(isPresented: $reviewing) {
             if let current { EntryReviewView(entry: current) }
         }
@@ -673,18 +675,29 @@ private struct EntryEditor: View {
         }
     }
 
+    private var saveLabel: String {
+        if appointment != nil { return "Saved" }
+        if saving { return "Saving…" }
+        return current == nil ? "Save Entry" : "Save Changes"
+    }
+
     private func save() {
         guard canSave, !saving else { return }
         saving = true
         error = nil
         let text = draft
         let entry = current
+        let newID = UUID()
         Task {
             let saved: Bool
             if let entry {
                 saved = await session.update(entry, text: text)
             } else {
-                saved = await session.saveText(text)
+                saved = await session.saveText(text, id: newID)
+            }
+            if saved, entry == nil, let offer = await SavedAppointment.offer(for: newID, in: session) {
+                appointment = offer
+                return
             }
             saving = false
             if saved {

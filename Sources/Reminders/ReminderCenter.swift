@@ -188,9 +188,9 @@ final class ReminderCenter: NSObject, ObservableObject {
     }
 
     @discardableResult
-    func confirm(entryID: UUID, source: String, title: String, due: Date) async -> Bool {
+    func confirm(entryID: UUID? = nil, source: String = "", title: String, due: Date) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !title.isEmpty else {
+        guard !title.isEmpty, entryID == nil || !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             report("Enter a task title and source before confirming.")
             return false
         }
@@ -424,8 +424,12 @@ final class ReminderCenter: NSObject, ObservableObject {
                 requestedReschedule = task.id
                 openJournal?()
             case UNNotificationDefaultActionIdentifier:
-                requestedSourceQuote = task.source
-                requestedSource = task.entryID
+                if let entryID = task.entryID {
+                    requestedSourceQuote = task.source
+                    requestedSource = entryID
+                } else {
+                    requestedReschedule = task.id
+                }
                 openJournal?()
             default:
                 break

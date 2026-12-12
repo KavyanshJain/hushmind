@@ -3,7 +3,7 @@ import SQLite3
 
 struct JournalTask: Identifiable, Equatable, Sendable {
     let id: UUID
-    let entryID: UUID
+    let entryID: UUID?
     let source: String
     let title: String
     let due: Date
@@ -50,6 +50,29 @@ extension JournalStore {
             """)
     }
 
+    func migrateStandaloneTasks() throws {
+        try transaction {
+            try execute("""
+                ALTER TABLE journal_tasks RENAME TO previous_tasks;
+                CREATE TABLE journal_tasks (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    entry_id TEXT REFERENCES entries(id) ON DELETE CASCADE,
+                    source TEXT NOT NULL,
+                    title TEXT NOT NULL CHECK (length(title) > 0),
+                    due REAL NOT NULL,
+                    done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+                    CHECK ((entry_id IS NULL AND source = '') OR (entry_id IS NOT NULL AND length(source) > 0)),
+                    UNIQUE (entry_id, source)
+                ) WITHOUT ROWID;
+                INSERT INTO journal_tasks(id,entry_id,source,title,due,done)
+                    SELECT id,entry_id,source,title,due,done FROM previous_tasks;
+                DROP TABLE previous_tasks;
+                CREATE INDEX journal_tasks_due ON journal_tasks (done, due, id);
+                PRAGMA user_version = 3;
+                """)
+        }
+    }
+
     func reminderState() throws -> ReminderState {
         try lock.withLock {
             let tasks = try rows("""
@@ -74,8 +97,13 @@ extension JournalStore {
         }
     }
 
-    func insertReminder(entryID: UUID, source: String, title: String, due: Date) throws -> Bool {
+    func insertReminder(entryID: UUID?, source: String, title: String, due: Date) throws -> Bool {
         try lock.withLock {
+            guard let entryID else {
+                try run("INSERT INTO journal_tasks(id,source,title,due) VALUES (?, '', ?, ?)",
+                        [.uuid(UUID()), .text(title), .date(due)])
+                return true
+            }
             guard try rows("""
                 SELECT 1 FROM entries
                 WHERE id = ? AND NOT EXISTS (
@@ -123,8 +151,9 @@ extension JournalStore {
     }
 
     private func readTask(_ statement: OpaquePointer) throws -> JournalTask {
+        let entryID = UUID(uuidString: string(statement, 1))
         guard let id = UUID(uuidString: string(statement, 0)),
-              let entryID = UUID(uuidString: string(statement, 1)) else {
+              entryID != nil || sqlite3_column_type(statement, 1) == SQLITE_NULL else {
             throw JournalStoreError.database(SQLITE_CORRUPT)
         }
         return JournalTask(id: id, entryID: entryID, source: string(statement, 2),

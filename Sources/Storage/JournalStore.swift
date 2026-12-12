@@ -292,7 +292,10 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
+        case 3:
+            return
         case 2:
+            try migrateStandaloneTasks()
             return
         case 1:
             break
@@ -363,6 +366,7 @@ final class JournalStore: @unchecked Sendable {
             try migrateReminders()
             try execute("PRAGMA user_version = 2")
         }
+        try migrateStandaloneTasks()
     }
 
     private func entryKind(_ id: UUID) throws -> String? {

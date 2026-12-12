@@ -172,10 +172,10 @@ enum AppVerification {
         }
     }
 
-    static func until(_ condition: () -> Bool, seconds: TimeInterval = 30, interval: TimeInterval = 0.015) async throws {
+    static func until(_ condition: () -> Bool, seconds: TimeInterval = 30, interval: TimeInterval = 0.015, file: StaticString = #fileID, line: UInt = #line) async throws {
         let end = Date().addingTimeInterval(seconds)
         while !condition() {
-            guard Date() < end else { throw Failure("timed out waiting for acceptance condition") }
+            guard Date() < end else { throw Failure("timed out waiting at \(file):\(line)") }
             try await Task.sleep(for: .seconds(interval))
         }
     }

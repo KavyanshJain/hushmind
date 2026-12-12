@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor
 final class JournalSession: ObservableObject {
+    let reminders = ReminderCenter()
     @Published var entries: [JournalEntry] = []
     @Published var query = "" {
         didSet {
@@ -58,8 +59,8 @@ final class JournalSession: ObservableObject {
 
     func entry(id: UUID) async -> JournalEntry? { fixtureEntries.first { $0.id == id } }
 
-    func saveText(_ text: String) async -> Bool {
-        recordEntry(text: text, kind: "text", status: "none", hasAudio: false)
+    func saveText(_ text: String, id: UUID = UUID()) async -> Bool {
+        recordEntry(id: id, text: text, kind: "text", status: "none", hasAudio: false)
         return true
     }
 
@@ -124,9 +125,9 @@ final class JournalSession: ObservableObject {
     func togglePlayback(_ entry: JournalEntry) { playingID = playingID == entry.id ? nil : entry.id }
     func stopPlayback() { playingID = nil }
 
-    private func recordEntry(text: String, kind: String, status: String, hasAudio: Bool) {
+    private func recordEntry(id: UUID = UUID(), text: String, kind: String, status: String, hasAudio: Bool) {
         fixtureEntries.insert(
-            JournalEntry(id: UUID(), created: .now, text: text, original: text, kind: kind, status: status, hasAudio: hasAudio),
+            JournalEntry(id: id, created: .now, text: text, original: text, kind: kind, status: status, hasAudio: hasAudio),
             at: 0
         )
         entries = fixtureEntries

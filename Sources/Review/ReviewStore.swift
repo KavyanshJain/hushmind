@@ -96,7 +96,7 @@ extension JournalStore {
                 guard !old.excluded else { throw ReviewError.excluded }
                 let text = try rows("SELECT text FROM entries WHERE id=?", [.uuid(entry.id)]) { string($0, 0) }.first
                 guard text == entry.text else { throw ReviewError.changed }
-                if old.generated != nil && old.input == entry.text { return old }
+                if old.generated?.rulesVersion == GeneratedReview.currentVersion && old.input == entry.text { return old }
                 try run("""
                     INSERT INTO entry_reviews(entry_id,input,generated) VALUES(?,?,?)
                     ON CONFLICT(entry_id) DO UPDATE SET input=excluded.input, generated=excluded.generated
