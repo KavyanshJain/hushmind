@@ -24,6 +24,9 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Add a manual task | Choose **Tasks → New Task**, enter a title and time, and select **Add Task**. |
 | Save an appointment | Write “meeting with Alex at 11am today” and save. Confirm the offered time or choose a future one. Cancelling keeps the journal entry. |
 | Set a reminder | From a review, choose a suggested reminder, edit its wording and time, and confirm. Open **Tasks** to snooze, reschedule, complete or return to the source passage. |
+| Log a mood | Choose **Moodlets → Log Mood** or press **⇧⌘M** in Moodlets. Select one or more labels, add your own, and save. A note, intensity and journal link are optional. |
+| Explore a day | Pick a day under **Calendar** to read its moods and journal entries. Use **Show Journal** to see entry counts. |
+| Explore a period | Choose **Insights**, pick a date range and select a mood to see the records behind its count. |
 | See confirmed feelings | Open **Moodlets** in the journal. Accept or rename feelings in each entry’s review. Excluding an entry hides its review and confirmed Moodlets until you include it again. Existing tasks and original text are preserved. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
 
@@ -43,6 +46,7 @@ After adding or removing source files, regenerate the Xcode project with `xcodeg
 
 ## Verification
 
+- [Moodlets, screenshots and measurements](docs/moodlets.md)
 - [Protection, retention and recovery](docs/privacy.md)
 - [Everyday journaling and Milestone 2 checks](docs/milestone-2.md)
 - [Mac acceptance and load measurements](docs/verification.md)

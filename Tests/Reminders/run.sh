@@ -4,6 +4,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 sources=(
   "$repo/Sources/Core/Models.swift"
+  "$repo/Sources/Moods/MoodModels.swift" "$repo/Sources/Moods/MoodStore.swift"
   "$repo/Sources/Storage/JournalStore.swift"
   "$repo/Sources/Review/ReviewStore.swift"
   "$repo/Sources/Review/ReviewAnalysis.swift"

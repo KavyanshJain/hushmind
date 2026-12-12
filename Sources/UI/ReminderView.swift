@@ -101,55 +101,6 @@ struct JournalTasksView: View {
     }
 }
 
-struct JournalFeelingsView: View {
-    let onSource: (FeelingHistory) -> Void
-
-    @EnvironmentObject private var reviews: ReviewCenter
-    @EnvironmentObject private var theme: JournalTheme
-    @Environment(\.colorScheme) private var scheme
-    @State private var feelings: [FeelingHistory]?
-
-    private var palette: JournalPalette { theme.palette(scheme) }
-
-    var body: some View {
-        JournalReadingPage(title: "Moodlets", palette: palette) {
-            if let feelings {
-                if feelings.isEmpty {
-                    Text("No confirmed feelings yet").font(.system(size: 25, design: .serif))
-                    Text("Accept or rename a feeling in an entry review to add it here.")
-                        .font(.callout)
-                        .foregroundStyle(palette.muted)
-                }
-                ForEach(feelings) { feeling in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(feeling.label).font(.system(size: 22, design: .serif))
-                            Spacer()
-                            Text(feeling.created.formatted(date: .abbreviated, time: .omitted))
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(palette.muted)
-                        }
-                        SourceQuote(text: feeling.quote, palette: palette)
-                        Button("Source Entry", systemImage: "book.closed") { onSource(feeling) }
-                            .buttonStyle(.borderless)
-                            .journalControl("feelings.source")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 3)
-                    Divider()
-                }
-            } else {
-                ProgressView("Loading confirmed feelings…")
-            }
-        }
-        .task(id: reviews.moodletsRevision) {
-            let updated = await reviews.confirmedFeelings()
-            if !Task.isCancelled { feelings = updated }
-        }
-        .accessibilityIdentifier("feelings.page")
-    }
-}
-
 private struct JournalReadingPage<Content: View>: View {
     let title: String
     let palette: JournalPalette

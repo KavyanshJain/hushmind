@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class JournalSession: ObservableObject {
     let reminders = ReminderCenter()
+    let moods = MoodCenter()
     @Published var entries: [JournalEntry] = []
     @Published var query = "" {
         didSet {

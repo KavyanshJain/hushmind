@@ -24,6 +24,7 @@ final class JournalSession: ObservableObject {
     private let microphone = MicrophoneCapture()
     private let defaults = UserDefaults.standard
     let reviews = ReviewCenter()
+    let moods = MoodCenter()
     let reminders = ReminderCenter()
     private var store: JournalStore?
     private var vault: JournalVault?
@@ -44,7 +45,12 @@ final class JournalSession: ObservableObject {
 
     init() {
         #if HUSHMIND_QA
-        if ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "reviewUpgrade" {
+        let phase = ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"]
+        if phase == "moodUpgrade" || phase == "moodPictures" {
+            UserDefaults.standard.set(true, forKey: "processingPaused")
+            UserDefaults.standard.set(17, forKey: "retentionDays")
+        }
+        if phase == "reviewUpgrade" {
             UserDefaults.standard.set(30, forKey: "retentionDays")
         }
         #endif
@@ -119,6 +125,7 @@ final class JournalSession: ObservableObject {
                 }.value
                 vault = pair.0
                 store = pair.1
+                moods.attach(pair.1)
                 reviews.attach(store: pair.1)
                 reminders.attach(store: pair.1)
                 ready = true
@@ -139,7 +146,10 @@ final class JournalSession: ObservableObject {
         catch { report(error); return nil }
     }
 
-    func refresh() { scheduleRead(delay: false) }
+    func refresh() {
+        scheduleRead(delay: false)
+        moods.reload()
+    }
     func loadMore() { guard canLoadMore else { return }; scheduleRead(delay: false, append: true) }
 
     private func scheduleRead(delay: Bool, append: Bool = false) {
@@ -404,6 +414,7 @@ final class JournalSession: ObservableObject {
         readTask?.cancel(); await readTask?.value
         retentionTimer?.invalidate()
         while pendingStoreOperations > 0 { try? await Task.sleep(for: .milliseconds(15)) }
+        await moods.detach()
         await reviews.detach()
         await reminders.prepareToClose()
         store = nil; ready = false

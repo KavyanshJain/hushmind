@@ -45,8 +45,8 @@ import UserNotifications
         try key(53, text: "\u{1b}", at: "entry.review")
         try await absent("entry.review")
         try await press("journal.page.feelings")
-        try await require("feelings.source")
-        try await captureBoth("feelings", showing: "feelings.source", theme: theme, folder: folder)
+        try await require("moods.source")
+        try await captureBoth("feelings", showing: "moods.source", theme: theme, folder: folder)
         try await press("journal.page.tasks")
         guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }) else {
             throw AppVerification.Failure("confirmed task missing")
@@ -111,7 +111,7 @@ import UserNotifications
         try await AppVerification.until { session.reminders.journalTime == nil }
     }
 
-    private static func captureBoth(_ name: String, showing identifier: String, theme: JournalTheme, folder: URL) async throws {
+    static func captureBoth(_ name: String, showing identifier: String, theme: JournalTheme, folder: URL) async throws {
         try await require(identifier)
         for appearance in [JournalAppearance.light, .dark] {
             theme.appearance = appearance
@@ -124,14 +124,14 @@ import UserNotifications
         }
     }
 
-    private static func closeSheets(on window: NSWindow) {
+    static func closeSheets(on window: NSWindow) {
         if let sheet = window.attachedSheet {
             closeSheets(on: sheet)
             window.endSheet(sheet)
         }
     }
 
-    private static func enter(_ text: String, at identifier: String) async throws {
+    static func enter(_ text: String, at identifier: String) async throws {
         try await AppVerification.until {
             ReviewControlAnchor.target(identifier)?.window?.firstResponder is NSTextView
         }
@@ -141,17 +141,17 @@ import UserNotifications
         editor.insertText(text, replacementRange: editor.selectedRange())
     }
 
-    private static func require(_ identifier: String) async throws {
+    static func require(_ identifier: String) async throws {
         do { try await AppVerification.until({ ReviewControlAnchor.target(identifier) != nil }, seconds: 4) }
         catch { throw AppVerification.Failure("control unavailable: " + identifier) }
     }
 
-    private static func absent(_ identifier: String) async throws {
+    static func absent(_ identifier: String) async throws {
         do { try await AppVerification.until({ ReviewControlAnchor.target(identifier) == nil }, seconds: 4) }
         catch { throw AppVerification.Failure("control remained open: " + identifier) }
     }
 
-    private static func press(_ identifier: String) async throws {
+    static func press(_ identifier: String, x: CGFloat = 0.5, y: CGFloat = 0.5) async throws {
         try await require(identifier)
         ReviewControlAnchor.target(identifier)?.scrollToVisible(ReviewControlAnchor.target(identifier)?.bounds ?? .zero)
         try await Task.sleep(for: .milliseconds(250))
@@ -159,7 +159,7 @@ import UserNotifications
             throw AppVerification.Failure("control lost its window: " + identifier)
         }
         let bounds = target.convert(target.bounds, to: nil)
-        let location = NSPoint(x: bounds.midX, y: bounds.midY)
+        let location = NSPoint(x: bounds.minX + x * bounds.width, y: bounds.minY + y * bounds.height)
         for type: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
             guard let event = NSEvent.mouseEvent(
                 with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -169,7 +169,7 @@ import UserNotifications
         }
     }
 
-    private static func key(_ code: UInt16, text: String, at identifier: String, flags: NSEvent.ModifierFlags = []) throws {
+    static func key(_ code: UInt16, text: String, at identifier: String, flags: NSEvent.ModifierFlags = []) throws {
         guard let window = ReviewControlAnchor.target(identifier)?.window,
               let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
@@ -183,7 +183,9 @@ import UserNotifications
 /// Locates test controls for local AppKit event delivery without global accessibility permission.
 struct ReviewControlAnchor: NSViewRepresentable {
     let identifier: String
-    static let isEnabled = ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "reviewPictures"
+    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad"].contains(
+        ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] ?? ""
+    )
     private static var views: [String: NSHashTable<NSView>] = [:]
 
     private final class Marker: NSView {

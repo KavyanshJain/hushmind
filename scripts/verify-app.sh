@@ -17,7 +17,16 @@ export HUSHMIND_QA_DIR="$qa_dir"
 export HUSHMIND_QA_WAV="$repo/.local/whisper.cpp-1.9.6/samples/jfk.wav"
 export HUSHMIND_QA_FIXTURE="$fixture"
 phases=(seed resume scale scale scale scale scale interrupt recoverMount pictures)
-if [[ "${1:-}" == "review" ]]; then
+if [[ "${1:-}" == "moods" || "${1:-}" == "moodPictures" ]]; then
+  phases=(moodUpgrade moodReopen)
+  if [[ "$1" == "moodPictures" ]]; then phases=(moodPictures); fi
+  Tests/Milestone3/seed-v3.sh "$qa_dir/legacy"
+  export HUSHMIND_QA_FIXTURE="$qa_dir/legacy/Journal.sqlite3"
+elif [[ "${1:-}" == "moodLoad" ]]; then
+  phases=(moodLoad)
+  Tests/Moods/run.sh populate "$qa_dir/multiyear"
+  export HUSHMIND_QA_FIXTURE="$qa_dir/multiyear/Journal.sqlite3"
+elif [[ "${1:-}" == "review" ]]; then
   phases=(reviewUpgrade reviewReopen reviewVoice)
   say -v Samantha -o "$qa_dir/review.aiff" "I felt scattered this morning. I finally sent the application. Maybe I'll call Sam. Remind me tomorrow at eleven AM to send Maya the draft."
   export HUSHMIND_QA_REVIEW_WAV="$qa_dir/review.wav"
@@ -39,7 +48,7 @@ elif [[ "${1:-}" == "load" ]]; then
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
   fi
 elif [[ -n "${1:-}" ]]; then
-  print -u2 "Usage: scripts/verify-app.sh [microphone|load|launch|review|reviewPictures]"
+  print -u2 "Usage: scripts/verify-app.sh [microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
   exit 2
 fi
 for phase in "${phases[@]}"; do

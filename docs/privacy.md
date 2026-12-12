@@ -14,6 +14,12 @@ Review uses the entry’s saved text only when you request generation. Source qu
 
 After confirmation, macOS Notification Center receives a generic message, an opaque identifier and timing information so it can deliver while the vault is closed. The alert omits names, journal passages, feeling labels and task wording. Notification permission is independent of saving the task.
 
+## Moodlets
+
+The same mounted encrypted volume holds manual mood logs, label indexes and the timeline of confirmed feelings. The dashboard uses SQLite and calendar calculations. It never sends notes or labels to a model or notification service. Only confirmed feelings on included entries enter this timeline. Excluding an entry removes those feelings from the timeline. Including it restores the confirmed choices. Dismissed suggestions stay dismissed.
+
+Manual moods are independent records. An optional link provides navigation. Exclusion of a linked entry preserves the manual record, and deleting the entry clears the link while preserving the independently written note and labels. Deleting a manual log removes its label index rows and preserves the journal. Recording expiry has no effect on moods.
+
 ## Retention
 
 The default is 30 days from recording. Custom positive day counts expire completed and audio-only recordings. Pending, failed and in-progress transcriptions keep their source for retry. The immediate setting removes audio after a successful transcript and keeps audio-only entries. Forever disables age expiry. Expiry runs at open, at a daily boundary while running, when settings change and after a transcription completes.

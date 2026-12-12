@@ -56,6 +56,7 @@ final class JournalStore: @unchecked Sendable {
         db = connection
 
         try check(sqlite3_busy_timeout(db, 3_000))
+        try registerMoodSQLFunctions()
         let journalMode = try rows("PRAGMA journal_mode = WAL", []) { string($0, 0) }.first
         guard journalMode == "wal" else { throw JournalStoreError.database(SQLITE_CANTOPEN) }
         try execute("""
@@ -99,7 +100,7 @@ final class JournalStore: @unchecked Sendable {
         }
     }
 
-    private func readEntry(_ row: OpaquePointer) throws -> JournalEntry {
+    func readEntry(_ row: OpaquePointer) throws -> JournalEntry {
         guard let id = UUID(uuidString: string(row, 0)) else { throw JournalStoreError.database(SQLITE_CORRUPT) }
         return JournalEntry(id: id, created: Date(timeIntervalSince1970: sqlite3_column_double(row, 1)),
                             text: string(row, 2), original: string(row, 3), kind: string(row, 4),
@@ -292,10 +293,14 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
+        case 4:
+            return
         case 3:
+            try migrateMoods()
             return
         case 2:
             try migrateStandaloneTasks()
+            try migrateMoods()
             return
         case 1:
             break
@@ -367,6 +372,7 @@ final class JournalStore: @unchecked Sendable {
             try execute("PRAGMA user_version = 2")
         }
         try migrateStandaloneTasks()
+        try migrateMoods()
     }
 
     private func entryKind(_ id: UUID) throws -> String? {
@@ -481,6 +487,7 @@ final class JournalStore: @unchecked Sendable {
     }
 
     enum Value {
+        case null
         case text(String)
         case real(Double)
         case integer(Int64)
@@ -489,8 +496,8 @@ final class JournalStore: @unchecked Sendable {
         static func date(_ value: Date) -> Self { .real(value.timeIntervalSince1970) }
     }
 
-    func transaction<T>(_ operation: () throws -> T) throws -> T {
-        try execute("BEGIN IMMEDIATE")
+    func transaction<T>(readOnly: Bool = false, _ operation: () throws -> T) throws -> T {
+        try execute(readOnly ? "BEGIN DEFERRED" : "BEGIN IMMEDIATE")
         do {
             let result = try operation()
             try execute("COMMIT")
@@ -514,15 +521,19 @@ final class JournalStore: @unchecked Sendable {
 
     func rows<T>(_ sql: String, _ bindings: [Value],
                          _ read: (OpaquePointer) throws -> T) throws -> [T] {
+        var results: [T] = []
+        try visitRows(sql, bindings) { results.append(try read($0)) }
+        return results
+    }
+
+    func visitRows(_ sql: String, _ bindings: [Value], _ visit: (OpaquePointer) throws -> Void) throws {
         try withStatement(sql, bindings) { statement in
-            var results: [T] = []
             var status = sqlite3_step(statement)
             while status == SQLITE_ROW {
-                results.append(try read(statement))
+                try visit(statement)
                 status = sqlite3_step(statement)
             }
             guard status == SQLITE_DONE else { throw JournalStoreError.database(status) }
-            return results
         }
     }
 
@@ -536,6 +547,8 @@ final class JournalStore: @unchecked Sendable {
             let index = Int32(offset + 1)
             let status: Int32
             switch binding {
+            case .null:
+                status = sqlite3_bind_null(statement, index)
             case let .text(value):
                 let copy = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
                 status = value.withCString {

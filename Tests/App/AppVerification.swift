@@ -43,6 +43,12 @@ enum AppVerification {
                 metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
                 metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
                 switch phase {
+                case "moodLoad":
+                    let result = try await MoodAcceptance.measure(session: s)
+                    metrics.merge(result) { _, new in new }
+                case "moodUpgrade", "moodReopen", "moodPictures":
+                    let result = try await MoodAcceptance.run(session: s, phase: phase, theme: theme, folder: folder)
+                    metrics.merge(result) { _, new in new }
                 case "reviewUpgrade", "reviewReopen":
                     let result = try await AcceptanceReview.run(session: s, reopen: phase == "reviewReopen")
                     metrics.merge(result) { _, new in new }

@@ -5,6 +5,7 @@ struct JournalView: View {
 
     @EnvironmentObject private var session: JournalSession
     @EnvironmentObject private var theme: JournalTheme
+    @EnvironmentObject private var reviews: ReviewCenter
     @EnvironmentObject private var reminders: ReminderCenter
     @Environment(\.colorScheme) private var scheme
     @FocusState private var searchFocused: Bool
@@ -67,9 +68,18 @@ struct JournalView: View {
                 if let id = task.entryID { Task { await showSource(id, evidence: task.source) } }
             }, onReschedule: { reschedule = $0 })
         case .feelings:
-            JournalFeelingsView(onSource: { feeling in
-                Task { await showSource(feeling.entryID, evidence: feeling.quote) }
-            })
+            MoodDashboard { id, quote in
+                Task { await showSource(id, evidence: quote) }
+            }
+            .environmentObject(session.moods)
+            .onAppear { session.moods.appear() }
+            .onDisappear { session.moods.disappear() }
+            .onChange(of: reviews.moodletsRevision) { session.moods.reload() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in session.moods.refreshCalendar() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in session.moods.refreshCalendar() }
+            .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+                session.moods.refreshCalendar()
+            }
         }
     }
 
