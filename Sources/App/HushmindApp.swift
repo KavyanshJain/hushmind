@@ -7,6 +7,9 @@ final class HushmindDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if LabIdentity.hasExpectedBundle { Self.session.reminders.installNotificationHandler() }
         Self.session.open()
+        #if HUSHMIND_QA
+        AppVerification.watchForJournal(Self.session)
+        #endif
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -78,6 +81,10 @@ struct HushmindApp: App {
                 #endif
             }
         }
+        #if HUSHMIND_QA
+        // The QA runner starts from the journal scene, even after a failed launch.
+        .defaultLaunchBehavior(.presented)
+        #endif
         .defaultSize(width: 960, height: 620)
         .restorationBehavior(.disabled)
         .commands {

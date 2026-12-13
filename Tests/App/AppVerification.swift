@@ -14,6 +14,20 @@ enum AppVerification {
         init(_ detail: String) { self.detail = detail }
     }
 
+    static func watchForJournal(_ session: JournalSession) {
+        Task {
+            do {
+                try await until({ started }, seconds: 15)
+            } catch {
+                guard !started else { return }
+                started = true
+                print("QA journal scene did not appear")
+                if await session.shutdown() { _exit(EXIT_FAILURE) }
+                NSApp.terminate(nil)
+            }
+        }
+    }
+
     static func start(session s: JournalSession, theme: JournalTheme, recorder: RecorderPanelController) {
         let env = ProcessInfo.processInfo.environment
         guard !started, let path = env["HUSHMIND_QA_DIR"], let phase = env["HUSHMIND_QA_PHASE"] else { return }

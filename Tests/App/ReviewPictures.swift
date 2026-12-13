@@ -84,9 +84,7 @@ import UserNotifications
         try AcceptanceReview.check(session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1,
                                    "Return should create exactly one manual task")
         try await press("journal.writeEntry")
-        try await require("entry.save")
-        try await enter("meeting with alex at 11am tomorrow", at: "entry.save")
-        try await press("entry.save")
+        try await submitAppointment("meeting with alex at 11am tomorrow", at: "entry.save")
         try await require("reminder.save")
         try await captureBoth("appointment", showing: "reminder.save", theme: theme, folder: folder)
         try await key(36, text: "\r", at: "reminder.save")
@@ -95,8 +93,7 @@ import UserNotifications
         let taskCount = session.reminders.tasks.count
         try await press("journal.quickCapture")
         try await press("capture.write")
-        try await enter("meeting with alex at 11am today", at: "capture.saveText")
-        try await press("capture.saveText")
+        try await submitAppointment("meeting with alex at 11am today", at: "capture.saveText")
         try await require("reminder.save")
         try await key(53, text: "\u{1b}", at: "reminder.save")
         try await absent("reminder.save")
@@ -110,6 +107,20 @@ import UserNotifications
         try await AppVerification.until { session.reminders.journalTime?.hour == 20 }
         try await press("settings.clearDailyReminder")
         try await AppVerification.until { session.reminders.journalTime == nil }
+    }
+
+    private static func submitAppointment(_ text: String, at identifier: String) async throws {
+        try await require(identifier)
+        try await AppVerification.until {
+            guard let window = ReviewControlAnchor.target(identifier)?.window,
+                  let editor = window.firstResponder as? NSTextView else { return false }
+            return window.attachedSheet == nil && !editor.isFieldEditor && editor.isEditable && editor.string.isEmpty
+        }
+        try await enter(text, at: identifier)
+        try await AppVerification.until {
+            (ReviewControlAnchor.target(identifier)?.window?.firstResponder as? NSTextView)?.string == text
+        }
+        try await key(36, text: "\r", at: identifier, flags: .command)
     }
 
     static func captureBoth(_ name: String, showing identifier: String, theme: JournalTheme, folder: URL) async throws {

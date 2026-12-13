@@ -71,7 +71,8 @@ for phase in "${phases[@]}"; do
   export HUSHMIND_QA_PHASE="$phase"
   export HUSHMIND_QA_STARTED="$(python3 -c 'import time; print(time.time())')"
   result=0
-  "$repo/.build/Acceptance/Hushmind Lab.app/Contents/MacOS/Hushmind Lab" > "$qa_dir/runtime.log" 2>&1 || result=$?
+  # A prior failed sheet must not restore over the next isolated scenario.
+  "$repo/.build/Acceptance/Hushmind Lab.app/Contents/MacOS/Hushmind Lab" -ApplePersistenceIgnoreState YES > "$qa_dir/runtime.log" 2>&1 || result=$?
   cat "$HUSHMIND_QA_DIR/$phase.json"
   (( result == 0 )) || exit "$result"
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["result"] == "passed"' "$HUSHMIND_QA_DIR/$phase.json"
