@@ -1,0 +1,34 @@
+# Hushmind codebase map
+
+Reviewed through 3.2A Lab implementation `a778c33` on `codex/memory-lab-3-2a`, based on stable `4a46362` and the v5 checkpoint `3611bad`. Verify the checkout with `git status -sb` and `git log -1`. Start with [AGENTS.md](../AGENTS.md) and [the milestone log](development/3.2a-progress.md). This branch builds an experiment. Stable still uses schema 4.
+
+## Native app
+
+| Path under Sources | Responsibility |
+|---|---|
+| App/HushmindApp.swift, App/LabIdentity.swift | SwiftUI scenes, menu bar, lifecycle, allow-listed Lab or QA bundle and vault root. |
+| Core/JournalSession.swift, Models.swift | Main-actor coordinator. Opens vault, attaches centers, pages Journal, drives capture, queue, retention and shutdown. |
+| Core/JournalVault.swift | Local keychain secret and encrypted APFS sparsebundle via hdiutil. Only the mounted root receives SQLite, staging and audio. Recovery checks the backing image. |
+| Storage/JournalStore.swift | Serialized SQLite connection and file transactions, migrations, ordinary FTS5 search including original text, edits and transcription leases. v1 initial, v2 review/tasks, v3 standalone tasks, v4 moods, v5 memory. |
+| Speech/MicrophoneCapture.swift, LocalSpeech.swift | Local input, staged audio and network-denied whisper-cli process with temporary path inside vault. No resident model. |
+| Review/ReviewAnalysis.swift, ReviewStore.swift, ReviewCenter.swift | On-demand English rules, generated review, user choices and exclusions. |
+| Reminders/ReminderStore.swift, ReminderCenter.swift | Tasks, v5 lifecycle events, permission and notification reconciliation. Generic macOS alerts use per-app identifiers. |
+| Moods/MoodModels.swift, MoodStore.swift, MoodCenter.swift, MoodCalendar.swift | Separate manual logs and confirmed, included review labels. Calendar, ranges, chart aggregation and history. |
+| Memory/MemoryModels.swift, MemoryStoreSchema.swift, MemoryStore.swift, MemoryCenter.swift | Protocol, transactional migration, source invalidation, suppression, epoch checks, retrieval, user actions, claim validation and off-main work. |
+| UI/JournalView.swift, MemoryView.swift, RecorderView.swift, ReviewView.swift, ReminderView.swift, Mood*.swift | Presentation and keyboard routing. JournalTheme.swift owns palettes, glass and contrast. PreferencesView.swift manages local options. |
+
+JournalSession owns the centers and store lifetime. Capture commits first. Later speech writes the original, preserving user edits. Ordinary FTS and optional Memory share the vault and connection but have separate read paths. Memory uses current revision views and explicit source links. A change or exclusion removes dependents in the source transaction. Never use ordinary Journal search results as context. See [memory architecture](memory-architecture.md) and the [research register](memory-research.md).
+
+## Build and verify
+
+- XcodeGen inputs are project.yml, Config and Swift sources. Run `xcodegen generate` after file changes. The checked-in scheme remains Hushmind. Native arm64 macOS 26+, SDK and Xcode required.
+- On stable, `scripts/build.sh` produces .build/Release/Hushmind.app. On this branch it produces .build/Experiments/3.2A/Hushmind Lab.app with app.hushmind.lab. The existing ignored .local/whisper-cli and .local/models/ggml-base.bin are the only speech assets required for building. No new models for this experiment.
+- `scripts/verify-app.sh memory` builds app.hushmind.lab.qa. Tests/App runs only under HUSHMIND_QA in an isolated .build/acceptance.* suite. Other phases include `retry`, `moods`, `moodPictures`, `review`, `launch`, `moodLoad`, `load` and `memoryLoad`. Voice checks use the local whisper.cpp public sample. Never substitute an existing personal vault.
+- Run Tests/{Storage,ReviewAnalysis,Moods,Reminders,MemoryIntegrity}/run.sh individually. Notification delivery modes are documented in [Moodlets](moodlets.md). Run `scripts/speech-smoke.sh` for synthesized speech and sandbox probes.
+- `Tests/MemoryPerformance/extraction.sh` measures the actual rules. `Tests/MemoryPerformance/run.sh` measures the native store. Tests/MemoryLab is a separate Python + SQLite fictional ranking experiment. Run `python3 -B Tests/MemoryLab/run.py --profile full --output .build/memory-lab-evaluation` on a quiet machine. Keep benchmarks sequential.
+
+## Reading order and limits
+
+[Milestone, screenshots and launch](milestone-3.2a.md) · [Evaluation method](memory-evaluation.md) · [Results](benchmarks/memory-3.2a.md) · [Privacy](privacy.md) · [Storage](storage.md) · [Speech](speech.md) · [Review rules](review-analysis.md) · [Reminders](reminders.md) · [Themes](design.md) · [Earlier verification](verification.md).
+
+Manual memory and integrity checks are implemented. Quote jobs are an opt-in storage experiment only. The research harness never opens user data. No semantic retrieval, autonomous interpretation, conversation, derived notifications, sync or promotion. The mounted vault remains readable to sufficiently privileged local processes.
