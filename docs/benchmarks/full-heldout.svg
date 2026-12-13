@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="340" viewBox="0 0 820 340" role="img" aria-labelledby="title description">
+<title id="title">Fictional held-out retrieval at 100,000 entries</title>
+<desc id="description">Evidence coverage at ten results and warm 95th-percentile query time by variant. The two columns have separate scales.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="22" y="34" font-family="system-ui,sans-serif" font-size="22" fill="#17242b">Held-out retrieval · 100,000 entries</text>
+<text x="22" y="56" font-family="system-ui,sans-serif" font-size="13" fill="#263945">240 fictional queries</text>
+<text x="212" y="83" font-family="system-ui,sans-serif" font-size="14" fill="#17242b">Evidence coverage@10</text>
+<text x="503" y="83" font-family="system-ui,sans-serif" font-size="14" fill="#17242b">Warm p95 latency</text>
+<text x="22" y="112" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">journal_reference</text>
+<rect x="212" y="99" width="22.00" height="17" fill="#376fa1"/>
+<text x="438" y="112" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">10.0%</text>
+<rect x="503" y="99" width="1.01" height="17" fill="#56763d"/>
+<text x="727" y="112" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">0.33 ms</text>
+<text x="22" y="140" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">bm25</text>
+<rect x="212" y="127" width="198.92" height="17" fill="#376fa1"/>
+<text x="438" y="140" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">90.4%</text>
+<rect x="503" y="127" width="200.74" height="17" fill="#56763d"/>
+<text x="727" y="140" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">64.71 ms</text>
+<text x="22" y="168" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">aliases</text>
+<rect x="212" y="155" width="220.00" height="17" fill="#376fa1"/>
+<text x="438" y="168" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">100.0%</text>
+<rect x="503" y="155" width="210.87" height="17" fill="#56763d"/>
+<text x="727" y="168" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">67.98 ms</text>
+<text x="22" y="196" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">structured</text>
+<rect x="212" y="183" width="176.00" height="17" fill="#376fa1"/>
+<text x="438" y="196" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">80.0%</text>
+<rect x="503" y="183" width="7.13" height="17" fill="#56763d"/>
+<text x="727" y="196" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">2.30 ms</text>
+<text x="22" y="224" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">fusion</text>
+<rect x="212" y="211" width="220.00" height="17" fill="#376fa1"/>
+<text x="438" y="224" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">100.0%</text>
+<rect x="503" y="211" width="218.00" height="17" fill="#56763d"/>
+<text x="727" y="224" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">70.28 ms</text>
+<text x="22" y="252" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">temporal</text>
+<rect x="212" y="239" width="207.62" height="17" fill="#376fa1"/>
+<text x="438" y="252" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">94.4%</text>
+<rect x="503" y="239" width="180.01" height="17" fill="#56763d"/>
+<text x="727" y="252" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">58.03 ms</text>
+<text x="22" y="280" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">structured_metadata</text>
+<rect x="212" y="267" width="176.00" height="17" fill="#376fa1"/>
+<text x="438" y="280" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">80.0%</text>
+<rect x="503" y="267" width="4.16" height="17" fill="#56763d"/>
+<text x="727" y="280" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">1.34 ms</text>
+<text x="22" y="308" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">fusion_diversity</text>
+<rect x="212" y="295" width="220.00" height="17" fill="#376fa1"/>
+<text x="438" y="308" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">100.0%</text>
+<rect x="503" y="295" width="207.43" height="17" fill="#56763d"/>
+<text x="727" y="308" font-family="system-ui,sans-serif" font-size="13" fill="#17242b">66.87 ms</text>
+</svg>
