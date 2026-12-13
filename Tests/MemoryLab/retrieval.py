@@ -104,6 +104,29 @@ def variants():
     )
 
 
+def input_provenance(config):
+    supplied = []
+    if config.alias:
+        supplied.append("alias_dictionary")
+    if config.structured:
+        supplied.append("passage_facts")
+    if config.graph:
+        supplied.append("passage_links")
+    if config.window:
+        supplied.append("query_date_fields")
+    if config.metadata:
+        supplied.append("query_entity_and_predicate_fields")
+    return {
+        "query_text": True,
+        "prefiltered_index": True,
+        "fixture_supplied_prefilter_labels": ["privacy_state", "supersession_state"],
+        "additional_fixture_supplied_inputs": supplied,
+        "automatically_extracted_metadata": [],
+        "uses_oracle_assistance_beyond_prefilter": bool(supplied),
+        "end_to_end_extraction_and_retrieval_evaluated": False,
+    }
+
+
 class Aliases:
     def __init__(self, definitions):
         variants_by_first_word = defaultdict(list)
@@ -294,10 +317,10 @@ class Store:
             f"SELECT rowid FROM {name} WHERE {name} MATCH ? AND rowid=?", (text, index)
         ).fetchone() is not None for name in tables)
 
-    def query(self, question, config):
+    def query(self, question, config, *, include_candidates=False):
         raw_tokens = words(question.text)
         if not raw_tokens:
-            return []
+            return ([], []) if include_candidates else []
         clean_tokens = words(normalize(question.text)) if config.normalized else raw_tokens
         meaningful = list(dict.fromkeys(word for word in clean_tokens if word not in STOP)) or clean_tokens
         terms = meaningful[:10]
@@ -318,9 +341,11 @@ class Store:
             ranked = self.expand(ranked, window, window_args, config.pool)
         if config.diversity and ranked:
             ranked = self.diversify(ranked, config)
-        if config.abstain and ranked and not self.enough_support(ranked, terms, clean_tokens, config):
-            return []
-        return [self.active[rowid - 1].id for rowid in ranked[:config.limit]]
+        abstained = config.abstain and ranked and not self.enough_support(ranked, terms, clean_tokens, config)
+        candidates = ([self.active[rowid - 1].id for rowid in ranked[:config.limit]]
+                      if not abstained or include_candidates else [])
+        returned = [] if abstained else candidates
+        return (candidates, returned) if include_candidates else returned
 
     def expression(self, all_tokens, terms, question, config):
         if config.method == "journal":

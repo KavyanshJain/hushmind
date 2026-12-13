@@ -16,9 +16,9 @@ import sys
 import tempfile
 from time import perf_counter, process_time
 
-from dataset import SEEDS, generate, load_challenge, validate
-from metrics import COLUMNS, dimensions, latencies
-from retrieval import Store, variants
+from dataset import SEEDS, generate, load_challenge, question_diversity, validate
+from metrics import COLUMNS, GENERATION, METRIC_VERSION, SELECTION_COLUMNS, dimensions, latencies, selection_dimensions
+from retrieval import Store, input_provenance, variants
 from report import write_tables
 
 
@@ -28,7 +28,7 @@ CONFIGS = {config.name: config for config in variants()}
 BASELINES = (
     "journal_reference", "bm25", "aliases", "structured", "fusion", "temporal", "structured_metadata",
 )
-LABEL_FREE = (
+WITHOUT_SUPPLIED_FACTS = (
     "bm25", "field_bm25", "normalization", "phrase", "prefix", "recency", "aliases", "lightweight",
 )
 FULL = (
@@ -106,26 +106,26 @@ def order_configs(split, state, large):
 def finalists(metrics):
     # Predeclared screen. Window/identity fields are supplied from the fixture and
     # cannot influence selection. Parameters are frozen before held-out execution.
-    eligible = (*LABEL_FREE, "structured", "structured_boost", "fusion_raw", "fusion",
+    eligible = (*WITHOUT_SUPPLIED_FACTS, "structured", "structured_boost", "fusion_raw", "fusion",
                 "fusion_diversity", "fusion_graph", "combined_text")
     scored = {}
     for name in eligible:
-        rows = metrics[name]["quality"]
+        rows = metrics[name].get("gated_output_quality", metrics[name]["quality"])
         row = lambda group: dict(zip(COLUMNS, rows[group]))
         total = row("all")
-        abstain = total["correct_abstentions"] / max(1, total["unanswerable"])
+        abstain = total["empty_on_unanswerable"] / max(1, total["unanswerable"])
         mean_quality = 0.5 * (row("en")["evidence_coverage_10"] + row("hi")["evidence_coverage_10"])
         complete = total["multi_complete_10"] / max(1, total["multi_questions"])
-        if total["privacy_leaks"] or total["correction_reversals"]:
+        if total["private_results"] or total["known_superseded_correction_hits"]:
             continue
         if total["recall_10"] < 0.50:
             continue
         scored[name] = round(0.75 * mean_quality + 0.15 * complete + 0.10 * abstain, 8)
     ranked = sorted(scored, key=lambda name: (-scored[name], metrics[name]["warm_ms"]["p95"], name))
-    strongest_label_free = next((name for name in ranked if name in LABEL_FREE), None)
+    strongest_without_facts = next((name for name in ranked if name in WITHOUT_SUPPLIED_FACTS), None)
     selections = ranked[:2]
-    if strongest_label_free and strongest_label_free not in selections:
-        selections.append(strongest_label_free)
+    if strongest_without_facts and strongest_without_facts not in selections:
+        selections.append(strongest_without_facts)
     elif len(ranked) > 2:
         selections.append(ranked[2])
     return selections, scored
@@ -134,15 +134,16 @@ def finalists(metrics):
 def benchmark_queries(store, config, corpus, questions):
     for question in questions[:5]:
         store.query(question, config)
-    ranking = []
+    rankings, returned_rankings = [], []
     times = []
     cpu_start = process_time()
     wall_start = perf_counter()
     for question in questions:
         begin = perf_counter()
-        ranked = store.query(question, config)
+        candidates, returned = store.query(question, config, include_candidates=True)
         times.append((perf_counter() - begin) * 1000)
-        ranking.append(ranked)
+        rankings.append(candidates)
+        returned_rankings.append(returned)
     wall_ms = (perf_counter() - wall_start) * 1000
     cpu_ms = (process_time() - cpu_start) * 1000
 
@@ -161,12 +162,27 @@ def benchmark_queries(store, config, corpus, questions):
                 store.db.close()
     finally:
         store.db = opened
-    return {
-        "quality": dimensions(corpus, ranking, questions), "warm_ms": latencies(times),
+    result = {
+        **score_rankings(corpus, questions, config, rankings, returned_rankings),
+        "warm_ms": latencies(times),
         "new_connection_first_query_ms": latencies(first_query), "connection_open_ms": latencies(connects),
         "cpu_ms": round(cpu_ms, 5), "wall_ms": round(wall_ms, 5),
         "cpu_percent_of_one_core": round(100 * cpu_ms / wall_ms, 2),
     }
+    return result
+
+
+def score_rankings(corpus, questions, config, rankings, returned_rankings):
+    result = {
+        "quality": dimensions(corpus, rankings, questions),
+        "selection_method": "legacy_overlap_gate_then_top_10" if config.abstain else "pass_through_top_10",
+        "selection_quality": selection_dimensions(
+            corpus, [ranking[:10] for ranking in rankings], [ranking[:10] for ranking in returned_rankings], questions,
+        ),
+    }
+    if config.abstain:
+        result["gated_output_quality"] = dimensions(corpus, returned_rankings, questions)
+    return result
 
 
 def run_dataset(split, seed, size, budget, corpus, workdir, state):
@@ -201,7 +217,8 @@ def run_dataset(split, seed, size, budget, corpus, workdir, state):
         "questions_by_language": dict(Counter(question.language for question in sampled)),
         "generated_by_category": dict(Counter(question.category for question in corpus.questions)),
         "distinct_labelled_facts": corpus.facts, "distinct_background_facts": corpus.background_facts,
-        "authored_scenarios": corpus.scenarios,
+        "diversity": question_diversity(corpus.questions, corpus.origin),
+        "sampled_diversity": question_diversity(sampled, corpus.origin),
         "minimum_date": min(entry.date for entry in corpus.entries),
         "maximum_date": max(entry.date for entry in corpus.entries),
         "database_and_indexes_bytes": index_bytes, "index_component_bytes": components,
@@ -227,8 +244,11 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     output = args.output / f"{args.profile}.json"
     state = {
-        "schema": 1, "profile": args.profile, "inputs_sha256": fingerprint(), "environment": environment(),
-        "quality_columns": COLUMNS, "configuration": {name: asdict(config) for name, config in CONFIGS.items()},
+        "schema": 2, "metric_definition_version": METRIC_VERSION, "profile": args.profile,
+        "inputs_sha256": fingerprint(), "environment": environment(),
+        "quality_columns": COLUMNS, "selection_columns": SELECTION_COLUMNS, "generation": GENERATION,
+        "configuration": {name: asdict(config) for name, config in CONFIGS.items()},
+        "input_provenance": {name: input_provenance(config) for name, config in CONFIGS.items()},
         "selection": [], "validation_scores": {}, "runs": {},
     }
     if args.resume:

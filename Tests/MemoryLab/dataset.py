@@ -45,6 +45,12 @@ class Question:
     entity: str = ""
     predicate: str = ""
     answer: str = ""
+    scenario: str = ""
+    story_family: str = ""
+    context: str = ""
+    template_slot: str = ""
+    obsolete: Tuple[str, ...] = ()
+    wrong_person: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -53,9 +59,9 @@ class Corpus:
     questions: List[Question] = field(default_factory=list)
     aliases: Dict[str, List[str]] = field(default_factory=dict)
     relationships: List[Tuple[str, str]] = field(default_factory=list)
-    scenarios: int = 0
     facts: int = 0
     background_facts: int = 0
+    origin: str = "generated"
 
 
 # A seed belongs to a single split. Templates, character pools, project vocabulary
@@ -512,8 +518,11 @@ def generate(seed, size):
             entries.questions.append(Question(
                 f"{prefix}-q{offset}", language, category, query, expected, groups,
                 tuple(refs[index] for index in forbidden), as_of, since, until, entity, predicate, answer,
+                scenario=prefix, story_family="project-progress-and-correction", context=context[0],
+                template_slot=f"{style}:{language}:{offset}",
+                obsolete=(refs[0],) if category == "current" else (),
+                wrong_person=(refs[10],) if 10 in forbidden else (),
             ))
-    entries.scenarios = scenario_count
     # Background chapters mimic revisitations and common vocabulary without
     # inventing extra labels. Gaps deliberately break weekly regularity.
     titles = ("Notebook", "Long day", "Unsorted", "After breakfast", "Loose pages", "Evening")
@@ -555,7 +564,13 @@ def generate(seed, size):
 
 def load_challenge(path: Path):
     source = json.loads(path.read_text(encoding="utf-8"))
-    corpus = Corpus()
+    corpus = Corpus(origin="independently_authored")
+    # Additional diagnostic types for existing authored question/distractor pairs.
+    # Keep the original challenge passages, questions, groups and inputs intact.
+    obsolete = {"hand4": ("c03",)}
+    wrong_person = {
+        "hand1": ("c02",), "hand2": ("c01",), "hand29": ("c28",), "hand30": ("c27",),
+    }
     for passage in source["entries"]:
         labels = tuple(Fact(
             item["entity"], item["predicate"], item.get("value", ""), item.get("state", ""),
@@ -576,6 +591,7 @@ def load_challenge(path: Path):
             expected, groups or ((expected,) if expected else ()), tuple(question.get("forbidden", ())),
             question.get("as_of") or "", question.get("since") or "", question.get("until") or "",
             question.get("entity") or "", question.get("predicate") or "", question.get("answer") or "",
+            obsolete=obsolete.get(question["id"], ()), wrong_person=wrong_person.get(question["id"], ()),
         ))
     validate(corpus)
     return corpus
@@ -596,5 +612,23 @@ def validate(corpus):
             raise ValueError(f"Question {question.id} expects unavailable evidence")
         if set(question.forbidden) - visible.keys() or expected.intersection(question.forbidden):
             raise ValueError(f"Question {question.id} has invalid forbidden evidence")
+        typed_distractors = set(question.obsolete).union(question.wrong_person)
+        if typed_distractors.difference(question.forbidden) or set(question.obsolete).intersection(question.wrong_person):
+            raise ValueError(f"Question {question.id} has inconsistent distractor types")
     if any(left not in visible or right not in visible for left, right in corpus.relationships):
         raise ValueError("Relationship points to unknown evidence")
+
+
+def question_diversity(questions, origin):
+    authored = origin == "independently_authored"
+    return {
+        "origin": origin,
+        "question_instances": len(questions),
+        "unique_question_ids": len({question.id for question in questions}),
+        "distinct_exact_question_texts": len({question.text for question in questions}),
+        "generated_scenario_instances": len({question.scenario for question in questions}) if not authored else None,
+        "generated_story_families": sorted({question.story_family for question in questions}) if not authored else None,
+        "generated_context_variations": sorted({question.context for question in questions}) if not authored else None,
+        "generated_template_slots": len({question.template_slot for question in questions}) if not authored else None,
+        "independently_authored_questions": len(questions) if authored else 0,
+    }
