@@ -176,19 +176,13 @@ enum SwiftUILoad {
               !typeTimes.isEmpty, !searchTimes.isEmpty, !scrollTimes.isEmpty else {
             throw AppVerification.Failure("load needs a searchable transcript and successful typing, search and scrolling")
         }
-        session.query = "country"
-        try await AppVerification.until({ session.entries.contains { $0.id == completed.id } })
-        let typedConfirmed: Bool
-        if submittedAt != nil, saveState == "committed", typedSave != nil {
-            session.query = marker
-            try await AppVerification.until({ session.entries.contains { $0.kind == "text" && $0.text.hasPrefix(marker) } })
-            typedConfirmed = true
-        } else {
+        guard submittedAt != nil, saveState == "committed", typedSave != nil else {
             throw AppVerification.Failure("Save state " + saveState + ", panel closed " + String(typedSave != nil))
         }
+        try await verifySearch(session, voiceID: completed.id)
         session.query = ""
         panel.orderOut(nil)
-        try await AppVerification.until({ session.entries.contains { $0.id == completed.id } })
+        try await AppVerification.until({ session.entries.count > 1 && session.entries.contains { $0.id == completed.id } })
         var report = [
             "load_fixture_entries": String(entries),
             "load_seed_memories": String(records),
@@ -206,7 +200,8 @@ enum SwiftUILoad {
             "load_main_wake_ms_p95": format(p95(callbackTimes)),
             "load_main_wake_ms_max": format(callbackTimes.max() ?? 0),
             "load_typed_save_ms_to_panel_closed": typedSave.map(format) ?? "unobserved",
-            "load_typed_save_verified": String(typedConfirmed),
+            "load_typed_save_verified": "true",
+            "load_filtered_search_verified": "true",
             "load_transcript_bytes": String(completed.original.utf8.count),
         ]
         // Density and repeat trials measure active interaction only.
@@ -222,6 +217,22 @@ enum SwiftUILoad {
             }
         }
         return report
+    }
+
+    /// A debounced query initially leaves the previous page on screen.
+    /// Each fixture query has exactly one hit and the two hits are distinct.
+    static func verifySearch(_ session: JournalSession, voiceID: UUID? = nil) async throws {
+        session.query = "country"
+        try await AppVerification.until {
+            guard session.entries.count == 1, let hit = session.entries.first else { return false }
+            return hit.kind == "voice" && hit.status == "done" && hit.original.lowercased().contains("country")
+                && (voiceID == nil || voiceID == hit.id)
+        }
+        session.query = "qaeditorprobe"
+        try await AppVerification.until {
+            guard session.entries.count == 1, let hit = session.entries.first else { return false }
+            return hit.kind == "text" && hit.text.hasPrefix("qaeditorprobe")
+        }
     }
 
     private static func showEditor(_ session: JournalSession, _ recorder: RecorderPanelController,

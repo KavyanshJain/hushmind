@@ -75,20 +75,6 @@ enum MemoryAcceptance {
             try await ReviewPictures.absent("memory.save")
             try await ReviewPictures.require("memory.updated")
             try await ReviewPictures.captureBoth("memory-edit", showing: "memory.updated", theme: theme, folder: folder)
-            try await ReviewPictures.press("memory.correct")
-            try await input(corrected, at: "memory.text", during: "explicit correction", replace: true)
-            try await ReviewPictures.require("memory.saveReady")
-            try await ReviewPictures.press("memory.save")
-            try await AppVerification.until { memory.items.contains { $0.text == corrected && $0.corrected && $0.lastEdit == .correct } }
-            try await ReviewPictures.absent("memory.save")
-
-            try await ReviewPictures.press("memory.new")
-            try await input(manual, at: "memory.text", during: "new manual memory")
-            try await ReviewPictures.require("memory.saveReady")
-            try await ReviewPictures.press("memory.save")
-            try await AppVerification.until { memory.items.contains { $0.text == manual && $0.sources.isEmpty } }
-            try await ReviewPictures.absent("memory.save")
-
             // An opt-in quote is seeded through the real lease API. The app
             // has no scanner. Confirm through the actual native control.
             try await ReviewPictures.press("memory.privacy")
@@ -101,8 +87,32 @@ enum MemoryAcceptance {
                 guard try store.memorySources(query: "Fictional evidence marker", offset: 0, limit: 2).isEmpty,
                       try !store.queueMemoryJob(sourceID: entryID) else { throw AppVerification.Failure("Initial history leak") }
                 try store.saveText(id: quoteID, text: "Fictional greenhouse ledger")
-                guard try store.queueMemoryJob(sourceID: quoteID), let job = try store.beginMemoryJob(),
-                      try store.completeMemoryJob(job) else { throw AppVerification.Failure("No eligible quote") }
+                guard try store.queueMemoryJob(sourceID: quoteID) else { throw AppVerification.Failure("No eligible quote") }
+            }.value
+            try await ReviewPictures.require("memory.updated")
+            try await ReviewPictures.press("memory.correct")
+            try await input(corrected, at: "memory.text", during: "explicit correction", replace: true)
+            try await ReviewPictures.press("memory.pendingOptions", x: 0.015)
+            try await ReviewPictures.require("memory.keepPending")
+            try await ReviewPictures.absent("memory.keepChecked")
+            try await ReviewPictures.press("memory.keepPending", x: 0.02)
+            try await ReviewPictures.require("memory.keepChecked")
+            try await ReviewPictures.captureBoth("memory-pending", showing: "memory.keepChecked", theme: theme, folder: folder)
+            try await ReviewPictures.require("memory.saveReady")
+            try await ReviewPictures.press("memory.save")
+            try await AppVerification.until { memory.items.contains { $0.text == corrected && $0.corrected && $0.lastEdit == .correct } }
+            try await ReviewPictures.absent("memory.save")
+
+            try await ReviewPictures.press("memory.new")
+            try await input(manual, at: "memory.text", during: "new manual memory")
+            try await ReviewPictures.require("memory.saveReady")
+            try await ReviewPictures.press("memory.save")
+            try await AppVerification.until { memory.items.contains { $0.text == manual && $0.sources.isEmpty } }
+            try await ReviewPictures.absent("memory.save")
+
+            try await Task.detached {
+                guard let job = try store.beginMemoryJob(), job.source.id == quoteID,
+                      try store.completeMemoryJob(job) else { throw AppVerification.Failure("Reviewed job did not survive") }
             }.value
             memory.reload()
             try await AppVerification.until { memory.items.first?.confirmed == false }
@@ -153,7 +163,9 @@ enum MemoryAcceptance {
 
         guard let sourceID = saved.sources.first?.id else { throw AppVerification.Failure("Missing original link") }
         session.query = "Fictional evidence marker"
-        try await AppVerification.until { session.entries.contains { $0.id == sourceID && $0.text == passage } }
+        try await AppVerification.until {
+            session.entries.count == 1 && session.entries.first?.id == sourceID && session.entries.first?.text == passage
+        }
         guard try !store.memorySources(query: "Fictional evidence marker", offset: 0, limit: 2).contains(where: { $0.id == sourceID }) else {
             throw AppVerification.Failure("Reset exposed older evidence to Memory")
         }

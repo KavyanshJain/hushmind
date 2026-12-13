@@ -324,7 +324,7 @@ private struct PendingReview: View {
     @State private var candidates: [MemorySource] = []
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 6) {
             if !candidates.isEmpty {
                 DisclosureGroup("Review unrelated suggestions") {
                     Text("Keep only entries you have read and know are unrelated. Matching or restricted entries stay blocked.")
@@ -337,10 +337,17 @@ private struct PendingReview: View {
                                 })) {
                                     Text(source.text).fixedSize(horizontal: false, vertical: true)
                                 }
+                                .journalControl("memory.keepPending")
+                                #if HUSHMIND_QA
+                                .background {
+                                    if keep.contains(source) { Color.clear.journalControl("memory.keepChecked") }
+                                }
+                                #endif
                             }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }.frame(maxHeight: 125)
                 }
+                .journalControl("memory.pendingOptions")
             }
         }
         .task(id: center.sourceRevision) {

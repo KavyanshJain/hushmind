@@ -49,7 +49,7 @@ elif [[ "${1:-}" == "microphone" ]]; then
 elif [[ "${1:-}" == "memory" ]]; then
   phases=(memory memoryReopen)
 elif [[ "${1:-}" == "load" || "${1:-}" == "memoryLoad" || "${1:-}" == "densityLoad" ]]; then
-  phases=("$1")
+  phases=("$1" loadReopen)
   if [[ -z "${HUSHMIND_QA_LONG_WAV:-}" ]]; then
     export HUSHMIND_QA_LONG_WAV="$qa_dir/repeated-public-speech.wav"
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
@@ -70,8 +70,10 @@ for phase in "${phases[@]}"; do
   fi
   export HUSHMIND_QA_PHASE="$phase"
   export HUSHMIND_QA_STARTED="$(python3 -c 'import time; print(time.time())')"
-  "$repo/.build/Acceptance/Hushmind Lab.app/Contents/MacOS/Hushmind Lab" > "$qa_dir/runtime.log" 2>&1
+  result=0
+  "$repo/.build/Acceptance/Hushmind Lab.app/Contents/MacOS/Hushmind Lab" > "$qa_dir/runtime.log" 2>&1 || result=$?
   cat "$HUSHMIND_QA_DIR/$phase.json"
+  (( result == 0 )) || exit "$result"
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["result"] == "passed"' "$HUSHMIND_QA_DIR/$phase.json"
   if [[ -f "$HUSHMIND_QA_DIR/$phase-profile.json" ]]; then
     cp "$HUSHMIND_QA_DIR/$phase-profile.json" "$qa_dir/$phase-$HUSHMIND_QA_STARTED-profile.json"

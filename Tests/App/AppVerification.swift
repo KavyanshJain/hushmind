@@ -171,6 +171,9 @@ enum AppVerification {
                     guard let input = env["HUSHMIND_QA_LONG_WAV"] else { throw Failure("missing load fixture") }
                     let result = try await SwiftUILoad.run(session: s, recorder: recorder, theme: theme, wav: URL(fileURLWithPath: input))
                     metrics.merge(result) { _, updated in updated }
+                case "loadReopen":
+                    try await SwiftUILoad.verifySearch(s)
+                    metrics["load_filtered_search_verified"] = "true"
                 case "scale":
                     s.query = "journalcase049999"
                     try await until({ s.entries.count == 1 && s.entries[0].text.contains("journalcase049999") })
@@ -190,6 +193,9 @@ enum AppVerification {
             let report = folder.appendingPathComponent(phase + ".json")
             try? JSONSerialization.data(withJSONObject: metrics, options: [.prettyPrinted, .sortedKeys]).write(to: report, options: .atomic)
             if phase == "interrupt" && metrics["result"] == "passed" { _exit(0) }
+            // A failed screenshot may leave AppKit in a sheet transition.
+            // Seal the disposable vault before exiting that failed QA host.
+            if metrics["result"] == "failed", await s.shutdown() { _exit(EXIT_FAILURE) }
             NSApp.terminate(nil)
         }
     }

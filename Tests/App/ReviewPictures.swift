@@ -121,7 +121,14 @@ import UserNotifications
             let url = folder.appendingPathComponent(name + "-" + appearance.rawValue + ".png")
             var parent = window
             while let sheetParent = parent.sheetParent { parent = sheetParent }
-            try await WindowPictures.capture(parent, at: url)
+            // Repeated Memory control checks do not need additional screen streams.
+            if ProcessInfo.processInfo.environment["HUSHMIND_QA_CONTROLS_ONLY"] == "1",
+               name.hasPrefix("memory-") {
+                parent.displayIfNeeded()
+                try await require(identifier)
+            } else {
+                try await WindowPictures.capture(parent, at: url)
+            }
         }
     }
 

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "unique_scenarios": 1,
+  "arms": [
+    {
+      "arm": "v5",
+      "counts": {
+        "block_unrelated_jobs_cancelled": 64,
+        "forget_unrelated_jobs_cancelled": 64,
+        "forgotten_identity_after_rebuild": 0,
+        "fresh_exact_requeued": 0,
+        "fresh_paraphrase_proposed": 32,
+        "fresh_paraphrase_requeued": 32,
+        "lease_retained": 0,
+        "old_related_requeued_after_reconsent": 0,
+        "related_in_context": 0,
+        "related_proposals_after_relaunch": 0,
+        "retained_unrelated_after_reconsent": 0,
+        "unrelated_missing_after_relaunch": 96,
+        "unrelated_proposals_discarded": 32,
+        "unreviewed_unrelated_suppressed": 32
+      },
+      "ms": {
+        "block": {
+          "max": 0.964666,
+          "median": 0.24672899999999998,
+          "min": 0.18925
+        },
+        "forget": {
+          "max": 1.336583,
+          "median": 0.4251665,
+          "min": 0.343584
+        }
+      },
+      "repetitions": 32,
+      "sqlite": "3.54.0"
+    },
+    {
+      "arm": "default",
+      "counts": {
+        "block_unrelated_jobs_cancelled": 0,
+        "forget_unrelated_jobs_cancelled": 64,
+        "forgotten_identity_after_rebuild": 0,
+        "fresh_exact_requeued": 0,
+        "fresh_paraphrase_proposed": 32,
+        "fresh_paraphrase_requeued": 32,
+        "lease_retained": 0,
+        "old_related_requeued_after_reconsent": 0,
+        "related_in_context": 0,
+        "related_proposals_after_relaunch": 0,
+        "retained_unrelated_after_reconsent": 0,
+        "unrelated_missing_after_relaunch": 96,
+        "unrelated_proposals_discarded": 32,
+        "unreviewed_unrelated_suppressed": 32
+      },
+      "ms": {
+        "block": {
+          "max": 0.947959,
+          "median": 0.2819165,
+          "min": 0.230834
+        },
+        "forget": {
+          "max": 1.698875,
+          "median": 0.4516875,
+          "min": 0.414584
+        }
+      },
+      "repetitions": 32,
+      "sqlite": "3.54.0"
+    },
+    {
+      "arm": "reviewed",
+      "counts": {
+        "block_unrelated_jobs_cancelled": 0,
+        "forget_unrelated_jobs_cancelled": 0,
+        "forgotten_identity_after_rebuild": 0,
+        "fresh_exact_requeued": 0,
+        "fresh_paraphrase_proposed": 32,
+        "fresh_paraphrase_requeued": 32,
+        "lease_retained": 32,
+        "old_related_requeued_after_reconsent": 0,
+        "related_in_context": 0,
+        "related_proposals_after_relaunch": 0,
+        "retained_unrelated_after_reconsent": 0,
+        "unrelated_missing_after_relaunch": 0,
+        "unrelated_proposals_discarded": 0,
+        "unreviewed_unrelated_suppressed": 32
+      },
+      "ms": {
+        "block": {
+          "max": 0.453958,
+          "median": 0.2620625,
+          "min": 0.231542
+        },
+        "forget": {
+          "max": 0.715709,
+          "median": 0.5601875000000001,
+          "min": 0.51675
+        }
+      },
+      "repetitions": 32,
+      "sqlite": "3.54.0"
+    }
+  ]
+}
