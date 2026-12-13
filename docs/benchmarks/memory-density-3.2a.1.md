@@ -40,3 +40,50 @@ Occupied SQLite pages exclude the freelist and sidecars. Added pages compare wit
 | 100k | 100k | 123.86 | 63.04 | 3.07 | 120.13 | 8.00 | 8.36 | 45.63 |
 
 At 4,000 memories, doubling journal size barely shifted search p95. Increasing the memory count from 4,000 to 100,000 on the larger journal raised search p95 from 1.76 to 33.44 ms. The one 3.79 s reset is a concern for shared-connection latency even when dispatched off the main actor. Keep reset atomic and measure foreground delays before deciding whether to change its design.
+
+## Native app during active transcription
+
+Run these serially from the experimental checkout with the original speech assets and QA prerequisites. Each invocation creates a disposable encrypted vault in the signed `app.hushmind.lab.qa` build. The first 50k entries come from the v4 journal fixture. The 100k cases append 50k older fictional rows. The sparse reference uses the original 2,000 ledger memories, with explicit fixture consent. The six density cases use the same mix as above. The no-memory control runs without the additional writer. Skipping the two post-run idle windows leaves the active trial unchanged.
+
+```sh
+export HUSHMIND_QA_ACTIVE_ONLY=1
+scripts/verify-app.sh memoryLoad
+scripts/verify-app.sh memoryLoad
+for entries in 50000 100000; do
+    for records in 4000 25000 "$entries"; do
+        HUSHMIND_QA_ENTRIES="$entries" HUSHMIND_QA_MEMORIES="$records" scripts/verify-app.sh densityLoad
+    done
+done
+scripts/verify-app.sh load
+```
+
+[SwiftUILoad](../../Tests/App/SwiftUILoad.swift) saves a 30-minute loop of public sample audio, runs the actual local recognizer, types into Quick Capture, scrolls the timeline and cycles ordinary searches. In the memory arms a utility task writes and searches for a broad ledger prefix on that same connection, rebuilds every 20 cycles and sleeps 100 ms between cycles. Each row is a separate run. The cycles are paced after completion, so throughput can fall under contention. Search includes debounce through matching published rows. Insertion and scroll time cover local AppKit calls. The save measures one Command-Return to observed panel closure with a separate commit and search assertion. Every row observed a committed save and completed speech. The stronger filtered-search evidence is detailed below.
+
+| Entries | Memories | Speech observed s | Cycles | Rebuilds | Searches | Journal search p95 ms | Insert p95 ms | Scroll p95 ms | Save once ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50k | 2k | 16.987 | 134 | 6 | 25 | 105.673 | 0.904 | 0.477 | 103.797 |
+| 50k | 2k | 16.745 | 133 | 6 | 25 | 105.275 | 0.994 | 0.437 | 107.495 |
+| 50k | 4k | 16.866 | 141 | 7 | 25 | 95.79 | 0.873 | 0.437 | 103.31 |
+| 50k | 25k | 16.731 | 116 | 5 | 25 | 103.82 | 0.688 | 0.447 | 110.723 |
+| 50k | 50k | 16.894 | 97 | 4 | 25 | 132.431 | 0.701 | 0.475 | 109.367 |
+| 100k | 4k | 16.874 | 142 | 7 | 25 | 104.53 | 0.939 | 0.461 | 117.908 |
+| 100k | 25k | 16.757 | 116 | 5 | 25 | 116.193 | 1.061 | 0.477 | 99.041 |
+| 100k | 100k | 17.026 | 74 | 3 | 25 | 176.688 | 0.867 | 0.423 | 234.003 |
+| 50k | 0 | 16.824 | 0 | 0 | 25 | 99.083 | 0.988 | 0.467 | 105.299 |
+
+These are within-run nearest-rank statistics. With 25 searches the estimated p95 is the second slowest observation. No population tail bound or significance is implied. The original 50k target held, including both sparse repeats. All six extensions were also below 200 ms. The largest case completed 74 cycles versus 142 at 100k / 4k, and its individual save took 234 ms. Standalone reset, broad searches and shared-connection stalls deserve separate profiling before any background scheduling. The full older retrieval experiment was not repeated at these densities.
+
+## Verification after independent review
+
+The first nine active trials checked the marker and transcript against a potentially stale page after saving. Their timed query samples came from a separate observer of published matches and remain valid. The new post-run check requires two distinct single-result queries and repeats both after sealing and reopening. Six original vaults passed the new check in a rebuilt host (both 2k, all three 50k density cases and 100k / 4k). These cross-build reopens took 5.8–10.3 s including unlocking. A seventh could not unlock its QA keychain item. No further old fixture was opened. These separate unlock checks do not represent same-build launch performance.
+
+Rechecked the other three configurations on equivalent fresh fixtures plus one 2k control of the stronger assertion. The 100k / 25k setup also had two starts with no measurements following a failed reminder UI test. One process idled before seeding memories. A subsequent startup deadline caught a journal scene that never appeared. Passing `-ApplePersistenceIgnoreState YES` to the QA host isolates runs from prior window state. See the [verification log](../development/3.2a-progress.md).
+
+| Entries | Memories | Speech observed s | Cycles | Rebuilds | Searches | Journal search p95 ms | Insert p95 ms | Scroll p95 ms | Save once ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50k | 2k | 16.808 | 132 | 6 | 25 | 94.23 | 0.692 | 0.449 | 91.601 |
+| 100k | 25k | 16.755 | 118 | 5 | 25 | 111.847 | 0.809 | 0.436 | 188.589 |
+| 100k | 100k | 16.719 | 77 | 3 | 25 | 181.264 | 0.883 | 0.381 | 335.76 |
+| 50k | 0 | 16.909 | 0 | 0 | 25 | 100.906 | 0.965 | 0.441 | 98.051 |
+
+All four fresh checks passed both on the active host and after reopening. The 100k / 100k repeat measured 181.264 ms p95, with a 335.760 ms single save. The two observations indicate potential contention at high density. More samples and direct profiling are needed to attribute it.

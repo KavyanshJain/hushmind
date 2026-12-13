@@ -1,5 +1,14 @@
 {
   "schema": 1,
+  "environment": {
+    "hardware": "Apple M5, 16 GiB",
+    "os": "macOS 27.2.1 arm64",
+    "app": "app.hushmind.lab.qa",
+    "marketing_version": "0.3.2",
+    "build": 7,
+    "active_only": true,
+    "public_sample_seconds": 1800
+  },
   "standalone": [
     {
       "cpu_s": 0.691465042,
@@ -589,5 +598,774 @@
       "used_bytes": 129875968,
       "wall_s": 8.357554
     }
-  ]
+  ],
+  "qa": {
+    "pilot-memory:1": [
+      {
+        "phase": "memory",
+        "has_editor": "true",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.searchFocused",
+        "launch_to_rows_and_recorder_ms": 2146.9,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "focus-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2110.5,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 645.4,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "focus-memory:2": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1943.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 678.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "focus-memory:3": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1976.4,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "has_editor": "true",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.search",
+        "launch_to_rows_and_recorder_ms": 673.1,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "routing-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2188.7,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "has_editor": "true",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.search",
+        "launch_to_rows_and_recorder_ms": 672.9,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "fields-memory:1": [
+      {
+        "phase": "memory",
+        "has_editor": "false",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.useSelected",
+        "launch_to_rows_and_recorder_ms": 2108.3,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "shared-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2130.4,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 673.2,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "shared-memory:2": [
+      {
+        "phase": "memory",
+        "has_editor": "true",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.search",
+        "launch_to_rows_and_recorder_ms": 1918.1,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "command-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2102.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 674.8,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "command-memory:2": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1902,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 698.8,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "command-memory:3": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1954.2,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 680.9,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "stress-memoryLoad:1": [
+      {
+        "phase": "memoryLoad",
+        "launch_to_rows_and_recorder_ms": 1968.9,
+        "load_completion_observed_s": 16.987,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 6,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 109.373,
+        "load_main_wake_ms_p95": 79.697,
+        "load_memory_write_search_cycles": 134,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.477,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 105.673,
+        "load_seed_memories": 2000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 28,
+        "load_typed_insert_ms_p95": 0.904,
+        "load_typed_save_ms_to_panel_closed": 103.797,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 181.774,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 8576,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-memoryLoad:2": [
+      {
+        "phase": "memoryLoad",
+        "launch_to_rows_and_recorder_ms": 1960,
+        "load_completion_observed_s": 16.745,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 6,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 98.391,
+        "load_main_wake_ms_p95": 52.758,
+        "load_memory_write_search_cycles": 133,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.437,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 105.275,
+        "load_seed_memories": 2000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.994,
+        "load_typed_save_ms_to_panel_closed": 107.495,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 137.13,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 7006.4,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-densityLoad:50000-4000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 2007.5,
+        "load_completion_observed_s": 16.866,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 7,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 96.695,
+        "load_main_wake_ms_p95": 69.36,
+        "load_memory_write_search_cycles": 141,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.437,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 95.79,
+        "load_seed_memories": 4000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.873,
+        "load_typed_save_ms_to_panel_closed": 103.31,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 180.409,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 9721.4,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-densityLoad:50000-25000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 1936.3,
+        "load_completion_observed_s": 16.731,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 5,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 99.069,
+        "load_main_wake_ms_p95": 61.079,
+        "load_memory_write_search_cycles": 116,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.447,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 103.82,
+        "load_seed_memories": 25000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.688,
+        "load_typed_save_ms_to_panel_closed": 110.723,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 171.284,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 5782.5,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-densityLoad:50000-50000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 1978.4,
+        "load_completion_observed_s": 16.894,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 4,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 107.401,
+        "load_main_wake_ms_p95": 46.376,
+        "load_memory_write_search_cycles": 97,
+        "load_native_scroll_count": 55,
+        "load_native_scroll_ms_p95": 0.475,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 132.431,
+        "load_seed_memories": 50000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.701,
+        "load_typed_save_ms_to_panel_closed": 109.367,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 136.035,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 6090.6,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-densityLoad:100000-4000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 2007,
+        "load_completion_observed_s": 16.874,
+        "load_fixture_entries": 100000,
+        "load_index_rebuilds": 7,
+        "load_job_status_observed": "pending,processing,done",
+        "load_main_wake_ms_max": 110.771,
+        "load_main_wake_ms_p95": 61.713,
+        "load_memory_write_search_cycles": 142,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.461,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 104.53,
+        "load_seed_memories": 4000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.939,
+        "load_typed_save_ms_to_panel_closed": 117.908,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 156.926,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 10306.5,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "stress-densityLoad:100000-25000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 1951.2,
+        "load_completion_observed_s": 16.757,
+        "load_fixture_entries": 100000,
+        "load_index_rebuilds": 5,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 110.853,
+        "load_main_wake_ms_p95": 47.425,
+        "load_memory_write_search_cycles": 116,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.477,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 116.193,
+        "load_seed_memories": 25000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 28,
+        "load_typed_insert_ms_p95": 1.061,
+        "load_typed_save_ms_to_panel_closed": 99.041,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 180.679,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "has_editor": "false",
+        "last_control": "none",
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "stress-densityLoad:100000-100000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 2012.5,
+        "load_completion_observed_s": 17.026,
+        "load_fixture_entries": 100000,
+        "load_index_rebuilds": 3,
+        "load_job_status_observed": "pending,processing,done",
+        "load_main_wake_ms_max": 105.509,
+        "load_main_wake_ms_p95": 65.316,
+        "load_memory_write_search_cycles": 74,
+        "load_native_scroll_count": 56,
+        "load_native_scroll_ms_p95": 0.423,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 176.688,
+        "load_seed_memories": 100000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.867,
+        "load_typed_save_ms_to_panel_closed": 234.003,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 183.029,
+        "result": "passed"
+      }
+    ],
+    "stress-load": [
+      {
+        "phase": "load",
+        "launch_to_rows_and_recorder_ms": 1972.9,
+        "load_completion_observed_s": 16.824,
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 0,
+        "load_job_status_observed": "pending,processing,done",
+        "load_main_wake_ms_max": 98.926,
+        "load_main_wake_ms_p95": 52.264,
+        "load_memory_write_search_cycles": 0,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.467,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 99.083,
+        "load_seed_memories": 0,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.988,
+        "load_typed_save_ms_to_panel_closed": 105.299,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 162.295,
+        "result": "passed"
+      }
+    ],
+    "stress-launch": [
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 1982.4,
+        "result": "passed"
+      },
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 700.6,
+        "result": "passed"
+      },
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 672.8,
+        "result": "passed"
+      },
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 696.1,
+        "result": "passed"
+      },
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 685,
+        "result": "passed"
+      },
+      {
+        "phase": "scale",
+        "fixture_query": "passed",
+        "launch_to_rows_and_recorder_ms": 684.2,
+        "result": "passed"
+      }
+    ],
+    "stress-moodLoad": [
+      {
+        "phase": "moodLoad",
+        "launch_to_rows_and_recorder_ms": 1725.6,
+        "moodlets_idle_cpu_percent": 0.399,
+        "moodlets_initial_ms": 87.52,
+        "moodlets_month_p95_ms": 40.49,
+        "moodlets_months": 48,
+        "moodlets_observations": 4080,
+        "result": "passed"
+      }
+    ],
+    "stress-retry": [
+      {
+        "phase": "seed",
+        "launch_to_rows_and_recorder_ms": 1976.2,
+        "result": "passed"
+      },
+      {
+        "phase": "resume",
+        "failed_retry_search_edit": "passed",
+        "launch_to_rows_and_recorder_ms": 685.6,
+        "result": "passed",
+        "retention_source_preserved": "true",
+        "typed_entry_survived": "true"
+      }
+    ],
+    "pending-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2099.2,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 693.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "pending-memory:2": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1985.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "has_editor": "false",
+        "isolated_storage_notifications_shortcut": "passed",
+        "last_control": "memory.privacyHeading",
+        "launch_to_rows_and_recorder_ms": 684.2,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "verify-memory:1": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 2116.1,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 694.5,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "verify-memory:2": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1885.7,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 654.9,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "verify-memory:3": [
+      {
+        "phase": "memory",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 1965.9,
+        "memory_ui": "passed",
+        "result": "passed"
+      },
+      {
+        "phase": "memoryReopen",
+        "isolated_storage_notifications_shortcut": "passed",
+        "launch_to_rows_and_recorder_ms": 683.8,
+        "memory_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "close-memoryLoad:strict": [
+      {
+        "phase": "memoryLoad",
+        "launch_to_rows_and_recorder_ms": 2016.1,
+        "load_completion_observed_s": 16.808,
+        "load_filtered_search_verified": "true",
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 6,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 109.163,
+        "load_main_wake_ms_p95": 69.545,
+        "load_memory_write_search_cycles": 132,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.449,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 94.23,
+        "load_seed_memories": 2000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 30,
+        "load_typed_insert_ms_p95": 0.692,
+        "load_typed_save_ms_to_panel_closed": 91.601,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 151.779,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 681,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "close-moodPictures": [
+      {
+        "phase": "moodPictures",
+        "launch_to_rows_and_recorder_ms": 1740.6,
+        "moodlets_click_to_display_ms": 71.1,
+        "moodlets_ui": "passed",
+        "result": "passed"
+      }
+    ],
+    "close-reviewPictures": [
+      {
+        "phase": "reviewPictures",
+        "has_editor": "false",
+        "last_control": "reminder.save",
+        "launch_to_rows_and_recorder_ms": 1656.2,
+        "result": "failed",
+        "save_state": "idle",
+        "sheet_depth": 0
+      }
+    ],
+    "isolated-densityLoad:100000-25000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 1936.6,
+        "load_completion_observed_s": 16.755,
+        "load_filtered_search_verified": "true",
+        "load_fixture_entries": 100000,
+        "load_index_rebuilds": 5,
+        "load_job_status_observed": "processing,done",
+        "load_main_wake_ms_max": 105.128,
+        "load_main_wake_ms_p95": 69.847,
+        "load_memory_write_search_cycles": 118,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.436,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 111.847,
+        "load_seed_memories": 25000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 28,
+        "load_typed_insert_ms_p95": 0.809,
+        "load_typed_save_ms_to_panel_closed": 188.589,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 179.902,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 666.3,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "isolated-densityLoad:100000-100000": [
+      {
+        "phase": "densityLoad",
+        "launch_to_rows_and_recorder_ms": 1914.3,
+        "load_completion_observed_s": 16.719,
+        "load_filtered_search_verified": "true",
+        "load_fixture_entries": 100000,
+        "load_index_rebuilds": 3,
+        "load_job_status_observed": "pending,processing,done",
+        "load_main_wake_ms_max": 145.885,
+        "load_main_wake_ms_p95": 50.116,
+        "load_memory_write_search_cycles": 77,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.381,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 181.264,
+        "load_seed_memories": 100000,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 27,
+        "load_typed_insert_ms_p95": 0.883,
+        "load_typed_save_ms_to_panel_closed": 335.76,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 160.878,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 735.9,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "isolated-load": [
+      {
+        "phase": "load",
+        "launch_to_rows_and_recorder_ms": 1962.7,
+        "load_completion_observed_s": 16.909,
+        "load_filtered_search_verified": "true",
+        "load_fixture_entries": 50000,
+        "load_index_rebuilds": 0,
+        "load_job_status_observed": "pending,processing,done",
+        "load_main_wake_ms_max": 100.384,
+        "load_main_wake_ms_p95": 70.185,
+        "load_memory_write_search_cycles": 0,
+        "load_native_scroll_count": 54,
+        "load_native_scroll_ms_p95": 0.441,
+        "load_search_count": 25,
+        "load_search_ms_p95_including_debounce": 100.906,
+        "load_seed_memories": 0,
+        "load_transcript_bytes": 17175,
+        "load_typed_insert_count": 29,
+        "load_typed_insert_ms_p95": 0.965,
+        "load_typed_save_ms_to_panel_closed": 98.051,
+        "load_typed_save_verified": "true",
+        "load_voice_save_with_copy_ms": 150.722,
+        "result": "passed"
+      },
+      {
+        "phase": "loadReopen",
+        "launch_to_rows_and_recorder_ms": 657,
+        "load_filtered_search_verified": "true",
+        "result": "passed"
+      }
+    ],
+    "isolated-reviewPictures:1": [
+      {
+        "phase": "reviewPictures",
+        "launch_to_rows_and_recorder_ms": 1700.6,
+        "result": "passed"
+      }
+    ],
+    "isolated-reviewPictures:2": [
+      {
+        "phase": "reviewPictures",
+        "launch_to_rows_and_recorder_ms": 1715.1,
+        "result": "passed"
+      }
+    ]
+  },
+  "timing_checkpoint": "c2f245e",
+  "qa_notes": {
+    "stress": "original active timings, later loadReopen phase on same sealed fixtures from rebuilt QA host",
+    "verify": "controls only, three complete pairs with reviewed pending work",
+    "close": "additional post-review native checks",
+    "failures": {
+      "pilot-memory:1": "focus marker unavailable",
+      "focus-memory:3": "Command-F focus timeout on reopen",
+      "routing-memory:1": "Command-F focus timeout on reopen",
+      "fields-memory:1": "key-window guard stalled evidence selection",
+      "shared-memory:2": "Command-F did not reach Memory action",
+      "pending-memory:2": "ScreenCaptureKit stream failed on privacy capture, QA host stopped and fixture detached",
+      "stress-densityLoad:100000-25000/loadReopen": "later rebuilt QA host failed to unlock old fixture, active trial passed",
+      "close-reviewPictures": "reminder.save unavailable after manual-task capture and before appointment capture",
+      "strict-densityLoad:100000-25000": "no report, idle QA process with 50000 fixture rows and zero memories, terminated and detached before measurement",
+      "checked-densityLoad:100000-25000": "QA launch deadline before journal appearance, automatic shutdown, no workload data"
+    }
+  }
 }

@@ -1,10 +1,10 @@
-# Hushmind Lab for Mac · 3.2A experiment
+# Hushmind Lab for Mac · 3.2A.1 experiment
 
 Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. Capture a thought without a title or category. Reopen it whenever you want to organise your words, name a feeling or set a reminder. The release app in this workspace includes the multilingual speech model.
 
 ## Launch
 
-This checkout builds **Hushmind Lab 0.3.2 (6)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
+This checkout builds **Hushmind Lab 0.3.2 (7)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
 
 ```sh
 open ".build/Experiments/3.2A/Hushmind Lab.app"
@@ -32,7 +32,7 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Manage Memory | Open **Memory** to save a thought or link journal passages. Use **⇧⌘M** to create, **⌘F** to search, and the privacy controls to pause, block or reset. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
 
-Lab leaves the stable global recording shortcut alone. If microphone access is denied, use **Write** or enable Hushmind Lab in System Settings. Memory is manual in this experiment. Editing or excluding an entry removes its linked memories. A memory reset also removes manual memories and restricts older history. Read the [Lab guide](docs/milestone-3.2a.md) before testing.
+Lab leaves the stable global recording shortcut alone. If microphone access is denied, use **Write** or enable Hushmind Lab in System Settings. Memory is manual in this experiment. Editing or excluding an entry removes its linked memories. A memory reset also removes manual memories and restricts older history. Selecting an older entry as evidence grants access for that memory alone. Earlier Lab links may be hidden after upgrading until you explicitly permit history. **Edit** updates wording. **Correct** records a correction while preserving the original journal entry. Read the [maintenance guide](docs/milestone-3.2a.1.md) and [eligibility matrix](docs/consent-3.2a.1.md) before testing.
 
 ## Rebuild
 
