@@ -67,6 +67,15 @@ struct JournalView: View {
             JournalTasksView(onSource: { task in
                 if let id = task.entryID { Task { await showSource(id, evidence: task.source) } }
             }, onReschedule: { reschedule = $0 })
+        #if HUSHMIND_LAB
+        case .memory:
+            MemoryView(center: session.memory, openSource: { id, quote in
+                Task { await showSource(id, evidence: quote, requireCurrentText: true) }
+            }, didExcludeSource: {
+                session.moods.reload()
+            })
+            .onChange(of: reviews.moodletsRevision) { session.memory.invalidate() }
+        #endif
         case .feelings:
             MoodDashboard { id, quote in
                 Task { await showSource(id, evidence: quote) }
@@ -83,8 +92,9 @@ struct JournalView: View {
         }
     }
 
-    private func showSource(_ id: UUID, evidence: String?) async {
+    private func showSource(_ id: UUID, evidence: String?, requireCurrentText: Bool = false) async {
         guard let entry = await session.entry(id: id), !Task.isCancelled else { return }
+        if requireCurrentText, let evidence, !entry.text.utf8.elementsEqual(evidence.utf8) { return }
         presentedEntry = EntryPresentation(entry: entry, evidence: evidence)
     }
 
@@ -95,10 +105,22 @@ struct JournalView: View {
                 JournalMark(color: palette.accent)
                     .frame(width: 33, height: 33)
                     .background(palette.paper.opacity(0.72), in: RoundedRectangle(cornerRadius: 10))
-                Text("Hushmind")
-                    .font(.system(size: 25, weight: .regular, design: .serif))
-                    .tracking(-0.9)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2) {
+                    #if HUSHMIND_LAB
+                    Text(LabIdentity.displayName)
+                        .font(.system(size: 21, design: .serif))
+                        .tracking(-0.55)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Experimental journal")
+                        .font(.system(size: 11))
+                        .foregroundStyle(palette.muted)
+                    #else
+                    Text("Hushmind")
+                        .font(.system(size: 25, design: .serif))
+                        .tracking(-0.9)
+                        .accessibilityAddTraits(.isHeader)
+                    #endif
+                }
             }
             .padding(.bottom, 30)
 
@@ -109,6 +131,9 @@ struct JournalView: View {
                 sidebarButton(.journal, title: "Journal", symbol: "book.closed")
                 sidebarButton(.tasks, title: "Tasks", symbol: "checkmark.circle")
                 sidebarButton(.feelings, title: "Moodlets", symbol: "heart.text.clipboard")
+                #if HUSHMIND_LAB
+                sidebarButton(.memory, title: "Memory", symbol: "text.book.closed")
+                #endif
             }
 
             Spacer(minLength: 20)
@@ -121,7 +146,11 @@ struct JournalView: View {
                     }
                     .buttonStyle(JournalGlassButtonStyle(palette: palette, prominent: true, height: 34))
                     .controlSize(.large)
+                    #if HUSHMIND_LAB
+                    .help("Open the Lab recorder")
+                    #else
                     .help("Open the floating recorder. Control–Option–Space from any app.")
+                    #endif
                     .journalControl("journal.quickCapture")
 
                     Button {
@@ -137,12 +166,14 @@ struct JournalView: View {
                     .journalControl("journal.writeEntry")
                 }
             }
+            #if !HUSHMIND_LAB
             Text("⌃⌥Space for Quick Capture")
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
                 .foregroundStyle(palette.muted)
                 .padding(.leading, 5)
                 .padding(.top, 10)
                 .accessibilityLabel("Control, Option, Space for Quick Capture")
+            #endif
 
             Rectangle()
                 .fill(palette.rule)
@@ -206,7 +237,7 @@ struct JournalView: View {
                 .foregroundStyle(palette.muted)
                 .accessibilityLabel("Clear search")
             } else {
-                Text("⌘F")
+                Text(journalSearchShortcut.contains(.shift) ? "⇧⌘F" : "⌘F")
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(palette.muted)
                     .accessibilityHidden(true)
@@ -222,10 +253,17 @@ struct JournalView: View {
         }
         .background {
             Button("Focus Search") { page = .journal; searchFocused = true }
-                .keyboardShortcut("f")
+                .keyboardShortcut("f", modifiers: journalSearchShortcut)
                 .opacity(0)
                 .accessibilityHidden(true)
         }
+    }
+
+    private var journalSearchShortcut: EventModifiers {
+        #if HUSHMIND_LAB
+        if page == .memory { return [.command, .shift] }
+        #endif
+        return .command
     }
 
     private var timeline: some View {
@@ -390,6 +428,9 @@ struct JournalView: View {
 
 private enum JournalPage {
     case journal, tasks, feelings
+    #if HUSHMIND_LAB
+    case memory
+    #endif
 }
 
 private struct EntryPresentation: Identifiable {
@@ -445,7 +486,7 @@ private struct TimelineEntryRow: View {
     }
 }
 
-private struct JournalRowStyle: ButtonStyle {
+struct JournalRowStyle: ButtonStyle {
     let palette: JournalPalette
     @State private var hover = false
 
@@ -571,6 +612,13 @@ private struct EntryEditor: View {
                 draftEditor
             }
 
+            #if HUSHMIND_LAB
+            if current != nil && canSave {
+                Text("Editing this entry removes memories linked to its current text.")
+                    .font(.caption)
+                    .foregroundStyle(palette.muted)
+            }
+            #endif
             if let error {
                 Label(error, systemImage: "exclamationmark.circle")
                     .font(.system(size: 12))
@@ -624,7 +672,11 @@ private struct EntryEditor: View {
                 dismiss()
             }
         } message: {
+            #if HUSHMIND_LAB
+            Text("This permanently deletes the entry, its recording and any linked personal memories.")
+            #else
             Text("This permanently deletes the entry and its recording.")
+            #endif
         }
     }
 

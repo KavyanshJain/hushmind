@@ -47,7 +47,7 @@ private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws
             fatalError("Expected migration interruption")
         case "crash":
             let store = try JournalStore(root: root)
-            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false))
+            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: store.memorySettings().epoch))
             try store.create("Persisted")
             let entry = try store.sources("lighthouse")[0]
             try check(store.queueMemoryJob(sourceID: entry.id))
@@ -179,13 +179,13 @@ extension JournalStore {
         let live = try capture("Suspend")
         try check(queueMemoryJob(sourceID: live))
         let paused = try beginMemoryJob()!
-        try applyMemory(.permissions(enabled: true, paused: true, allowHistory: false))
+        try applyMemory(.permissions(enabled: true, paused: true, allowHistory: false, epoch: memorySettings().epoch))
         try check(!completeMemoryJob(paused) && !queueMemoryJob(sourceID: live))
         try create("Manual", sources("Suspend"))
         try check(items("Manual").count == 1 && memoryContext(query: "", limit: 20).isEmpty)
-        try applyMemory(.permissions(enabled: false, paused: false, allowHistory: false))
+        try applyMemory(.permissions(enabled: false, paused: false, allowHistory: false, epoch: memorySettings().epoch))
         try check(!queueMemoryJob(sourceID: live) && memoryContext(query: "", limit: 20).isEmpty)
-        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false))
+        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: memorySettings().epoch))
         print("PASS multi-source dependency invalidation, policy changes, blocked terms, deletion and pause")
     }
 
@@ -206,8 +206,8 @@ extension JournalStore {
                 try create("Higher authority", [work.source])
                 try check(!queueMemoryJob(sourceID: sourceID))
             default:
-                try applyMemory(.permissions(enabled: false, paused: false, allowHistory: false))
-                try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false))
+                try applyMemory(.permissions(enabled: false, paused: false, allowHistory: false, epoch: memorySettings().epoch))
+                try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: memorySettings().epoch))
             }
             try check(!completeMemoryJob(work))
             try check(items(key).isEmpty)
@@ -264,6 +264,10 @@ extension JournalStore {
         try check(queueMemoryJob(sourceID: old))
         let active = try beginMemoryJob()!
         try applyMemory(.reset)
+        try refused { try applyMemory(.permissions(allowHistory: true, epoch: before)) }
+        try applyMemory(.permissions(paused: true, epoch: before + 1))
+        try check(!memorySettings().allowHistory && memorySettings().enabled)
+        try applyMemory(.permissions(paused: false, epoch: before + 1))
         try check(memorySettings().blockedTerms == ["silent topic"])
         try check(!completeMemoryJob(active))
         try check(memorySettings().epoch == before + 1 && !completeMemoryJob(work))
@@ -288,10 +292,10 @@ extension JournalStore {
         try check(reminderState().tasks.count == 2 && reminderState().journalTime?.hour == 19)
         try check(list(query: "historical", offset: 0, limit: 5).count == 1)
         try check(entry(id: speech.id)?.hasAudio == true)
-        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: true))
+        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: true, epoch: memorySettings().epoch))
         try check(sources("island").isEmpty && sources("Delayed recording").count == 1)
         try create("Retrospective", sources("Delayed recording"))
-        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false))
+        try applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: memorySettings().epoch))
         try check(items("Retrospective").isEmpty && !queueMemoryJob(sourceID: old))
         let fresh = try capture("Contemporary")
         try check(queueMemoryJob(sourceID: fresh) && sources().count == 1)
@@ -299,8 +303,12 @@ extension JournalStore {
     }
 
     fileprivate func history() throws {
-        let now = Date()
-        try create("Preference oats", event: "around last summer", until: now)
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        try create("Preference oats", event: "around last summer")
+        let earlier = try items("oats")[0]
+        try applyMemory(.revise(earlier, text: earlier.text, edit: .edit,
+                                period: MemoryPeriod(event: earlier.event, start: nil, end: now)))
+        try check(!items("oats")[0].corrected && items("oats")[0].validUntil == now)
         try create("Preference fruit", from: now)
         try check(memoryContext(query: "Preference", limit: 5, at: now.addingTimeInterval(-1)).map(\.text) == ["Preference oats"])
         try check(memoryContext(query: "Preference", limit: 5, at: now).map(\.text) == ["Preference fruit"])

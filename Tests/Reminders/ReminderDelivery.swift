@@ -123,7 +123,7 @@ private final class DeliveryApp: NSObject, NSApplicationDelegate {
 
     private func checkContent(_ request: UNNotificationRequest) throws {
         let content = request.content
-        guard content.title == "Hushmind", content.body == "You have a reminder.",
+        guard content.title == LabIdentity.displayName, content.body == "You have a reminder.",
               content.subtitle.isEmpty, content.attachments.isEmpty,
               Set(content.userInfo.keys) == [ScheduledReminder.versionKey] else {
             throw DeliveryError.failed("Notification content was not discreet.")

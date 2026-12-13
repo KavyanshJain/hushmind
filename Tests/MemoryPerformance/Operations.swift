@@ -31,7 +31,7 @@ enum Operations {
         let count = n / 25
         do {
             let store = try JournalStore(root: root)
-            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false))
+            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: store.memorySettings().epoch))
             try measure("seed_journal") {
                 try store.transaction {
                     try store.execute("""

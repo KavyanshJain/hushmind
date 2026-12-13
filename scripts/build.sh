@@ -6,5 +6,8 @@ if [[ ! -x .local/whisper-cli || ! -r .local/models/ggml-base.bin ]]; then
   exit 1
 fi
 xcodebuild -project Hushmind.xcodeproj -scheme Hushmind -configuration Release \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData \
-  CONFIGURATION_BUILD_DIR="$PWD/.build/Release" build
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/LabDerivedData \
+  CONFIGURATION_BUILD_DIR="$PWD/.build/Experiments/3.2A" build
+app="$PWD/.build/Experiments/3.2A/Hushmind Lab.app"
+codesign --verify --deep --strict "$app"
+print -r -- "$app"

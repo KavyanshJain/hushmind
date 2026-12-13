@@ -120,11 +120,18 @@ extension JournalStore: PersonalMemoryStore {
                 case let .create(text, sources, event, start, end, epoch):
                     guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
                     try insertMemory(text, sources: sources, event: event, start: start, end: end, epoch: epoch)
-                case let .revise(snapshot, text, edit):
+                case let .revise(snapshot, text, edit, period):
                     let current = try currentMemory(snapshot)
                     let wording = try checkedWording(text)
                     let changed = !current.text.utf8.elementsEqual(wording.utf8)
-                    if edit == .confirm && changed { throw MemoryStoreError.changed }
+                    if edit == .confirm && (changed || period != nil) { throw MemoryStoreError.changed }
+                    if let period {
+                        try validateInterval(period.start, period.end)
+                        let event = try period.event.map(checkedWording)
+                        try run("UPDATE memory_records SET event=?,valid_from=?,valid_until=? WHERE id=?",
+                                [event.map(Value.text) ?? .null, period.start.map(Value.date) ?? .null,
+                                 period.end.map(Value.date) ?? .null, .uuid(current.id)])
+                    }
                     if changed || edit == .correct {
                         try suppress(current, reason: edit.rawValue)
                     }
@@ -150,10 +157,14 @@ extension JournalStore: PersonalMemoryStore {
                     try execute("DELETE FROM memory_jobs")
                 case let .unblock(term):
                     try run("DELETE FROM memory_blocks WHERE key=?", [.text(memoryKey(term))])
-                case let .permissions(enabled, paused, history):
+                case let .permissions(enabled, paused, history, epoch):
+                    guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
+                    func flag(_ value: Bool?) -> Value { value.map { .integer($0 ? 1 : 0) } ?? .null }
                     try execute("DELETE FROM memory_jobs")
-                    try run("UPDATE memory_policy SET enabled=?,paused=?,history=?",
-                            [.integer(enabled ? 1 : 0), .integer(paused ? 1 : 0), .integer(history ? 1 : 0)])
+                    try run("""
+                        UPDATE memory_policy SET enabled=coalesce(?,enabled),
+                            paused=coalesce(?,paused),history=coalesce(?,history)
+                        """, [flag(enabled), flag(paused), flag(history)])
                 case .reset:
                     try execute("DELETE FROM memory_jobs; DELETE FROM memory_records;")
                     try run("UPDATE memory_policy SET epoch=epoch+1,history=0,reset_at=?", [.date(Date())])
@@ -180,13 +191,19 @@ extension JournalStore: PersonalMemoryStore {
         return text
     }
 
+    private func validateInterval(_ start: Date?, _ end: Date?) throws {
+        guard [start, end].compactMap({ $0 }).allSatisfy({ $0.timeIntervalSince1970.isFinite }) else {
+            throw MemoryStoreError.invalid
+        }
+        if let start, let end, end <= start { throw MemoryStoreError.invalid }
+    }
+
     private func insertMemory(_ raw: String, sources: [MemorySource], event: String? = nil,
                       start: Date? = nil, end: Date? = nil, epoch: Int, automatic: Bool = false) throws {
         let wording = try checkedWording(raw)
         let event = try event.map(checkedWording)
-        guard [start, end].compactMap({ $0 }).allSatisfy({ $0.timeIntervalSince1970.isFinite }),
-              Set(sources.map(\.id)).count == sources.count, sources.count <= 32 else { throw MemoryStoreError.invalid }
-        if let start, let end, end <= start { throw MemoryStoreError.invalid }
+        try validateInterval(start, end)
+        guard Set(sources.map(\.id)).count == sources.count, sources.count <= 32 else { throw MemoryStoreError.invalid }
         for source in sources {
             guard let fresh = try rows("SELECT id,memory_revision,text,created,kind FROM memory_allowed WHERE id=?",
                                        [.uuid(source.id)], readMemorySource).first,

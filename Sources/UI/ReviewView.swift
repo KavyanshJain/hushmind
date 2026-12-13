@@ -141,15 +141,26 @@ struct EntryReviewView: View {
                 }
             }
             Spacer(minLength: 4)
-            Button(review?.excluded == true ? "Include Entry" : "Exclude Entry") {
-                let exclude = review?.excluded != true
-                Task { await reviews.setExcluded(exclude, entry: entry) }
+            VStack(alignment: .trailing, spacing: 6) {
+                Button(review?.excluded == true ? "Include Entry" : "Exclude Entry") {
+                    let exclude = review?.excluded != true
+                    Task { await reviews.setExcluded(exclude, entry: entry) }
+                }
+                .buttonStyle(JournalGlassButtonStyle(palette: palette))
+                .fixedSize()
+                .disabled(reviews.busy || review == nil)
+                .help("Excluding hides this review and its confirmed Moodlets. Your original entry and confirmed tasks are kept.")
+                .journalControl("review.exclusion")
+                #if HUSHMIND_LAB
+                if review?.excluded == false {
+                    Text("Excluding permanently removes linked memories.")
+                        .font(.caption)
+                        .foregroundStyle(palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 154, alignment: .trailing)
+                }
+                #endif
             }
-            .buttonStyle(JournalGlassButtonStyle(palette: palette))
-            .fixedSize()
-            .disabled(reviews.busy || review == nil)
-            .help("Excluding hides this review and its confirmed Moodlets. Your original entry and confirmed tasks are kept.")
-            .journalControl("review.exclusion")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

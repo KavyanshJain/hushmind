@@ -46,7 +46,7 @@ final class RecorderPanelController: ObservableObject {
         panel.hasShadow = false
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
-        panel.setAccessibilityLabel("Hushmind Quick Capture")
+        panel.setAccessibilityLabel("Hushmind Lab Quick Capture")
 
         let content = RecorderView(
             hide: { [weak panel] in panel?.orderOut(nil) },
@@ -153,8 +153,13 @@ struct JournalMenu: View {
         Button("Quick Capture…", systemImage: "waveform", action: openRecorder)
         Button("Open Journal", systemImage: "book", action: openJournal)
         Divider()
+        #if HUSHMIND_LAB
+        Button("Quit Hushmind Lab") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+        #else
         Button("Quit Hushmind") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+        #endif
     }
 }
 
@@ -241,7 +246,7 @@ struct RecorderView: View {
                 Text(writing ? "Write a thought" : "Quick Capture")
                     .font(.system(size: 21, weight: .regular, design: .serif))
                     .accessibilityAddTraits(.isHeader)
-                Text(writing ? "Save with Command–Return" : "Hushmind")
+                Text(writing ? "Hushmind Lab · Save with ⌘Return" : "Hushmind Lab")
                     .font(.system(size: 11))
                     .foregroundStyle(palette.ink)
             }

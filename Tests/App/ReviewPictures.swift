@@ -7,7 +7,7 @@ import UserNotifications
 @MainActor enum ReviewPictures {
     static func run(session: JournalSession, theme: JournalTheme, folder: URL) async throws {
         let sample = "I felt relieved. Remind me to buy blue masking tape."
-        guard await session.saveText(sample), let journal = NSApp.windows.first(where: { $0.title == "Hushmind" }) else {
+        guard await session.saveText(sample), let journal = NSApp.windows.first(where: { $0.title == "Hushmind Lab" }) else {
             throw AppVerification.Failure("review pictures fixture was not ready")
         }
         defer { closeSheets(on: journal) }
@@ -29,20 +29,20 @@ import UserNotifications
         try await press("review.setReminder")
         try await require("reminder.ambiguous")
         try await captureBoth("reminder-confirm", showing: "reminder.save", theme: theme, folder: folder)
-        try key(36, text: "\r", at: "reminder.save")
+        try await key(36, text: "\r", at: "reminder.save")
         try await AppVerification.until { session.reminders.tasks.contains { $0.entryID == entry.id } }
         try await absent("reminder.save")
         try await press("review.acceptFeeling")
         try await AppVerification.until { session.reviews.review?.feelings.first?.state == "confirmed" }
-        try key(53, text: "\u{1b}", at: "review.close")
+        try await key(53, text: "\u{1b}", at: "review.close")
         try await absent("review.close")
         try await press("journal.entry.\(entry.id)")
         try await require("entry.review")
-        try key(15, text: "R", at: "entry.review", flags: [.command, .shift])
+        try await key(15, text: "R", at: "entry.review", flags: [.command, .shift])
         try await require("review.close")
-        try key(53, text: "\u{1b}", at: "review.close")
+        try await key(53, text: "\u{1b}", at: "review.close")
         try await absent("review.close")
-        try key(53, text: "\u{1b}", at: "entry.review")
+        try await key(53, text: "\u{1b}", at: "entry.review")
         try await absent("entry.review")
         try await press("journal.page.feelings")
         try await require("moods.source")
@@ -54,11 +54,11 @@ import UserNotifications
         try await captureBoth("tasks", showing: "tasks.source.\(task.id)", theme: theme, folder: folder)
         try await press("tasks.source.\(task.id)")
         try await require("entry.evidence")
-        try key(53, text: "\u{1b}", at: "entry.review")
+        try await key(53, text: "\u{1b}", at: "entry.review")
         try await absent("entry.evidence")
         try await press("tasks.reschedule.\(task.id)")
         try await require("reminder.save")
-        try key(53, text: "\u{1b}", at: "reminder.save")
+        try await key(53, text: "\u{1b}", at: "reminder.save")
         try await absent("reminder.save")
         try await press("tasks.snooze.\(task.id)")
         try await AppVerification.until {
@@ -76,8 +76,10 @@ import UserNotifications
         try await absent("reminder.save")
         try await press("tasks.new")
         try await enter("Keyboard task", at: "reminder.save")
-        try await Task.sleep(for: .milliseconds(300))
-        try key(36, text: "\r", at: "reminder.save")
+        try await AppVerification.until {
+            (ReviewControlAnchor.target("reminder.save")?.window?.firstResponder as? NSTextView)?.string == "Keyboard task"
+        }
+        try await key(36, text: "\r", at: "reminder.save")
         try await absent("reminder.save")
         try AcceptanceReview.check(session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1,
                                    "Return should create exactly one manual task")
@@ -87,7 +89,7 @@ import UserNotifications
         try await press("entry.save")
         try await require("reminder.save")
         try await captureBoth("appointment", showing: "reminder.save", theme: theme, folder: folder)
-        try key(36, text: "\r", at: "reminder.save")
+        try await key(36, text: "\r", at: "reminder.save")
         try await AppVerification.until { session.reminders.tasks.contains { $0.title == "meeting with alex" && $0.entryID != nil } }
         try await absent("entry.save")
         let taskCount = session.reminders.tasks.count
@@ -96,8 +98,7 @@ import UserNotifications
         try await enter("meeting with alex at 11am today", at: "capture.saveText")
         try await press("capture.saveText")
         try await require("reminder.save")
-        try await Task.sleep(for: .milliseconds(350))
-        try key(53, text: "\u{1b}", at: "reminder.save")
+        try await key(53, text: "\u{1b}", at: "reminder.save")
         try await absent("reminder.save")
         try AcceptanceReview.check(session.reminders.tasks.count == taskCount, "Cancel scheduled a task")
         session.query = "alex"
@@ -154,7 +155,20 @@ import UserNotifications
     static func press(_ identifier: String, x: CGFloat = 0.5, y: CGFloat = 0.5) async throws {
         try await require(identifier)
         ReviewControlAnchor.target(identifier)?.scrollToVisible(ReviewControlAnchor.target(identifier)?.bounds ?? .zero)
-        try await Task.sleep(for: .milliseconds(250))
+        if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+        // Wait for the scroll, layout and sheet transition before posting local input.
+        var lastFrame: CGRect?
+        var stable = 0
+        try await AppVerification.until({
+            guard let view = ReviewControlAnchor.target(identifier), let window = view.window,
+                  window.isVisible, window.attachedSheet == nil else { return false }
+            window.contentView?.layoutSubtreeIfNeeded()
+            let frame = window.convertToScreen(view.convert(view.bounds, to: nil))
+            stable = frame == lastFrame && !view.visibleRect.isEmpty ? stable + 1 : 0
+            lastFrame = frame
+            let point = CGPoint(x: view.bounds.minX + x * view.bounds.width, y: view.bounds.minY + y * view.bounds.height)
+            return stable >= (window.isSheet ? 9 : 4) && view.visibleRect.contains(point)
+        }, seconds: 5, interval: 0.025)
         guard let target = ReviewControlAnchor.target(identifier), let window = target.window else {
             throw AppVerification.Failure("control lost its window: " + identifier)
         }
@@ -169,21 +183,35 @@ import UserNotifications
         }
     }
 
-    static func key(_ code: UInt16, text: String, at identifier: String, flags: NSEvent.ModifierFlags = []) throws {
+    static func key(_ code: UInt16, text: String, at identifier: String, flags: NSEvent.ModifierFlags = []) async throws {
+        // Wait for sheet placement to settle. Sending to the owning window
+        // keeps local QA events within the fixture even if macOS changes focus.
+        try await require(identifier)
+        var previous: CGRect?
+        var stable = 0
+        try await AppVerification.until({
+            guard let window = ReviewControlAnchor.target(identifier)?.window,
+                  window.isVisible, window.attachedSheet == nil else { return false }
+            window.displayIfNeeded()
+            stable = previous == window.frame ? stable + 1 : 0
+            previous = window.frame
+            return stable >= 4
+        }, seconds: 5, interval: 0.025)
         guard let window = ReviewControlAnchor.target(identifier)?.window,
               let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber, context: nil, characters: text,
                 charactersIgnoringModifiers: text.lowercased(), isARepeat: false, keyCode: code
               ) else { throw AppVerification.Failure("could not send a key event at " + identifier) }
-        NSApp.postEvent(event, atStart: false)
+        if flags.contains(.command), window.performKeyEquivalent(with: event) { return }
+        window.sendEvent(event)
     }
 }
 
 /// Locates test controls for local AppKit event delivery without global accessibility permission.
 struct ReviewControlAnchor: NSViewRepresentable {
     let identifier: String
-    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad"].contains(
+    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad", "memory"].contains(
         ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] ?? ""
     )
     private static var views: [String: NSHashTable<NSView>] = [:]

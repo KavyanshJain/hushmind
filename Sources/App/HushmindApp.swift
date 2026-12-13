@@ -5,7 +5,7 @@ import SwiftUI
 final class HushmindDelegate: NSObject, NSApplicationDelegate {
     static let session = JournalSession()
     func applicationWillFinishLaunching(_ notification: Notification) {
-        Self.session.reminders.installNotificationHandler()
+        if LabIdentity.hasExpectedBundle { Self.session.reminders.installNotificationHandler() }
         Self.session.open()
     }
 
@@ -43,12 +43,13 @@ struct HushmindApp: App {
     @StateObject private var recorder = RecorderPanelController()
 
     var body: some Scene {
-        Window("Hushmind", id: "journal") {
+        Window(LabIdentity.displayName, id: "journal") {
             Group {
                 if session.ready {
                     JournalView { recorder.show(session: session, theme: theme) }
                         #if HUSHMIND_QA
                         .modifier(QAMoodEffects())
+                        .modifier(QAMemoryEffectsModifier())
                         #endif
                 } else {
                     VStack(spacing: 16) {
@@ -71,7 +72,6 @@ struct HushmindApp: App {
             .preferredColorScheme(theme.colorScheme)
             .background { JournalWindowRouter(reminders: session.reminders) }
             .onAppear {
-                recorder.installShortcut(session: session, theme: theme)
                 if !session.ready { session.open() }
                 #if HUSHMIND_QA
                 AppVerification.start(session: session, theme: theme, recorder: recorder)
@@ -92,7 +92,7 @@ struct HushmindApp: App {
                 .environmentObject(theme)
                 .preferredColorScheme(theme.colorScheme)
         }
-        MenuBarExtra("Hushmind", systemImage: "waveform") {
+        MenuBarExtra(LabIdentity.displayName, systemImage: "waveform.badge.magnifyingglass") {
             StatusMenu { recorder.show(session: session, theme: theme) }
         }
     }

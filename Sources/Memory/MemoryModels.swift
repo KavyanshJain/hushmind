@@ -32,14 +32,20 @@ struct MemorySettings: Sendable {
 
 enum MemoryRemoval: String, Sendable { case delete, forget, reject, dismiss }
 enum MemoryEdit: String, Sendable { case edit, correct, confirm }
+struct MemoryPeriod: Sendable {
+    let event: String?
+    let start: Date?
+    let end: Date?
+}
+
 enum MemoryAction: Sendable {
     case create(text: String, sources: [MemorySource], event: String?, validFrom: Date?, validUntil: Date?, epoch: Int)
-    case revise(PersonalMemory, text: String, edit: MemoryEdit)
+    case revise(PersonalMemory, text: String, edit: MemoryEdit, period: MemoryPeriod? = nil)
     case remove(PersonalMemory, reason: MemoryRemoval)
     case exclude(UUID)
     case block(String)
     case unblock(String)
-    case permissions(enabled: Bool, paused: Bool, allowHistory: Bool)
+    case permissions(enabled: Bool? = nil, paused: Bool? = nil, allowHistory: Bool? = nil, epoch: Int)
     case reset
 }
 

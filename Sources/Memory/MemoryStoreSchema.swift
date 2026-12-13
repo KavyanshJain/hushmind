@@ -66,6 +66,7 @@ extension JournalStore {
                 ) WITHOUT ROWID;
 
                 CREATE TABLE memory_records(
+                    rowid INTEGER PRIMARY KEY,
                     id TEXT UNIQUE NOT NULL,
                     epoch INTEGER NOT NULL,
                     version INTEGER NOT NULL DEFAULT 1,
@@ -133,7 +134,7 @@ extension JournalStore {
                       AND NOT EXISTS(SELECT 1 FROM entry_reviews r WHERE r.entry_id=e.id AND r.excluded=1)
                       AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE instr(memory_key(e.text),b.key)>0);
                 CREATE VIEW memory_visible AS
-                    SELECT m.rowid AS rowid,m.* FROM memory_records m
+                    SELECT m.* FROM memory_records m
                     WHERE m.epoch=(SELECT epoch FROM memory_policy)
                       AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE
                           instr(memory_key(m.text),b.key)>0 OR instr(memory_key(coalesce(m.event,'')),b.key)>0)

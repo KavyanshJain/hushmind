@@ -3,19 +3,22 @@
 set -euo pipefail
 cd "${0:A:h:h}"
 repo="$PWD"
+mkdir -p .build
 qa_dir="$(mktemp -d "$repo/.build/acceptance.XXXXXX")"
-fixture="$repo/.build/fixtures/fifty-thousand/Journal.sqlite3"
+fixture="$repo/.build/fixtures/v4-fifty-thousand/Journal.sqlite3"
 if [[ ! -f "$fixture" ]]; then
   mkdir -p "${fixture:h:h}"
-  Tests/Storage/run.sh populate "${fixture:h}"
+  Tests/MemoryPerformance/seed-v4.sh "${fixture:h}"
 fi
 xcodebuild -project Hushmind.xcodeproj -scheme Hushmind -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/QADerived \
-  CONFIGURATION_BUILD_DIR="$repo/.build/Acceptance" PRODUCT_BUNDLE_IDENTIFIER=app.hushmind.acceptance \
-  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) HUSHMIND_QA' build > "$qa_dir/build.log"
+  CONFIGURATION_BUILD_DIR="$repo/.build/Acceptance" PRODUCT_BUNDLE_IDENTIFIER=app.hushmind.lab.qa \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) HUSHMIND_LAB HUSHMIND_QA' build > "$qa_dir/build.log"
 export HUSHMIND_QA_DIR="$qa_dir"
 export HUSHMIND_QA_WAV="$repo/.local/whisper.cpp-1.9.6/samples/jfk.wav"
-export HUSHMIND_QA_FIXTURE="$fixture"
+[[ ! -L "$fixture" && "$(sqlite3 -readonly "$fixture" 'PRAGMA user_version')" == 4 ]]
+cp -c "$fixture" "$qa_dir/Journal.sqlite3"
+export HUSHMIND_QA_FIXTURE="$qa_dir/Journal.sqlite3"
 phases=(seed resume scale scale scale scale scale interrupt recoverMount pictures)
 if [[ "${1:-}" == "moods" || "${1:-}" == "moodPictures" ]]; then
   phases=(moodUpgrade moodReopen)
@@ -37,20 +40,28 @@ elif [[ "${1:-}" == "reviewPictures" ]]; then
   phases=(reviewPictures)
   Tests/Milestone2/seed-v1.sh "$qa_dir/legacy"
   export HUSHMIND_QA_FIXTURE="$qa_dir/legacy/Journal.sqlite3"
+elif [[ "${1:-}" == "retry" ]]; then
+  phases=(seed resume)
 elif [[ "${1:-}" == "launch" ]]; then
   phases=(scale scale scale scale scale scale)
 elif [[ "${1:-}" == "microphone" ]]; then
   phases=(microphone)
-elif [[ "${1:-}" == "load" ]]; then
-  phases=(load)
+elif [[ "${1:-}" == "memory" ]]; then
+  phases=(memory)
+elif [[ "${1:-}" == "load" || "${1:-}" == "memoryLoad" ]]; then
+  phases=("$1")
   if [[ -z "${HUSHMIND_QA_LONG_WAV:-}" ]]; then
     export HUSHMIND_QA_LONG_WAV="$qa_dir/repeated-public-speech.wav"
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
   fi
 elif [[ -n "${1:-}" ]]; then
-  print -u2 "Usage: scripts/verify-app.sh [microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
+  print -u2 "Usage: scripts/verify-app.sh [memory|memoryLoad|retry|microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
   exit 2
 fi
+qa_app="$repo/.build/Acceptance/Hushmind Lab.app"
+[[ "$(plutil -extract CFBundleIdentifier raw "$qa_app/Contents/Info.plist")" == app.hushmind.lab.qa ]]
+codesign --verify --deep --strict "$qa_app"
+print "QA output $qa_dir"
 for phase in "${phases[@]}"; do
   if [[ "$phase" == "pictures" ]]; then
     HUSHMIND_QA_DIR="$qa_dir/pictures"
@@ -59,7 +70,7 @@ for phase in "${phases[@]}"; do
   fi
   export HUSHMIND_QA_PHASE="$phase"
   export HUSHMIND_QA_STARTED="$(python3 -c 'import time; print(time.time())')"
-  "$repo/.build/Acceptance/Hushmind.app/Contents/MacOS/Hushmind" > "$qa_dir/runtime.log" 2>&1
+  "$repo/.build/Acceptance/Hushmind Lab.app/Contents/MacOS/Hushmind Lab" > "$qa_dir/runtime.log" 2>&1
   cat "$HUSHMIND_QA_DIR/$phase.json"
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["result"] == "passed"' "$HUSHMIND_QA_DIR/$phase.json"
   if [[ -f "$HUSHMIND_QA_DIR/$phase-profile.json" ]]; then

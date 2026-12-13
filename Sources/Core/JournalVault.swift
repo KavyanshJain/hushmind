@@ -3,9 +3,10 @@ import Foundation
 import Security
 
 enum VaultError: LocalizedError {
-    case locked, busy, setup, mount, missingKey
+    case locked, busy, setup, mount, missingKey, isolation
     var errorDescription: String? {
         switch self {
+        case .isolation: return "Hushmind Lab needs its own application identity and journal folder."
         case .locked: return "Unlock the login keychain and allow Hushmind to open your journal, then try again."
         case .busy: return "This journal is already open in another Hushmind process."
         case .setup: return "The encrypted journal could not be created. Check free space and try again."
@@ -37,13 +38,15 @@ final class JournalVault: @unchecked Sendable {
 
     func unlock() throws {
         let image = container.appendingPathComponent("Journal.sparsebundle")
+        guard root.resolvingSymlinksInPath().path == root.path,
+              image.resolvingSymlinksInPath().path == image.path else { throw VaultError.isolation }
         let exists = files.fileExists(atPath: image.path)
         let key = try loadKey(existing: exists)
         if !exists {
             let new = container.appendingPathComponent("Creating-\(UUID().uuidString).sparsebundle")
             do {
                 _ = try disk(["create", "-size", "64g", "-type", "SPARSEBUNDLE", "-fs", "APFS", "-volname",
-                              "Hushmind", "-nospotlight", "-encryption", "AES-256", "-stdinpass", new.path], key: key)
+                              LabIdentity.displayName, "-nospotlight", "-encryption", "AES-256", "-stdinpass", new.path], key: key)
                 try files.moveItem(at: new, to: image)
             } catch {
                 try? files.removeItem(at: new)
@@ -98,7 +101,9 @@ final class JournalVault: @unchecked Sendable {
     }
 
     private func loadKey(existing: Bool) throws -> Data {
-        var service = Bundle.main.bundleIdentifier ?? "app.hushmind.journal"
+        guard LabIdentity.hasExpectedBundle, var service = Bundle.main.bundleIdentifier else {
+            throw VaultError.isolation
+        }
         #if HUSHMIND_QA
         let suite = container.deletingLastPathComponent()
         let name = suite.lastPathComponent == "pictures"
@@ -124,7 +129,7 @@ final class JournalVault: @unchecked Sendable {
         let key = Data(secret).base64EncodedData()
         var insert = lookup
         insert[kSecValueData as String] = key
-        insert[kSecAttrLabel as String] = "Hushmind encrypted journal"
+        insert[kSecAttrLabel as String] = "\(LabIdentity.displayName) encrypted journal"
         insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         guard SecItemAdd(insert as CFDictionary, nil) == errSecSuccess else { throw VaultError.locked }
         return key

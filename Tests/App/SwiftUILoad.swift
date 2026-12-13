@@ -15,11 +15,29 @@ enum SwiftUILoad {
 
     static func run(session: JournalSession, recorder: RecorderPanelController,
                     theme: JournalTheme, wav: URL) async throws -> [String: String] {
+        let withMemory = ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "memoryLoad"
+        if withMemory {
+            guard let store = session.qaMemoryStore else { throw AppVerification.Failure("No memory store") }
+            try await Task.detached(priority: .utility) {
+                // Populate the disposable QA vault before any interaction timers.
+                try store.lock.withLock {
+                    try store.transaction {
+                        try store.execute("""
+                            INSERT INTO memory_records(id,epoch,text,created,modified,method,algorithm,confirmed)
+                              SELECT id,0,printf('Fieldwork ledger %d',rowid),created,created,'selection',1,1
+                              FROM entries WHERE rowid%25=0;
+                            INSERT INTO memory_evidence SELECT id,id,1,'text' FROM memory_records;
+                            INSERT INTO memory_versions SELECT id,version,'create',created FROM memory_records;
+                            """)
+                    }
+                }
+            }.value
+        }
         let recording = try AVAudioFile(forReading: wav)
         let duration = Double(recording.length) / recording.processingFormat.sampleRate
         guard abs(duration - 1_800) < 0.01, session.modelURL != nil,
               session.entries.contains(where: { $0.text.contains("journalcase049999") }),
-              let journal = NSApp.windows.first(where: { $0.title == "Hushmind" }) else {
+              let journal = NSApp.windows.first(where: { $0.title == "Hushmind Lab" }) else {
             throw AppVerification.Failure("load requires a 30-minute WAV, model and seeded SwiftUI journal")
         }
 
@@ -33,6 +51,26 @@ enum SwiftUILoad {
             throw AppVerification.Failure("load recording save")
         }
         let voiceSave = ms(since: savedAt)
+        // One additional, explicitly selected workload on the same encrypted
+        // connection. Ordinary load runs still use the original search mix.
+        var memoryWork: Task<Int, Error>?
+        if withMemory,
+           let store = session.qaMemoryStore {
+            memoryWork = Task.detached(priority: .utility) {
+                let epoch = try store.memorySettings().epoch
+                var count = 0
+                while !Task.isCancelled {
+                    try store.applyMemory(.create(text: "Fictional fieldwork ledger \(count)",
+                                                  sources: [], event: nil, validFrom: nil, validUntil: nil, epoch: epoch))
+                    _ = try store.memories(query: "ledger", offset: 0, limit: 24)
+                    count += 1
+                    if count.isMultiple(of: 20) { try store.rebuildMemoryIndex() }
+                    do { try await Task.sleep(for: .milliseconds(100)) } catch { break }
+                }
+                return count
+            }
+        }
+        defer { memoryWork?.cancel() }
         let start = now()
         let edits = Array(" a walk through the fictional garden.")
         let marker = "qaeditorprobe"
@@ -114,6 +152,9 @@ enum SwiftUILoad {
         }
 
         let completion = ms(since: start)
+        memoryWork?.cancel()
+        let memoryCycles = try await memoryWork?.value ?? 0
+        if memoryWork != nil && memoryCycles == 0 { throw AppVerification.Failure("No concurrent memory activity") }
         guard let completed, completed.original.lowercased().contains("country"),
               !typeTimes.isEmpty, !searchTimes.isEmpty, !scrollTimes.isEmpty else {
             throw AppVerification.Failure("load needs a searchable transcript and successful typing, search and scrolling")
@@ -146,6 +187,8 @@ enum SwiftUILoad {
             / (settledMS * 1_000_000) * 100
 
         return [
+            "load_memory_write_search_cycles": String(memoryCycles),
+            "load_index_rebuilds": String(memoryCycles / 20),
             "load_settled_cpu_pct_one_core": format(settledCPU),
             "load_settled_seconds": format(settledMS / 1000),
             "load_voice_save_with_copy_ms": format(voiceSave),
@@ -194,7 +237,7 @@ enum SwiftUILoad {
                                           windowNumber: window.windowNumber, context: nil,
                                           characters: characters, charactersIgnoringModifiers: characters,
                                           isARepeat: false, keyCode: keyCode) else { return }
-        NSApp.postEvent(event, atStart: false)
+        if !window.performKeyEquivalent(with: event) { window.sendEvent(event) }
     }
 
     private static func editor(in window: NSWindow) -> NSTextView? {

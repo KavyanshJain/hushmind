@@ -15,9 +15,11 @@
 		3662AB2C4635B90404133C17 /* MoodHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87B5A3F9B7059902014A51F4 /* MoodHistory.swift */; };
 		3ECB64D4C9DF4353554F77FE /* JournalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6895DAB3CE32408A15D634 /* JournalSession.swift */; };
 		3F0DDB891F043472E82231E8 /* WindowPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */; };
+		43E4ED30BE851D96683A7AA3 /* LabIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FAF8463DA9B557D06F18F8A /* LabIdentity.swift */; };
 		4694C62CCCA30664C65442AC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DD2A015A5869191D1B6A37D /* Assets.xcassets */; };
 		475B27E6C28BEC59B80F9FB7 /* JournalVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6E110D66A54F79FDA7A21C /* JournalVault.swift */; };
 		5613344BB27175ED9136C10A /* JournalTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2ED77FA419C526EB16048E /* JournalTheme.swift */; };
+		581EAD368A0C4452B8EE22B1 /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D56013113CE8BCA764F7B1 /* MemoryStore.swift */; };
 		5C6DF1FE4D40A9C046E8FEBD /* MoodEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262A468989FB447537740144 /* MoodEditor.swift */; };
 		606A3A3889BF983119086BE1 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3455CD2E416E58B1C1606D05 /* JournalStore.swift */; };
 		6CDB6403EC69995043658B1F /* MoodInsights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5D7B34ADE53E5E61AC235E /* MoodInsights.swift */; };
@@ -28,8 +30,12 @@
 		7E460F16A8AB66F1477C0034 /* MoodCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018B1F46F9AA7599F5A45D4B /* MoodCalendar.swift */; };
 		8EC1EA51C49091D232AE15EE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3D3FE11228BAEFD74B2D12 /* Models.swift */; };
 		8EC502E01F6450076DFDC61D /* ReminderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7D26CE74485A6ED8F6E24B /* ReminderStore.swift */; };
+		9B4DCA2FE1126072606A11B6 /* MemoryStoreSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E4FC01DC8C1813D375BBB3 /* MemoryStoreSchema.swift */; };
+		9C09F1BE4EEF49106856DD72 /* MemoryAcceptance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B41DBFF886588CF95551C05 /* MemoryAcceptance.swift */; };
 		9CC602905D4875A21E436A64 /* AppVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146AB219D5E421A27E006025 /* AppVerification.swift */; };
 		A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6938325B2931D9B88A0AB767 /* MicrophoneCapture.swift */; };
+		A97653D78E3126B6E80D3BB3 /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29CE6B7D263D24BBA4133260 /* MemoryView.swift */; };
+		AF26F151A81866F42B221121 /* MemoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 205D6A59650BCC8284E1D4D7 /* MemoryModels.swift */; };
 		B231DE423CCBA6C1FF8EE9C1 /* MoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5E2FC0E08D64CF307744F2 /* MoodModels.swift */; };
 		B836C8B7D95076ED97683350 /* ReviewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BD48CE5A19176A25747BFD /* ReviewStore.swift */; };
 		BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A83920EAB4F91CD15771A /* JournalView.swift */; };
@@ -38,6 +44,7 @@
 		CF32E4410C0C9623E38B37A1 /* ReviewPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */; };
 		E432635EF54E52A31D4AD2F8 /* ReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB365ABAC9122BC5A3E85CEE /* ReminderCenter.swift */; };
 		F265E8D57FEE96CF2EC857D5 /* MoodCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6358B6465075D3E89CEF5DD1 /* MoodCenter.swift */; };
+		F28A71B5A539B46A39690B43 /* MemoryCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B16E22C2EDE02484209117C /* MemoryCenter.swift */; };
 		F3C658E0F131C80CB5CD322E /* MoodStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA3C44E440D8FDBF6F82489B /* MoodStore.swift */; };
 		FC0176DA640AEEF19D954109 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD41EC77F08A66A86DBC795D /* ReviewView.swift */; };
 		FFE3E3D79A3E8A67B65E4BE6 /* ReviewCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E056104CA94425E2FA5BC40 /* ReviewCenter.swift */; };
@@ -50,16 +57,23 @@
 		146AB219D5E421A27E006025 /* AppVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVerification.swift; sourceTree = "<group>"; };
 		1B1ADC2FF72C1C14697879CA /* MoodAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodAcceptance.swift; sourceTree = "<group>"; };
 		1C3A83920EAB4F91CD15771A /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
+		205D6A59650BCC8284E1D4D7 /* MemoryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryModels.swift; sourceTree = "<group>"; };
 		262A468989FB447537740144 /* MoodEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodEditor.swift; sourceTree = "<group>"; };
 		29A879F72D2806CE8DD66448 /* LocalSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSpeech.swift; sourceTree = "<group>"; };
+		29CE6B7D263D24BBA4133260 /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
 		2A7D26CE74485A6ED8F6E24B /* ReminderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderStore.swift; sourceTree = "<group>"; };
 		2ADEE13288315318BA429C25 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
+		2B16E22C2EDE02484209117C /* MemoryCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCenter.swift; sourceTree = "<group>"; };
 		2E056104CA94425E2FA5BC40 /* ReviewCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewCenter.swift; sourceTree = "<group>"; };
 		33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPictures.swift; sourceTree = "<group>"; };
 		3455CD2E416E58B1C1606D05 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
 		3F6E110D66A54F79FDA7A21C /* JournalVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalVault.swift; sourceTree = "<group>"; };
+		3FAF8463DA9B557D06F18F8A /* LabIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabIdentity.swift; sourceTree = "<group>"; };
 		47C54127A822BF17F17A85DE /* ReviewAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewAnalysis.swift; sourceTree = "<group>"; };
+		556C0D5847BF491C41EFF21E /* Hushmind Lab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Hushmind Lab.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		55E4FC01DC8C1813D375BBB3 /* MemoryStoreSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStoreSchema.swift; sourceTree = "<group>"; };
 		58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcceptanceReview.swift; sourceTree = "<group>"; };
+		5B41DBFF886588CF95551C05 /* MemoryAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryAcceptance.swift; sourceTree = "<group>"; };
 		618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HushmindApp.swift; sourceTree = "<group>"; };
 		63339846AFF4F5DD9AF270E7 /* WindowPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPictures.swift; sourceTree = "<group>"; };
 		6358B6465075D3E89CEF5DD1 /* MoodCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodCenter.swift; sourceTree = "<group>"; };
@@ -72,9 +86,9 @@
 		80C22C1DE8042008DD5A247B /* RecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderView.swift; sourceTree = "<group>"; };
 		853F43E5F80D789980ED5384 /* ReminderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderView.swift; sourceTree = "<group>"; };
 		87B5A3F9B7059902014A51F4 /* MoodHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodHistory.swift; sourceTree = "<group>"; };
-		8F309503B426B3A293677D58 /* Hushmind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hushmind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB365ABAC9122BC5A3E85CEE /* ReminderCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderCenter.swift; sourceTree = "<group>"; };
 		AB5E2FC0E08D64CF307744F2 /* MoodModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodModels.swift; sourceTree = "<group>"; };
+		C0D56013113CE8BCA764F7B1 /* MemoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStore.swift; sourceTree = "<group>"; };
 		D7BD48CE5A19176A25747BFD /* ReviewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewStore.swift; sourceTree = "<group>"; };
 		DF2ED77FA419C526EB16048E /* JournalTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalTheme.swift; sourceTree = "<group>"; };
 		EA3C44E440D8FDBF6F82489B /* MoodStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodStore.swift; sourceTree = "<group>"; };
@@ -87,6 +101,7 @@
 			children = (
 				58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */,
 				146AB219D5E421A27E006025 /* AppVerification.swift */,
+				5B41DBFF886588CF95551C05 /* MemoryAcceptance.swift */,
 				1B1ADC2FF72C1C14697879CA /* MoodAcceptance.swift */,
 				0971E4F30BFFE3BF2152936E /* MoodPictures.swift */,
 				33FB8EF6B9D072B477AF8693 /* ReviewPictures.swift */,
@@ -111,6 +126,7 @@
 			children = (
 				C5B8686D9239D55B576ED684 /* App */,
 				DBFB789610A4A7CAA7E5AB32 /* Core */,
+				D34DD4D98557A6C383C3777A /* Memory */,
 				8A6D2A57C706F74CB9F0B144 /* Moods */,
 				2B2E5555D9CB9C2D3264E211 /* Reminders */,
 				9AE1DFE4D0A252B6202F3BFE /* Review */,
@@ -164,6 +180,7 @@
 			children = (
 				DF2ED77FA419C526EB16048E /* JournalTheme.swift */,
 				1C3A83920EAB4F91CD15771A /* JournalView.swift */,
+				29CE6B7D263D24BBA4133260 /* MemoryView.swift */,
 				6581AF7758CD76B90A5631E2 /* MoodDashboard.swift */,
 				262A468989FB447537740144 /* MoodEditor.swift */,
 				87B5A3F9B7059902014A51F4 /* MoodHistory.swift */,
@@ -179,7 +196,7 @@
 		AA69A088835517885D7374A8 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8F309503B426B3A293677D58 /* Hushmind.app */,
+				556C0D5847BF491C41EFF21E /* Hushmind Lab.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -206,8 +223,20 @@
 			isa = PBXGroup;
 			children = (
 				618DF5339D448A9FCF5A1ABC /* HushmindApp.swift */,
+				3FAF8463DA9B557D06F18F8A /* LabIdentity.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		D34DD4D98557A6C383C3777A /* Memory */ = {
+			isa = PBXGroup;
+			children = (
+				2B16E22C2EDE02484209117C /* MemoryCenter.swift */,
+				205D6A59650BCC8284E1D4D7 /* MemoryModels.swift */,
+				C0D56013113CE8BCA764F7B1 /* MemoryStore.swift */,
+				55E4FC01DC8C1813D375BBB3 /* MemoryStoreSchema.swift */,
+			);
+			path = Memory;
 			sourceTree = "<group>";
 		};
 		DBFB789610A4A7CAA7E5AB32 /* Core */ = {
@@ -239,7 +268,7 @@
 			packageProductDependencies = (
 			);
 			productName = Hushmind;
-			productReference = 8F309503B426B3A293677D58 /* Hushmind.app */;
+			productReference = 556C0D5847BF491C41EFF21E /* Hushmind Lab.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -328,7 +357,14 @@
 				5613344BB27175ED9136C10A /* JournalTheme.swift in Sources */,
 				475B27E6C28BEC59B80F9FB7 /* JournalVault.swift in Sources */,
 				BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */,
+				43E4ED30BE851D96683A7AA3 /* LabIdentity.swift in Sources */,
 				6D9BD95CADBA1933E0135023 /* LocalSpeech.swift in Sources */,
+				9C09F1BE4EEF49106856DD72 /* MemoryAcceptance.swift in Sources */,
+				F28A71B5A539B46A39690B43 /* MemoryCenter.swift in Sources */,
+				AF26F151A81866F42B221121 /* MemoryModels.swift in Sources */,
+				581EAD368A0C4452B8EE22B1 /* MemoryStore.swift in Sources */,
+				9B4DCA2FE1126072606A11B6 /* MemoryStoreSchema.swift in Sources */,
+				A97653D78E3126B6E80D3BB3 /* MemoryView.swift in Sources */,
 				A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */,
 				8EC1EA51C49091D232AE15EE /* Models.swift in Sources */,
 				7062EFDC97FE66B651209D59 /* MoodAcceptance.swift in Sources */,
@@ -427,9 +463,10 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.journal;
-				PRODUCT_NAME = Hushmind;
+				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.lab;
+				PRODUCT_NAME = "Hushmind Lab";
 				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HUSHMIND_LAB";
 			};
 			name = Debug;
 		};
@@ -508,9 +545,10 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.journal;
-				PRODUCT_NAME = Hushmind;
+				PRODUCT_BUNDLE_IDENTIFIER = app.hushmind.lab;
+				PRODUCT_NAME = "Hushmind Lab";
 				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HUSHMIND_LAB";
 			};
 			name = Release;
 		};

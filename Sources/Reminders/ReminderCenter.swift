@@ -6,10 +6,15 @@ enum ScheduledReminder: Equatable, Sendable {
     case task(UUID, Date)
     case journal(JournalReminderTime)
 
-    static let taskPrefix = "hushmind.task."
-    static let journalID = "hushmind.journal.daily"
-    static let taskCategory = "hushmind.task"
-    static let journalCategory = "hushmind.journal"
+    #if HUSHMIND_LAB
+    static let namespace = Bundle.main.bundleIdentifier == LabIdentity.qaBundleID ? "hushmind.lab.qa" : "hushmind.lab"
+    #else
+    static let namespace = "hushmind"
+    #endif
+    static let taskPrefix = namespace + ".task."
+    static let journalID = namespace + ".journal.daily"
+    static let taskCategory = namespace + ".task"
+    static let journalCategory = namespace + ".journal"
     static let versionKey = "due"
 
     var identifier: String {
@@ -81,7 +86,11 @@ private struct MacReminderNotifications: ReminderNotifications {
 
     func add(_ reminder: ScheduledReminder) async throws {
         let content = UNMutableNotificationContent()
+        #if HUSHMIND_LAB
+        content.title = LabIdentity.displayName
+        #else
         content.title = "Hushmind"
+        #endif
         content.sound = .default
         let trigger: UNNotificationTrigger
         switch reminder {
@@ -441,9 +450,9 @@ final class ReminderCenter: NSObject, ObservableObject {
 }
 
 struct ReminderAction: Sendable {
-    static let done = "hushmind.task.done"
-    static let snooze = "hushmind.task.snooze"
-    static let reschedule = "hushmind.task.reschedule"
+    static let done = ScheduledReminder.namespace + ".task.done"
+    static let snooze = ScheduledReminder.namespace + ".task.snooze"
+    static let reschedule = ScheduledReminder.namespace + ".task.reschedule"
 
     let action: String
     let request: String

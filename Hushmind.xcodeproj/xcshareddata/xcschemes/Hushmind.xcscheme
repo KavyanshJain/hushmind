@@ -17,7 +17,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "94C608941296AFF9B1D4911E"
-               BuildableName = "Hushmind.app"
+               BuildableName = "Hushmind Lab.app"
                BlueprintName = "Hushmind"
                ReferencedContainer = "container:Hushmind.xcodeproj">
             </BuildableReference>
@@ -34,7 +34,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "94C608941296AFF9B1D4911E"
-            BuildableName = "Hushmind.app"
+            BuildableName = "Hushmind Lab.app"
             BlueprintName = "Hushmind"
             ReferencedContainer = "container:Hushmind.xcodeproj">
          </BuildableReference>
@@ -57,7 +57,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "94C608941296AFF9B1D4911E"
-            BuildableName = "Hushmind.app"
+            BuildableName = "Hushmind Lab.app"
             BlueprintName = "Hushmind"
             ReferencedContainer = "container:Hushmind.xcodeproj">
          </BuildableReference>
@@ -76,7 +76,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "94C608941296AFF9B1D4911E"
-            BuildableName = "Hushmind.app"
+            BuildableName = "Hushmind Lab.app"
             BlueprintName = "Hushmind"
             ReferencedContainer = "container:Hushmind.xcodeproj">
          </BuildableReference>

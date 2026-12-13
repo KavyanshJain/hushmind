@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 sources=(
-  "$repo/Sources/Core/Models.swift"
+  "$repo/Sources/Core/Models.swift" "$repo/Sources/Core/JournalVault.swift" "$repo/Sources/App/LabIdentity.swift"
   "$repo/Sources/Moods/MoodModels.swift" "$repo/Sources/Moods/MoodStore.swift"
   "$repo/Sources/Storage/JournalStore.swift" "$repo"/Sources/Memory/Memory{Models,Store*}.swift
   "$repo/Sources/Review/ReviewStore.swift"
@@ -16,7 +16,7 @@ trap 'find "$scratch" -depth -delete' EXIT
 mkdir "$scratch/fixture"
 
 if [[ "$#" -eq 0 ]]; then
-  xcrun swiftc -O -swift-version 6 -module-cache-path "$scratch/ModuleCache" \
+  xcrun swiftc -O -D HUSHMIND_LAB -swift-version 6 -module-cache-path "$scratch/ModuleCache" \
     "${sources[@]}" "$repo/Tests/Reminders/ReminderChecks.swift" -o "$scratch/checks"
   "$scratch/checks" "$scratch/fixture"
 elif [[ "$#" -eq 1 && ( "$1" == "--delivery" || "$1" == "--delivery-quiet" ) ]]; then
@@ -44,7 +44,7 @@ elif [[ "$#" -eq 1 && ( "$1" == "--delivery" || "$1" == "--delivery-quiet" ) ]];
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
 PLIST
-  xcrun swiftc -O -swift-version 6 -module-cache-path "$scratch/ModuleCache" \
+  xcrun swiftc -O -D HUSHMIND_LAB -swift-version 6 -module-cache-path "$scratch/ModuleCache" \
     "${sources[@]}" "$repo/Tests/Reminders/ReminderDelivery.swift" -o "$app/Contents/MacOS/ReminderDelivery"
   codesign --force --sign - "$app"
   for phase in seed inspect; do

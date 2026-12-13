@@ -150,6 +150,21 @@ struct StorageChecks {
 
         try checkReviewAndExpiry(store, root: root)
 
+        // Timeline order differs from insertion order. Include exact timestamp ties.
+        try store.transaction {
+            try store.execute("""
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 800)
+                INSERT INTO entries (id, created, text, original, kind, status)
+                SELECT printf('44444444-0000-4000-8000-%012d', i), 2300000000 - i/3,
+                       'fennel', CASE WHEN i=780 THEN 'rare fennel' ELSE 'fennel' END, 'text','none' FROM n
+                """)
+        }
+        let ordered = try store.list(query: "", offset: 0, limit: 800)
+        for offset in [0, 150, 471, 480, 699, 786] {
+            let matches = try store.list(query: "fenn", offset: offset, limit: 41)
+            try require(matches.map(\.id) == ordered.dropFirst(offset).prefix(41).map(\.id), "match full chronological page")
+        }
+        try require(try store.list(query: "rare fennel", offset: 0, limit: 41).count == 1, "older original outside recent window")
         let reap = UUID().uuidString + ".wav"
         let fakeOrphan = root.appendingPathComponent("Audio").appendingPathComponent(reap)
         try Data("interrupted handoff".utf8).write(to: fakeOrphan)

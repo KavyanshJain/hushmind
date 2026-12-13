@@ -19,6 +19,7 @@ final class JournalSession: ObservableObject {
     @Published private(set) var retentionDays: Int
 
     @Published private(set) var playingID: UUID?
+    private var playbackRequest = UUID()
     private var player: AVAudioPlayer?
     private let playbackDelegate = PlaybackDelegate()
     private let microphone = MicrophoneCapture()
@@ -26,10 +27,12 @@ final class JournalSession: ObservableObject {
     let reviews = ReviewCenter()
     let moods = MoodCenter()
     let reminders = ReminderCenter()
+    let memory = MemoryCenter()
     private var store: JournalStore?
     private var vault: JournalVault?
     private var readTask: Task<Void, Never>?
     private var processing: Task<Void, Never>?
+    private var checkQueueAgain = false
     private var recordTimer: Timer?
     private var retentionTimer: Timer?
     private var recordingID: UUID?
@@ -69,15 +72,7 @@ final class JournalSession: ObservableObject {
         message = nil
         Task {
             do {
-                let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                       appropriateFor: nil, create: true)
-                var folder = base.appendingPathComponent(Bundle.main.bundleIdentifier ?? "app.hushmind.journal")
-                #if HUSHMIND_QA
-                if let path = ProcessInfo.processInfo.environment["HUSHMIND_QA_DIR"] {
-                    folder = URL(fileURLWithPath: path).appendingPathComponent("Vault")
-                }
-                #endif
-                let vaultFolder = folder
+                let vaultFolder = try LabIdentity.vaultFolder()
                 let pair = try await Task.detached(priority: .userInitiated) {
                     let vault = try JournalVault(container: vaultFolder)
                     do {
@@ -88,11 +83,14 @@ final class JournalSession: ObservableObject {
                         #if HUSHMIND_QA
                         let unlockMS = Date().timeIntervalSince(unlockStart) * 1000
                         if let fixture = ProcessInfo.processInfo.environment["HUSHMIND_QA_FIXTURE"] {
+                            let source = URL(fileURLWithPath: fixture).standardizedFileURL.resolvingSymlinksInPath()
+                            let scratch = vaultFolder.deletingLastPathComponent()
+                            let audio = source.deletingLastPathComponent().appendingPathComponent("Audio")
+                            guard source.path.hasPrefix(scratch.path + "/"),
+                                  audio.resolvingSymlinksInPath().path == audio.path else { throw VaultError.isolation }
                             let database = vault.root.appendingPathComponent("Journal.sqlite3")
                             if !FileManager.default.fileExists(atPath: database.path) {
-                                let source = URL(fileURLWithPath: fixture)
                                 try FileManager.default.copyItem(at: source, to: database)
-                                let audio = source.deletingLastPathComponent().appendingPathComponent("Audio")
                                 if FileManager.default.fileExists(atPath: audio.path) {
                                     try FileManager.default.copyItem(at: audio, to: vault.root.appendingPathComponent("Audio"))
                                 }
@@ -125,6 +123,7 @@ final class JournalSession: ObservableObject {
                 }.value
                 vault = pair.0
                 store = pair.1
+                memory.attach(pair.1)
                 moods.attach(pair.1)
                 reviews.attach(store: pair.1)
                 reminders.attach(store: pair.1)
@@ -180,6 +179,7 @@ final class JournalSession: ObservableObject {
         defer { pendingStoreOperations -= 1 }
         do {
             try await Task.detached(priority: .userInitiated) { try store.saveText(id: id, text: text) }.value
+            memory.invalidate()
             refresh()
             return true
         }
@@ -192,6 +192,7 @@ final class JournalSession: ObservableObject {
         defer { pendingStoreOperations -= 1 }
         do {
             try await Task.detached(priority: .userInitiated) { try store.update(id: entry.id, text: text) }.value
+            memory.invalidate()
             refresh()
             return true
         }
@@ -199,9 +200,17 @@ final class JournalSession: ObservableObject {
     }
 
     func retry(_ entry: JournalEntry) {
-        guard let store else { return }
-        do { try store.retry(id: entry.id); message = nil; refresh(); processPending() }
-        catch { report(error) }
+        guard !shuttingDown, let store else { return }
+        pendingStoreOperations += 1
+        Task {
+            defer { pendingStoreOperations -= 1 }
+            do {
+                try await Task.detached(priority: .userInitiated) { try store.retry(id: entry.id) }.value
+                message = nil
+                refresh()
+                processPending()
+            } catch { report(error) }
+        }
     }
 
     func delete(_ entry: JournalEntry) {
@@ -212,6 +221,7 @@ final class JournalSession: ObservableObject {
             defer { pendingStoreOperations -= 1 }
             do { try await Task.detached { try store.delete(id: entry.id) }.value }
             catch { report(error) }
+            memory.invalidate()
             refresh()
             await reminders.refresh()
         }
@@ -221,17 +231,24 @@ final class JournalSession: ObservableObject {
         if playingID == entry.id { stopPlayback(); return }
         guard !shuttingDown, let store, captureState == .idle else { return }
         stopPlayback()
-        do {
-            let audio = try store.recordingURL(id: entry.id)
-            let next = try AVAudioPlayer(contentsOf: audio)
-            playbackDelegate.ended = { [weak self] in self?.stopPlayback() }
-            next.delegate = playbackDelegate
-            guard next.play() else { throw JournalStoreError.recordingUnavailable }
-            player = next; playingID = entry.id
-        } catch { report(error) }
+        let request = playbackRequest
+        pendingStoreOperations += 1
+        Task { [self] in
+            defer { pendingStoreOperations -= 1 }
+            do {
+                let audio = try await Task.detached { try store.recordingURL(id: entry.id) }.value
+                guard request == playbackRequest, !shuttingDown, captureState == .idle else { return }
+                let next = try AVAudioPlayer(contentsOf: audio)
+                playbackDelegate.ended = { [weak self] in self?.stopPlayback() }
+                next.delegate = playbackDelegate
+                guard next.play() else { throw JournalStoreError.recordingUnavailable }
+                player = next; playingID = entry.id
+            } catch { if request == playbackRequest { report(error) } }
+        }
     }
 
     func stopPlayback() {
+        playbackRequest = UUID()
         player?.stop(); player = nil; playingID = nil
     }
 
@@ -296,9 +313,15 @@ final class JournalSession: ObservableObject {
     }
 
     private func processPending() {
-        guard !shuttingDown, !processingPaused, processing == nil, let store else { return }
+        guard !shuttingDown, !processingPaused, let store else { return }
+        // A save or retry can finish while the worker awaits its last empty claim.
+        guard processing == nil else { checkQueueAgain = true; return }
+        checkQueueAgain = false
         processing = Task {
-            defer { processing = nil }
+            defer {
+                processing = nil
+                if checkQueueAgain { processPending() }
+            }
             while !Task.isCancelled && !processingPaused && !shuttingDown {
                 guard let modelURL, FileManager.default.isReadableFile(atPath: modelURL.path) else {
                     message = "Choose an installed local Whisper model in Settings to transcribe recordings."
@@ -311,19 +334,17 @@ final class JournalSession: ObservableObject {
                         try Task.checkCancellation()
                         let transcript = try await LocalSpeech.transcribe(audio: job.audio, model: modelURL)
                         try Task.checkCancellation()
-                        try store.complete(job, text: transcript)
+                        try await Task.detached(priority: .utility) { try store.complete(job, text: transcript) }.value
+                        memory.invalidate()
                         prune()
                     } catch {
-                        if Task.isCancelled { try store.release(job) }
-                        else { try store.fail(job); report(error) }
+                        if Task.isCancelled { try await Task.detached { try store.release(job) }.value }
+                        else { try await Task.detached { try store.fail(job) }.value; report(error) }
                     }
                     refresh()
                 } catch { report(error); break }
             }
-            // A swift pause/resume or model change can arrive before cancellation finishes.
-            if Task.isCancelled && !processingPaused && !shuttingDown {
-                Task { self.processPending() }
-            }
+            if Task.isCancelled { checkQueueAgain = true }
         }
     }
 
@@ -414,6 +435,7 @@ final class JournalSession: ObservableObject {
         readTask?.cancel(); await readTask?.value
         retentionTimer?.invalidate()
         while pendingStoreOperations > 0 { try? await Task.sleep(for: .milliseconds(15)) }
+        await memory.detach()
         await moods.detach()
         await reviews.detach()
         await reminders.prepareToClose()
@@ -428,6 +450,8 @@ final class JournalSession: ObservableObject {
     }
 
     #if HUSHMIND_QA
+    var qaMemoryStore: JournalStore? { store }
+
     // Replace only the microphone input with a finished public-domain WAV.
     func saveFixture(_ url: URL, transcribe: Bool) async throws -> Bool {
         guard let vault, captureState == .idle else { return false }

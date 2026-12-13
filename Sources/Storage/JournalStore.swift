@@ -97,12 +97,33 @@ final class JournalStore: @unchecked Sendable {
                 source = "FROM entries AS e"
             }
             bindings.append(contentsOf: [.integer(Int64(limit)), .integer(Int64(max(0, offset)))])
-            return try rows("""
-                SELECT e.id, e.created, e.text, e.original, e.kind, e.status, e.audio IS NOT NULL, e.creation_zone
-                \(source)
-                ORDER BY e.created DESC, e.rowid DESC
-                LIMIT ? OFFSET ?
-                """, bindings, readEntry)
+            func page(recentOnly: Bool) throws -> [JournalEntry] {
+                // Common prefixes can match the whole journal. Restrict FTS to
+                // the newest indexed dates, including ties and out-of-order saves.
+                let recent = recentOnly ? """
+                    WITH recent AS MATERIALIZED (
+                        SELECT rowid FROM entries ORDER BY created DESC, rowid DESC LIMIT 512
+                    )
+                    """ : ""
+                let scope = recentOnly ? """
+                    AND entry_search.rowid >= (SELECT min(rowid) FROM recent)
+                    AND e.rowid IN (SELECT rowid FROM recent)
+                    """ : ""
+                return try rows("""
+                    \(recent)
+                    SELECT e.id, e.created, e.text, e.original, e.kind, e.status, e.audio IS NOT NULL, e.creation_zone
+                    \(source)
+                    \(scope)
+                    ORDER BY e.created DESC, e.rowid DESC
+                    LIMIT ? OFFSET ?
+                    """, bindings, readEntry)
+            }
+            if lookup != nil, limit <= 512, max(0, offset) <= 512 - limit {
+                let newest = try page(recentOnly: true)
+                if newest.count == limit { return newest }
+            }
+            // Sparse hits and later pages retain the original unrestricted path.
+            return try page(recentOnly: false)
         }
     }
 

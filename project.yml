@@ -12,6 +12,7 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
   Hushmind:
+    productName: Hushmind Lab
     type: application
     platform: macOS
     sources:
@@ -21,8 +22,9 @@ targets:
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_NAME: Hushmind
-        PRODUCT_BUNDLE_IDENTIFIER: app.hushmind.journal
+        PRODUCT_NAME: Hushmind Lab
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HUSHMIND_LAB"
+        PRODUCT_BUNDLE_IDENTIFIER: app.hushmind.lab
         INFOPLIST_FILE: Config/Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/Hushmind.entitlements
         COMBINE_HIDPI_IMAGES: YES

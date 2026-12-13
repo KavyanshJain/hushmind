@@ -1,5 +1,6 @@
 #if HUSHMIND_QA
 import AppKit
+import SQLite3
 import AVFoundation
 import Foundation
 
@@ -35,7 +36,7 @@ enum AppVerification {
                 try await until({ !s.entries.isEmpty })
                 metrics["first_rows_ms"] = String(format: "%.1f", (Date().timeIntervalSince1970-startTime)*1000)
                 // Deliver one complete AppKit display pass with the loaded rows.
-                NSApp.windows.first(where: { $0.title == "Hushmind" })?.displayIfNeeded()
+                NSApp.windows.first(where: { $0.title == "Hushmind Lab" })?.displayIfNeeded()
                 recorder.show(session: s, theme: theme)
                 try await until({ NSApp.windows.contains { $0.title == "Quick Capture" && $0.isVisible } })
                 NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
@@ -43,6 +44,17 @@ enum AppVerification {
                 metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
                 metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
                 switch phase {
+                case "memory":
+                    guard !recorder.hasShortcut, Bundle.main.bundleIdentifier == "app.hushmind.lab.qa",
+                          !ScheduledReminder.owns("hushmind.journal.daily"),
+                          !ScheduledReminder.owns("hushmind.task." + UUID().uuidString),
+                          let store = s.qaMemoryStore,
+                          URL(fileURLWithPath: String(cString: sqlite3_db_filename(store.db, "main")))
+                            .resolvingSymlinksInPath().path == folder.appendingPathComponent("Vault/Open/Journal.sqlite3")
+                            .resolvingSymlinksInPath().path else { throw Failure("Lab isolation failure") }
+                    metrics["isolated_storage_notifications_shortcut"] = "passed"
+                    try await MemoryAcceptance.run(session: s, theme: theme, folder: folder)
+                    metrics["memory_ui"] = "passed"
                 case "moodLoad":
                     let result = try await MoodAcceptance.measure(session: s)
                     metrics.merge(result) { _, new in new }
@@ -149,13 +161,13 @@ enum AppVerification {
                     for appearance in [JournalAppearance.light, .dark] {
                         theme.appearance = appearance
                         theme.accent = .iris
-                        NSApp.windows.first(where: { $0.title == "Hushmind" })?.makeKeyAndOrderFront(nil)
-                        try await WindowPictures.capture("Hushmind", at: folder.appendingPathComponent("journal-" + appearance.rawValue + ".png"))
+                        NSApp.windows.first(where: { $0.title == "Hushmind Lab" })?.makeKeyAndOrderFront(nil)
+                        try await WindowPictures.capture("Hushmind Lab", at: folder.appendingPathComponent("journal-" + appearance.rawValue + ".png"))
                         recorder.show(session: s, theme: theme)
                         try await WindowPictures.capture("Quick Capture", at: folder.appendingPathComponent("recorder-" + appearance.rawValue + ".png"))
                         NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
                     }
-                case "load":
+                case "load", "memoryLoad":
                     guard let input = env["HUSHMIND_QA_LONG_WAV"] else { throw Failure("missing load fixture") }
                     let result = try await SwiftUILoad.run(session: s, recorder: recorder, theme: theme, wav: URL(fileURLWithPath: input))
                     metrics.merge(result) { _, updated in updated }
