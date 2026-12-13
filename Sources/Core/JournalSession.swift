@@ -37,6 +37,7 @@ final class JournalSession: ObservableObject {
     private var retentionTimer: Timer?
     private var recordingID: UUID?
     private var recordingStart: (Date, TimeZone)?
+    private var recordingConsent: MemoryCapture?
     private var stage: URL?
     private var closedCapture = false
     private var accumulated: TimeInterval = 0
@@ -173,12 +174,21 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    func saveText(_ text: String, id: UUID = UUID()) async -> Bool {
+    // Capture eligibility before any words are entered. Unknown provenance
+    // must never prevent journaling or confer automatic processing rights.
+    func beginCapture(_ id: UUID) async -> MemoryCapture? {
+        guard let store, !shuttingDown else { return nil }
+        pendingStoreOperations += 1
+        defer { pendingStoreOperations -= 1 }
+        return try? await Task.detached(priority: .userInitiated) { try store.memoryCapture(id: id) }.value
+    }
+
+    func saveText(_ text: String, id: UUID = UUID(), capture: MemoryCapture? = nil) async -> Bool {
         guard !shuttingDown, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let store else { return false }
         pendingStoreOperations += 1
         defer { pendingStoreOperations -= 1 }
         do {
-            try await Task.detached(priority: .userInitiated) { try store.saveText(id: id, text: text) }.value
+            try await Task.detached(priority: .userInitiated) { try store.saveText(id: id, text: text, capture: capture) }.value
             memory.invalidate()
             refresh()
             return true
@@ -355,6 +365,9 @@ final class JournalSession: ObservableObject {
         recordingID = id; stage = file; closedCapture = false
         captureState = .requesting; message = nil
         do {
+            let consent = await beginCapture(id)
+            guard recordingID == id, !shuttingDown else { return }
+            recordingConsent = consent
             try await microphone.start(to: file)
             guard recordingID == id else { microphone.cancel(); return }
             recordingStart = (Date(), .current)
@@ -383,9 +396,10 @@ final class JournalSession: ObservableObject {
         captureState = .saving; stopMeter()
         do {
             if !closedCapture { try microphone.finish(); closedCapture = true }
+            let capture = recordingConsent
             let (date, zone) = recordingStart ?? (Date(), .current)
             try await Task.detached(priority: .userInitiated) {
-                try store.saveAudio(id: id, staged: file, transcribe: transcribe, recordedAt: date, zone: zone)
+                try store.saveAudio(id: id, staged: file, transcribe: transcribe, recordedAt: date, zone: zone, capture: capture)
             }.value
             resetCapture(); refresh(); processPending(); return true
         } catch { captureState = .paused; report(error); return false }
@@ -414,7 +428,7 @@ final class JournalSession: ObservableObject {
 
     private func stopMeter() { recordTimer?.invalidate(); recordTimer = nil; level = 0 }
     private func resetCapture() {
-        stopMeter(); recordingID = nil; recordingStart = nil; stage = nil; closedCapture = false
+        stopMeter(); recordingID = nil; recordingStart = nil; recordingConsent = nil; stage = nil; closedCapture = false
         elapsed = 0; accumulated = 0; captureState = .idle
     }
 
@@ -457,6 +471,7 @@ final class JournalSession: ObservableObject {
         guard let vault, captureState == .idle else { return false }
         stopPlayback()
         let id = UUID(), file = vault.root.appendingPathComponent("Staging").appendingPathComponent(id.uuidString + ".wav")
+        recordingConsent = await beginCapture(id)
         try FileManager.default.copyItem(at: url, to: file)
         recordingID = id; stage = file; closedCapture = true; captureState = .paused
         return await saveRecording(transcribe: transcribe)

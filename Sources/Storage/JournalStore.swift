@@ -22,6 +22,14 @@ enum JournalStoreError: LocalizedError {
     }
 }
 
+/// A capture begun on one mount cannot be replayed for another entry or vault.
+struct MemoryCapture: Sendable {
+    fileprivate let mount: UUID
+    fileprivate let entry: UUID
+    fileprivate let consentRevision: Int64
+    fileprivate let barrier: Int64
+}
+
 /// A journal store lives for one mount of the protected vault. Calls may come from
 /// different executors, but the connection and associated file operations share one lock.
 final class JournalStore: @unchecked Sendable {
@@ -30,6 +38,7 @@ final class JournalStore: @unchecked Sendable {
     private let audioDirectory: URL
     private let stagingDirectory: URL
     private let files = FileManager.default
+    private let mountID = UUID()
 
     init(root: URL) throws {
         guard let canonicalRoot = Self.realPath(root) else { throw JournalStoreError.invalidRecording }
@@ -144,20 +153,49 @@ final class JournalStore: @unchecked Sendable {
         }
     }
 
+    /// Call before starting audio input or dispatching a delayed text save.
+    func memoryCapture(id: UUID) throws -> MemoryCapture {
+        try lock.withLock {
+            guard let snapshot = try rows("""
+                SELECT CASE WHEN enabled AND NOT paused THEN consent_revision ELSE 0 END,barrier
+                FROM memory_policy
+                """, [], { MemoryCapture(mount: mountID, entry: id,
+                                          consentRevision: sqlite3_column_int64($0, 0),
+                                          barrier: sqlite3_column_int64($0, 1)) }).first else {
+                throw JournalStoreError.database(SQLITE_CORRUPT)
+            }
+            return snapshot
+        }
+    }
+
+    private func captureValues(_ capture: MemoryCapture?, id: UUID) -> [Value] {
+        guard let capture, capture.entry == id, capture.mount == mountID else {
+            return [.integer(0), .integer(0)]
+        }
+        return [.integer(capture.consentRevision), .integer(capture.barrier)]
+    }
+
     func saveText(id: UUID, text: String) throws {
+        try saveText(id: id, text: text, capture: memoryCapture(id: id))
+    }
+
+    func saveText(id: UUID, text: String, capture: MemoryCapture?) throws {
         try lock.withLock {
             try run("""
-                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch)
-                VALUES (?, ?, ?, ?, 'text', 'none', ?, (SELECT epoch FROM memory_policy))
+                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch, memory_barrier)
+                VALUES (?, ?, ?, ?, 'text', 'none', ?,
+                    (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?)
                 ON CONFLICT(id) DO NOTHING
-                """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)])
+                """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)]
+                     + captureValues(capture, id: id))
             if sqlite3_changes(db) == 0 {
                 try requireKind(id, "text")
             }
         }
     }
 
-    func saveAudio(id: UUID, staged: URL, transcribe: Bool, recordedAt: Date = Date(), zone: TimeZone = .current) throws {
+    func saveAudio(id: UUID, staged: URL, transcribe: Bool, recordedAt: Date = Date(),
+                   zone: TimeZone = .current, capture: MemoryCapture? = nil) throws {
         try lock.withLock {
             if let kind = try entryKind(id) {
                 guard kind == "voice" else { throw JournalStoreError.entryUnavailable }
@@ -183,11 +221,11 @@ final class JournalStore: @unchecked Sendable {
                 try Self.syncDirectory(audioDirectory)
                 try transaction {
                     try run("""
-                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch)
+                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch, memory_barrier)
                         VALUES (?, ?, '', '', 'voice', ?, ?, ?,
-                                (SELECT CASE WHEN ? <= reset_at THEN 0 ELSE epoch END FROM memory_policy))
+                                (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?)
                         """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"),
-                              .text(name), .text(zone.identifier), .date(recordedAt)])
+                              .text(name), .text(zone.identifier)] + captureValues(capture, id: id))
                     try run("INSERT OR IGNORE INTO file_removals (directory, name) VALUES ('staging', ?)",
                             [.text(stageName)])
                 }
@@ -322,7 +360,7 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 4, 5:
+        case 4, 5, 6:
             return
         case 3:
             try migrateMoods()

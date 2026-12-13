@@ -47,15 +47,15 @@ elif [[ "${1:-}" == "launch" ]]; then
 elif [[ "${1:-}" == "microphone" ]]; then
   phases=(microphone)
 elif [[ "${1:-}" == "memory" ]]; then
-  phases=(memory)
-elif [[ "${1:-}" == "load" || "${1:-}" == "memoryLoad" ]]; then
+  phases=(memory memoryReopen)
+elif [[ "${1:-}" == "load" || "${1:-}" == "memoryLoad" || "${1:-}" == "densityLoad" ]]; then
   phases=("$1")
   if [[ -z "${HUSHMIND_QA_LONG_WAV:-}" ]]; then
     export HUSHMIND_QA_LONG_WAV="$qa_dir/repeated-public-speech.wav"
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
   fi
 elif [[ -n "${1:-}" ]]; then
-  print -u2 "Usage: scripts/verify-app.sh [memory|memoryLoad|retry|microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
+  print -u2 "Usage: scripts/verify-app.sh [memory|memoryLoad|densityLoad|retry|microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
   exit 2
 fi
 qa_app="$repo/.build/Acceptance/Hushmind Lab.app"

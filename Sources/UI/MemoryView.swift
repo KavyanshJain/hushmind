@@ -1,8 +1,25 @@
 #if HUSHMIND_LAB
 import SwiftUI
 
+private extension PersonalMemory {
+    var authorship: String {
+        if lastEdit == .edit { return corrected ? "Updated after your correction" : "Updated by you" }
+        if corrected { return "Corrected by you" }
+        return confirmed ? "Confirmed by you" : "Awaiting confirmation"
+    }
+
+    var periodLabel: String? {
+        let today = Date()
+        if let validUntil, validUntil <= today { return "Past period" }
+        if let validFrom, validFrom > today { return "Future period" }
+        return validFrom == nil && validUntil == nil ? nil : "Current period"
+    }
+}
+
 struct MemoryView: View {
     @ObservedObject var center: MemoryCenter
+    @FocusState.Binding var searchFocus: JournalSearchField?
+    private var searchFocused: Bool { searchFocus == .memory }
     let openSource: (UUID, String) -> Void
     let didExcludeSource: () -> Void
 
@@ -10,7 +27,6 @@ struct MemoryView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @FocusState private var searchFocused: Bool
     @State private var selectedID: UUID?
     @State private var editor: MemoryDraft?
     @State private var showPrivacy = false
@@ -55,14 +71,8 @@ struct MemoryView: View {
             MemoryEditor(center: center, draft: draft, palette: palette)
         }
         .sheet(isPresented: $showPrivacy) { MemoryPrivacy(center: center, palette: palette) }
-        .alert(item: $confirmation) { prompt in
-            Alert(title: Text(prompt.title), message: Text(prompt.message),
-                  primaryButton: .destructive(Text(prompt.button)) {
-                      Task {
-                          if await center.change(prompt.action), case .exclude = prompt.action { didExcludeSource() }
-                      }
-                  },
-                  secondaryButton: .cancel())
+        .sheet(item: $confirmation) { prompt in
+            MemoryDecision(prompt: prompt, center: center, didExclude: didExcludeSource)
         }
     }
 
@@ -100,12 +110,12 @@ struct MemoryView: View {
                     .textFieldStyle(.plain)
                     .writingToolsBehavior(.disabled)
                     .autocorrectionDisabled()
-                    .focused($searchFocused)
+                    .focused($searchFocus, equals: .memory)
                     .accessibilityLabel("Search memories")
                     .onExitCommand { center.query = "" }
                     .journalControl("memory.search")
                 if !center.query.isEmpty {
-                    Button("Clear memory search", systemImage: "xmark.circle.fill") { center.query = ""; searchFocused = true }
+                    Button("Clear memory search", systemImage: "xmark.circle.fill") { center.query = ""; searchFocus = .memory }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                 }
@@ -117,12 +127,6 @@ struct MemoryView: View {
                 RoundedRectangle(cornerRadius: 8)
                     .strokeBorder(searchFocused ? palette.accent : palette.rule, lineWidth: searchFocused ? 2 : 1)
                     .allowsHitTesting(false)
-            }
-            .background {
-                Button("Focus memory search") { searchFocused = true }
-                    .keyboardShortcut("f")
-                    .opacity(0)
-                    .accessibilityHidden(true)
             }
         }
     }
@@ -156,7 +160,7 @@ struct MemoryView: View {
                     .font(.system(size: 13, weight: current ? .semibold : .regular))
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(item.corrected ? "Corrected" : item.confirmed ? "Confirmed" : "Unconfirmed")
+                Text(item.authorship)
                     .font(.caption)
                     .foregroundStyle(palette.muted)
             }
@@ -174,6 +178,14 @@ struct MemoryView: View {
         if let item = selected {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Label(item.authorship, systemImage: item.confirmed ? "checkmark.circle" : "questionmark.circle")
+                            .journalControl(item.corrected ? "memory.corrected" : item.lastEdit == .edit ? "memory.updated" : "memory.status")
+                            .id(item.authorship)
+                        if let period = item.periodLabel { Text("· " + period) }
+                    }
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(palette.accent)
                     Text(item.text)
                         .font(.system(size: 23, design: .serif))
                         .textSelection(.enabled)
@@ -184,13 +196,21 @@ struct MemoryView: View {
                     if let start = item.validFrom { Text("From \(start.formatted(date: .abbreviated, time: .omitted))") }
                     if let end = item.validUntil { Text("Ends before \(end.formatted(date: .abbreviated, time: .omitted))") }
                     Divider()
-                    Text("Journal evidence")
+                    Text(item.sources.isEmpty ? "Source" : item.sources.count == 1 ? "Original journal entry" : "Original journal entries")
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     if item.sources.isEmpty {
                         Text("Saved directly. No entries are linked.")
                             .font(.callout)
                             .foregroundStyle(palette.muted)
+                    }
+                    if !item.sources.isEmpty && item.confirmed {
+                        Text(item.corrected
+                             ? "Your correction above takes precedence. The journal wording is here for reference."
+                             : "Your saved wording above can differ from what you wrote in the journal.")
+                            .font(.callout)
+                            .foregroundStyle(palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(item.sources) { source in
                         sourceCard(source)
@@ -214,13 +234,16 @@ struct MemoryView: View {
             Button("Edit") { editor = MemoryDraft(item: item, edit: .edit) }
                 .buttonStyle(JournalGlassButtonStyle(palette: palette))
                 .journalControl("memory.edit")
+            Button("Correct") { editor = MemoryDraft(item: item, edit: .correct) }
+                .buttonStyle(JournalGlassButtonStyle(palette: palette))
+                .help("Correct a misunderstanding")
+                .journalControl("memory.correct")
             if !item.confirmed {
                 Button("Confirm") { Task { await center.change(.revise(item, text: item.text, edit: .confirm)) } }
                     .buttonStyle(JournalGlassButtonStyle(palette: palette))
                     .journalControl("memory.confirm")
             }
             Menu("Memory Actions", systemImage: "ellipsis.circle") {
-                Button("Correct a misunderstanding…") { editor = MemoryDraft(item: item, edit: .correct) }
                 Button("Reject…", role: .destructive) { confirmation = .removal(item, .reject) }
                 Button("Dismiss…") { confirmation = .removal(item, .dismiss) }
                 Divider()
@@ -274,7 +297,7 @@ private struct MemoryConfirmation: Identifiable {
     let action: MemoryAction
 
     static func removal(_ item: PersonalMemory, _ reason: MemoryRemoval) -> Self {
-        let cutoff = " This also clears pending suggestions and stops automatic suggestions from all earlier entries. You can still choose evidence yourself."
+        let cutoff = " Earlier entries will stop producing automatic suggestions. Pending suggestions will be cleared unless you explicitly keep unrelated ones. You can still choose evidence yourself."
         return switch reason {
         case .delete:
             Self(title: "Delete this memory?", message: "This removes the saved memory. Its journal entries stay in Journal." + cutoff,
@@ -289,6 +312,77 @@ private struct MemoryConfirmation: Identifiable {
             Self(title: "Dismiss this memory?", message: "This permanently removes the memory and blocks the same suggestion from its sources.",
                  button: "Dismiss Memory", action: .remove(item, reason: reason))
         }
+    }
+}
+
+/// Unchecked by default. An exception refers to this exact passage and
+/// decision only. The store revalidates everything in the same transaction.
+private struct PendingReview: View {
+    let item: PersonalMemory
+    @ObservedObject var center: MemoryCenter
+    @Binding var keep: Set<MemorySource>
+    @State private var candidates: [MemorySource] = []
+
+    var body: some View {
+        Group {
+            if !candidates.isEmpty {
+                DisclosureGroup("Review unrelated suggestions") {
+                    Text("Keep only entries you have read and know are unrelated. Matching or restricted entries stay blocked.")
+                        .font(.caption)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(candidates) { source in
+                                Toggle(isOn: Binding(get: { keep.contains(source) }, set: { yes in
+                                    if yes { keep.insert(source) } else { keep.remove(source) }
+                                })) {
+                                    Text(source.text).fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(maxHeight: 125)
+                }
+            }
+        }
+        .task(id: center.sourceRevision) {
+            keep.removeAll()
+            candidates = []
+            candidates = await center.pendingReview(excluding: Set(item.sources.map(\.id)))
+        }
+    }
+}
+
+private struct MemoryDecision: View {
+    let prompt: MemoryConfirmation
+    @ObservedObject var center: MemoryCenter
+    let didExclude: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var keep: Set<MemorySource> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(prompt.title).font(.title2).accessibilityAddTraits(.isHeader)
+            Text(prompt.message).fixedSize(horizontal: false, vertical: true)
+            if case let .remove(item, reason, _) = prompt.action, reason != .dismiss {
+                PendingReview(item: item, center: center, keep: $keep)
+            }
+            if let error = center.notice { Text(error).font(.callout) }
+            HStack {
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(prompt.button, role: .destructive) {
+                    let action: MemoryAction
+                    if case let .remove(item, reason, _) = prompt.action {
+                        action = .remove(item, reason: reason, preserving: Array(keep))
+                    } else { action = prompt.action }
+                    Task {
+                        if await center.change(action) {
+                            if case .exclude = action { didExclude() }
+                            dismiss()
+                        }
+                    }
+                }
+            }.disabled(center.saving)
+        }.padding(24).frame(width: 480)
     }
 }
 
@@ -323,6 +417,7 @@ private struct MemoryEditor: View {
     @State private var sourceQuery = ""
     @State private var results: [MemorySource] = []
     @State private var selected: [MemorySource] = []
+    @State private var keep: Set<MemorySource> = []
     @State private var choosing = false
     @State private var moreResults = false
     @State private var needsReselection = false
@@ -383,6 +478,13 @@ private struct MemoryEditor: View {
                         .keyboardShortcut(.return, modifiers: .command)
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !validDates || center.saving || needsReselection)
                         .journalControl("memory.save")
+                        #if HUSHMIND_QA
+                        .background {
+                            if !text.isEmpty && validDates && !center.saving && !needsReselection {
+                                Color.clear.journalControl("memory.saveReady")
+                            }
+                        }
+                        #endif
                 }
             }
         }
@@ -429,9 +531,11 @@ private struct MemoryEditor: View {
                     Text("\(selected.count) linked").font(.caption).foregroundStyle(palette.muted)
                 }
             }
-            if draft.edit == .correct {
-                Text("Correcting clears pending suggestions and stops automatic suggestions from all earlier entries. You can still select entries yourself.")
+            if draft.edit == .correct, let item = draft.item {
+                Text("Your correction takes precedence. Earlier entries won’t produce automatic suggestions. Pending suggestions will be cleared unless you explicitly keep unrelated ones.")
                     .font(.caption).foregroundStyle(palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                PendingReview(item: item, center: center, keep: $keep)
             }
             DisclosureGroup("Event and dates") {
                 VStack(alignment: .leading, spacing: 8) {
@@ -455,7 +559,10 @@ private struct MemoryEditor: View {
 
     private var evidencePicker: some View {
         VStack(alignment: .leading, spacing: 9) {
-            TextField("Search eligible journal entries", text: $sourceQuery)
+            Text("Choose individual entries, including older ones. Linking them here does not enable automatic processing of your history.")
+                .font(.callout).foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("Search journal entries", text: $sourceQuery)
                 .textFieldStyle(.roundedBorder)
                 .writingToolsBehavior(.disabled)
                 .autocorrectionDisabled()
@@ -539,7 +646,7 @@ private struct MemoryEditor: View {
             let period = MemoryPeriod(event: description.isEmpty ? nil : description,
                                       start: hasStart ? (start == item.validFrom ? start : firstDay) : nil,
                                       end: hasEnd ? (end == item.validUntil ? end : endDay) : nil)
-            action = .revise(item, text: text, edit: draft.edit, period: period)
+            action = .revise(item, text: text, edit: draft.edit, period: period, preserving: Array(keep))
         } else if let epoch = draft.epoch {
             action = .create(text: text, sources: selected, event: description.isEmpty ? nil : description,
                              validFrom: hasStart ? firstDay : nil, validUntil: hasEnd ? endDay : nil, epoch: epoch)
@@ -568,7 +675,7 @@ private struct MemoryPrivacy: View {
                 Text("Reset all personal memory?")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                Text("This permanently removes saved memories and their links. Journal entries, recordings, Moodlets, tasks, reminders and exclusions stay. To use earlier entries in Memory again, grant permission here.")
+                Text("This permanently removes saved memories and their links. Journal entries, recordings, Moodlets, tasks, reminders and exclusions stay. Earlier entries stay private unless you choose them individually or allow history.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Cancel") { confirmReset = false }
@@ -602,7 +709,7 @@ private struct MemoryPrivacy: View {
             if let notice = center.notice { Text(notice).foregroundStyle(palette.record).font(.callout) }
         }
         .padding(23)
-        .frame(width: 500)
+        .frame(width: 530)
         .foregroundStyle(palette.ink)
         .background(palette.paper)
         .tint(palette.accent)
@@ -614,24 +721,29 @@ private struct MemoryPrivacy: View {
             Text("Memory stays on this Mac. You can always save memories yourself.")
                 .font(.callout)
                 .foregroundStyle(palette.muted)
-            Toggle("Allow automatic memory processing", isOn: Binding(get: { settings.enabled }, set: { enabled in
+            Toggle("Allow automatic processing of new entries", isOn: Binding(get: { settings.enabled }, set: { enabled in
                 Task { await center.change(.permissions(enabled: enabled, epoch: settings.epoch)) }
             }))
             .journalControl("memory.automatic")
-            Text("This Lab build uses manual memory. The preference will apply when automatic processing is available.")
+            Text("This Lab saves memories manually. This preference records when future processing may start.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             Toggle("Pause automatic processing", isOn: Binding(get: { settings.paused }, set: { paused in
                 Task { await center.change(.permissions(paused: paused, epoch: settings.epoch)) }
             }))
             .journalControl("memory.pause")
-            Toggle("Allow older entries after reset", isOn: Binding(get: { settings.allowHistory }, set: { history in
+            Toggle("Allow processing of earlier entries", isOn: Binding(get: { settings.allowHistory }, set: { history in
                 Task { await center.change(.permissions(allowHistory: history, epoch: settings.epoch)) }
             }))
             .journalControl("memory.history")
-            Text("Turning this off hides memories linked to entries from before your last reset.")
+            Text("Includes entries from before activation, during pauses and before a reset. You can still choose individual entries with this off.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
+            if !settings.allowHistory && settings.hasLegacyLinks {
+                Text("Some earlier linked memories may be hidden until you allow history. Your saved changes are preserved.")
+                .font(.caption)
+                .foregroundStyle(palette.muted)
+            }
             Divider()
             Text("People and topics to keep out of memory")
                 .font(.headline)

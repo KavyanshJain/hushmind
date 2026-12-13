@@ -31,7 +31,7 @@ enum Operations {
         let count = n / 25
         do {
             let store = try JournalStore(root: root)
-            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: store.memorySettings().epoch))
+            try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: true, epoch: store.memorySettings().epoch))
             try measure("seed_journal") {
                 try store.transaction {
                     try store.execute("""
@@ -49,7 +49,7 @@ enum Operations {
                 try store.transaction {
                     try store.execute("""
                         INSERT INTO memory_records(id,epoch,text,event,created,modified,method,algorithm,confirmed)
-                            SELECT id,0,printf('Rosemary plot %d notebook%06d',rowid%37,rowid),NULL,
+                            SELECT id,(SELECT epoch FROM memory_policy),printf('Rosemary plot %d notebook%06d',rowid%37,rowid),NULL,
                             created+60,created+60,'selection',1,1 FROM entries WHERE rowid%25=0;
                         INSERT INTO memory_evidence SELECT id,id,1,'text' FROM memory_records;
                         INSERT INTO memory_versions SELECT id,version,'create',created FROM memory_records;

@@ -1,5 +1,37 @@
 import SwiftUI
 
+enum JournalSearchField { case journal, memory }
+
+#if HUSHMIND_LAB
+/// Route both find shortcuts at the owning window. A retiring SwiftUI shortcut
+/// must not move a Memory search into the ordinary journal.
+private struct JournalFindCommands: NSViewRepresentable {
+    var inMemory: Bool
+    var focus: (JournalSearchField) -> Void
+
+    final class Commands: NSView {
+        var handler: JournalFindCommands?
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            guard let handler, let window, window.isKeyWindow, window.attachedSheet == nil,
+                  event.window === window, event.charactersIgnoringModifiers?.lowercased() == "f"
+            else { return false }
+            let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            if flags == .command {
+                handler.focus(handler.inMemory ? .memory : .journal)
+            } else if handler.inMemory && flags == [.command, .shift] {
+                handler.focus(.journal)
+            } else { return false }
+            return true
+        }
+    }
+
+    func makeNSView(context: Context) -> Commands { Commands() }
+    func updateNSView(_ view: Commands, context: Context) { view.handler = self }
+}
+#endif
+
 struct JournalView: View {
     let openRecorder: () -> Void
 
@@ -8,7 +40,8 @@ struct JournalView: View {
     @EnvironmentObject private var reviews: ReviewCenter
     @EnvironmentObject private var reminders: ReminderCenter
     @Environment(\.colorScheme) private var scheme
-    @FocusState private var searchFocused: Bool
+    @FocusState private var searchFocus: JournalSearchField?
+    private var searchFocused: Bool { searchFocus == .journal }
     @State private var presentWriter = false
     @State private var page = JournalPage.journal
     @State private var presentedEntry: EntryPresentation?
@@ -40,6 +73,11 @@ struct JournalView: View {
             }
         }
         .sheet(item: $reschedule) { TaskRescheduleView(task: $0) }
+        .onChange(of: page) { _, page in
+            #if HUSHMIND_LAB
+            if page == .memory && searchFocus == .journal { searchFocus = nil }
+            #endif
+        }
         .onChange(of: session.query) { _, _ in timelinePosition.scrollTo(edge: .top) }
         .task(id: reminders.requestedSource) {
             guard let id = reminders.requestedSource else { return }
@@ -69,7 +107,7 @@ struct JournalView: View {
             }, onReschedule: { reschedule = $0 })
         #if HUSHMIND_LAB
         case .memory:
-            MemoryView(center: session.memory, openSource: { id, quote in
+            MemoryView(center: session.memory, searchFocus: $searchFocus, openSource: { id, quote in
                 Task { await showSource(id, evidence: quote, requireCurrentText: true) }
             }, didExcludeSource: {
                 session.moods.reload()
@@ -221,7 +259,7 @@ struct JournalView: View {
                 .autocorrectionDisabled()
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
-                .focused($searchFocused)
+                .focused($searchFocus, equals: .journal)
                 .accessibilityLabel("Search entries")
                 .accessibilityIdentifier("journal.search")
                 .onExitCommand { session.query = "" }
@@ -229,7 +267,7 @@ struct JournalView: View {
             if !session.query.isEmpty {
                 Button {
                     session.query = ""
-                    searchFocused = true
+                    searchFocus = .journal
                 } label: {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 11))
                 }
@@ -252,10 +290,21 @@ struct JournalView: View {
                 .allowsHitTesting(false)
         }
         .background {
-            Button("Focus Search") { page = .journal; searchFocused = true }
-                .keyboardShortcut("f", modifiers: journalSearchShortcut)
+            #if HUSHMIND_LAB
+            JournalFindCommands(inMemory: page == .memory) { destination in
+                #if HUSHMIND_QA
+                MemoryAcceptance.searchCommandReceived = destination == .memory
+                #endif
+                if destination == .journal { page = .journal }
+                searchFocus = destination
+            }
+            .accessibilityHidden(true)
+            #else
+            Button("Focus Search") { page = .journal; searchFocus = .journal }
+                .keyboardShortcut("f")
                 .opacity(0)
                 .accessibilityHidden(true)
+            #endif
         }
     }
 
@@ -400,7 +449,7 @@ struct JournalView: View {
             Button(isSearching ? "Clear Search" : "Write Entry", systemImage: isSearching ? "xmark" : "square.and.pencil") {
                 if isSearching {
                     session.query = ""
-                    searchFocused = true
+                    searchFocus = .journal
                 } else {
                     presentWriter = true
                 }
@@ -528,6 +577,10 @@ private struct EntryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var editing: Bool
     @State private var draft: String
+    @State private var newID = UUID()
+    #if HUSHMIND_LAB
+    @State private var capture: MemoryCapture?
+    #endif
     @State private var showingOriginal = false
     @State private var deleting = false
     @State private var saving = false
@@ -658,6 +711,14 @@ private struct EntryEditor: View {
         .tint(palette.accent)
         .preferredColorScheme(theme.colorScheme)
         .onAppear { editing = current == nil }
+        #if HUSHMIND_LAB
+        .task(id: newID) {
+            if current == nil, draft.isEmpty {
+                let initial = await session.beginCapture(newID)
+                if draft.isEmpty && !Task.isCancelled { capture = initial }
+            }
+        }
+        #endif
         .onDisappear { session.stopPlayback() }
         .savedAppointmentSheet($appointment) { dismiss() }
         .sheet(isPresented: $reviewing) {
@@ -749,13 +810,16 @@ private struct EntryEditor: View {
         error = nil
         let text = draft
         let entry = current
-        let newID = UUID()
         Task {
             let saved: Bool
             if let entry {
                 saved = await session.update(entry, text: text)
             } else {
+                #if HUSHMIND_LAB
+                saved = await session.saveText(text, id: newID, capture: capture)
+                #else
                 saved = await session.saveText(text, id: newID)
+                #endif
             }
             if saved, entry == nil, let offer = await SavedAppointment.offer(for: newID, in: session) {
                 appointment = offer

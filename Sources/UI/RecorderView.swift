@@ -175,6 +175,10 @@ struct RecorderView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var draftFocused: Bool
     @State private var writing = false
+    #if HUSHMIND_LAB
+    @State private var draftID = UUID()
+    @State private var capture: MemoryCapture?
+    #endif
     @State private var draft = ""
     @State private var error: String?
     @State private var saving = false
@@ -275,6 +279,17 @@ struct RecorderView: View {
                     .accessibilityIdentifier("capture.record")
                 Button("Write", systemImage: "square.and.pencil") {
                     error = nil
+                    #if HUSHMIND_LAB
+                    if draft.isEmpty {
+                        let id = UUID()
+                        draftID = id
+                        capture = nil
+                        Task {
+                            let initial = await session.beginCapture(id)
+                            if id == draftID && draft.isEmpty { capture = initial }
+                        }
+                    }
+                    #endif
                     writing = true
                     draftFocused = true
                 }
@@ -311,6 +326,9 @@ struct RecorderView: View {
                     .disabled(saving)
                     .accessibilityLabel("Journal entry")
                     .accessibilityIdentifier("capture.editor")
+                    #if HUSHMIND_QA
+                    .onChange(of: draft) { SwiftUILoad.boundLength = draft.utf8.count }
+                    #endif
             }
             .font(.system(size: 15, design: .serif))
             .frame(height: 133)
@@ -456,8 +474,19 @@ struct RecorderView: View {
         error = nil
         let text = draft
         Task {
+            #if HUSHMIND_LAB
+            let id = draftID
+            #if HUSHMIND_QA
+            SwiftUILoad.saveState = "requested"
+            #endif
+            let saved = await session.saveText(text, id: id, capture: capture)
+            #if HUSHMIND_QA
+            SwiftUILoad.saveState = saved ? "committed" : "failed"
+            #endif
+            #else
             let id = UUID()
             let saved = await session.saveText(text, id: id)
+            #endif
             saving = false
             if saved {
                 draft = ""

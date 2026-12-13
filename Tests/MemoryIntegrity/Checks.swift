@@ -9,7 +9,7 @@ extension JournalStore {
         try execute("PRAGMA cache_size=2")
         try check(sqlite3_set_authorizer(db, { _, operation, key, value, _, _ in
             if operation == SQLITE_PRAGMA, let key, let value, String(cString: key) == "user_version",
-               String(cString: value) == "5" {
+               String(cString: value) == "6" {
                 if CommandLine.arguments[2] == "denied" { return SQLITE_DENY }
                 if CommandLine.arguments[2] == "interrupt" { _exit(84) }
             }
@@ -45,9 +45,24 @@ private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws
         case "interrupt":
             _ = try JournalStore(root: root)
             fatalError("Expected migration interruption")
+        case "fresh":
+            try JournalStore(root: root).initialBoundary(root)
+            try JournalStore(root: root).scopedDecisions()
+        case "v5":
+            try JournalStore(root: root).legacy()
+            let opened = try JournalStore(root: root)
+            try check(opened.items("Authoritative")[0].lastEdit == .edit && opened.items("Ticket").isEmpty)
+            try opened.applyMemory(.permissions(allowHistory: true, epoch: opened.memorySettings().epoch))
+            try check(opened.items("green")[0].lastEdit == .correct)
+            print("PASS populated v5 migration, history re-consent, legacy cutoff, decisions and reopen")
         case "crash":
             let store = try JournalStore(root: root)
             try store.applyMemory(.permissions(enabled: true, paused: false, allowHistory: false, epoch: store.memorySettings().epoch))
+            try check(store.sources().isEmpty && store.memorySettings().epoch > 0)
+            let old = try store.list(query: "lighthouse", offset: 0, limit: 1)[0]
+            try check(!store.queueMemoryJob(sourceID: old.id))
+            try check(store.manualHistorySources(query: "island", offset: 0, limit: 10).isEmpty)
+            try store.applyMemory(.permissions(allowHistory: true, epoch: store.memorySettings().epoch))
             try store.create("Persisted")
             let entry = try store.sources("lighthouse")[0]
             try check(store.queueMemoryJob(sourceID: entry.id))
@@ -98,7 +113,7 @@ extension JournalStore {
     }
 
     fileprivate func recovery() throws {
-        try check(scalar("PRAGMA user_version") == "5")
+        try check(scalar("PRAGMA user_version") == "6")
         try check(scalar("SELECT v FROM memory_search_config WHERE k='secure-delete'") == "1")
         try check(items("Persisted").first?.version == 1 && items("Interrupted").isEmpty)
         let work = try beginMemoryJob()!
@@ -132,9 +147,11 @@ extension JournalStore {
         try applyMemory(.revise(draft, text: "Correction", edit: .correct))
         try refused { try applyMemory(.remove(draft, reason: .delete)) }
         try check(items("Proposed").isEmpty && items("Correction")[0].corrected)
+        try check(items("Correction")[0].lastEdit == .correct)
         let current = try items("Correction")[0]
         try applyMemory(.revise(current, text: "Amended", edit: .edit))
         try check(items("Amended")[0].corrected && items("Amended")[0].version == 3)
+        try check(items("Amended")[0].lastEdit == .edit)
         try check(!queueMemoryJob(sourceID: changed.id))
         let stale = try capture("Background")
         try check(queueMemoryJob(sourceID: stale))
@@ -143,7 +160,8 @@ extension JournalStore {
         try check(!completeMemoryJob(running))
         let accent = try capture("Café")
         let old = try sources("Cafe").first { $0.id == accent }!
-        let spoof = MemorySource(id: accent, revision: old.revision, text: "Cafe\u{301}", created: old.created, kind: old.kind)
+        let spoof = MemorySource(id: accent, revision: old.revision, text: "Cafe\u{301}", created: old.created, kind: old.kind,
+                                 consentRevision: old.consentRevision)
         try refused { try create("Forged", [spoof]) }
         try check(scalar("SELECT count(*) FROM memory_versions WHERE action='correct'") == "1")
         print("PASS audio expiry, negative correction, stale revisions, changed input and byte-exact evidence")
@@ -260,8 +278,8 @@ extension JournalStore {
         try stage()
         let speech = try claim()!
         try applyMemory(.block("silent topic"))
-        try check(!completeMemoryJob(work))
-        try check(queueMemoryJob(sourceID: old))
+        try check(completeMemoryJob(work))
+        try check(queueMemoryJob(sourceID: capture("Active before reset")))
         let active = try beginMemoryJob()!
         try applyMemory(.reset)
         try refused { try applyMemory(.permissions(allowHistory: true, epoch: before)) }
@@ -342,5 +360,170 @@ extension JournalStore {
         }
         try check(memoryContext(query: "goal completed", limit: 5).isEmpty)
         print("PASS validity, duplicate names, goal changes, creation, rescheduling, marking done and cancellation")
+    }
+}
+
+extension JournalStore {
+    fileprivate func legacy() throws {
+        let settings = try memorySettings()
+        try check(settings.enabled && settings.hasLegacyLinks && !settings.allowHistory && settings.epoch == 2)
+        try check(sources().isEmpty && items().map(\.text) == ["Authoritative"])
+        try check(items("Ticket").isEmpty && memoryContext(query: "Ticket", limit: 1).isEmpty)
+        try check(scalar("SELECT count(*) FROM memory_jobs") == "0")
+        try check(scalar("SELECT count(*) FROM memory_source_veto") == "2")
+        try check(scalar("SELECT count(*) FROM memory_suppressions") == "3")
+        try check(scalar("SELECT auto_cutoff IS NOT NULL FROM memory_policy") == "1")
+        try check(scalar("SELECT count(*) FROM memory_versions") == "4")
+        try check(scalar("SELECT count(*) FROM memory_evidence") == "1")
+        try check(list(query: "", offset: 0, limit: 10).count == 5)
+        try check(manualHistorySources(query: "", offset: 0, limit: 10).count == 3)
+        try applyMemory(.permissions(allowHistory: true, epoch: settings.epoch))
+        let linked = try items("Ticket")[0]
+        try check(linked.corrected && linked.lastEdit == .correct && linked.sources[0].text == "Ticket is in the blue box")
+        let pending = try sources("unfinished")[0]
+        try check(!queueMemoryJob(sourceID: pending.id))
+        try run("UPDATE entries SET created=? WHERE id=?", [.date(.distantFuture), .uuid(pending.id)])
+        try check(!queueMemoryJob(sourceID: pending.id))
+        try check(!queueMemoryJob(sourceID: capture("Old route")))
+        try check(queueMemoryJob(sourceID: capture("Fresh v6")))
+        try applyMemory(.permissions(allowHistory: false, epoch: settings.epoch))
+        try rebuildMemoryIndex()
+        try check(items("Ticket").isEmpty && items("Authoritative")[0].lastEdit == .edit)
+        try check(scalar("PRAGMA integrity_check") == "ok")
+        try check(rows("PRAGMA foreign_key_check", [], { _ in true }).isEmpty)
+    }
+
+    fileprivate func initialBoundary(_ root: URL) throws {
+        let initial = try memorySettings()
+        try check(!initial.enabled && !initial.allowHistory && initial.epoch == 1)
+        let old = try capture("Early sunrise")
+        let voice = UUID(), pending = UUID()
+        let beforeVoice = try memoryCapture(id: voice), beforeText = try memoryCapture(id: pending)
+        func stage(_ id: UUID, _ capture: MemoryCapture?, _ recorded: Date, _ text: String) throws {
+            let file = root.appendingPathComponent("Staging/test.wav")
+            try Data("fixture-only".utf8).write(to: file)
+            try saveAudio(id: id, staged: file, transcribe: true, recordedAt: recorded, capture: capture)
+            try complete(claim()!, text: text)
+        }
+        try check(sources().isEmpty && list(query: "sunrise", offset: 0, limit: 1).count == 1)
+        let selected = try manualHistorySources(query: "sunrise", offset: 0, limit: 1)[0]
+        try create("Selected alone", [selected])
+        try check(items("Selected")[0].sources == [selected] && sources().isEmpty)
+        try applyMemory(.permissions(enabled: true, epoch: initial.epoch))
+        try refused { try create("Stale", [selected]) }
+        try check(!queueMemoryJob(sourceID: old) && memoryContext(query: "Selected", limit: 1).isEmpty)
+        try stage(voice, beforeVoice, .distantFuture, "Early voice")
+        try saveText(id: pending, text: "Early text", capture: beforeText)
+        try check(sources().isEmpty && !queueMemoryJob(sourceID: pending))
+        let live = UUID(), during = try memoryCapture(id: live)
+        try stage(live, during, .distantPast, "Clock moved")
+        try check(sources("Clock").first?.id == live)
+        try stage(UUID(), during, .distantFuture, "Copied token")
+        try check(sources("Copied").isEmpty)
+        let spanning = UUID(), prior = try memoryCapture(id: spanning)
+        try applyMemory(.permissions(paused: true, epoch: initial.epoch))
+        let paused = try capture("Paused")
+        try applyMemory(.permissions(paused: false, epoch: initial.epoch))
+        try stage(spanning, prior, .distantFuture, "Across pause")
+        try check(!queueMemoryJob(sourceID: paused) && sources("Across").isEmpty)
+        try applyMemory(.permissions(enabled: false, epoch: initial.epoch))
+        let disabled = try capture("Switched off")
+        try applyMemory(.permissions(enabled: true, epoch: initial.epoch))
+        try check(!queueMemoryJob(sourceID: disabled) && sources().count == 1)
+        try applyMemory(.permissions(allowHistory: true, epoch: initial.epoch))
+        try check(memoryContext(query: "Selected", limit: 1).first?.sources.first?.id == old)
+        let broad = try sources("Early text")[0]
+        try create("Retrospective", [broad])
+        try create("Mixed deliberate", manualHistorySources(query: "Early", offset: 0, limit: 3))
+        try check(queueMemoryJob(sourceID: paused))
+        let running = try beginMemoryJob()!
+        try applyMemory(.permissions(allowHistory: false, epoch: initial.epoch))
+        try refused { try create("Stale historical", [broad]) }
+        try check(!completeMemoryJob(running) && items("Retrospective").isEmpty)
+        try check(items("Mixed").count == 1 && memoryContext(query: "Mixed", limit: 1).isEmpty)
+        try applyMemory(.block("sunrise"))
+        try check(items("Selected").isEmpty && items("Mixed").isEmpty)
+        try applyMemory(.unblock("sunrise"))
+        try applyMemory(.exclude(old))
+        try check(items("Selected").isEmpty && items("Mixed").isEmpty)
+        let recording = UUID(), preReset = try memoryCapture(id: recording)
+        try applyMemory(.reset)
+        try stage(recording, preReset, .distantFuture, "Before reset")
+        try check(sources().isEmpty && scalar("SELECT count(*) FROM memory_manual_links") == "0")
+        let link = try manualHistorySources(query: "Before reset", offset: 0, limit: 1)[0]
+        try create("Deliberately chosen", [link])
+        try check(items("Deliberately").count == 1 && memoryContext(query: "Deliberately", limit: 1).isEmpty)
+        try check(!queueMemoryJob(sourceID: recording))
+        try update(id: recording, text: "Changed later")
+        try check(items("Deliberately").isEmpty && sources().isEmpty)
+        print("PASS initial activation, delayed audio, clock changes, explicit evidence, pause, revoke and reset")
+    }
+
+    private func jobsOnly(_ id: UUID) throws -> Bool {
+        try rows("SELECT entry_id FROM memory_jobs", []) { string($0, 0) } == [id.uuidString]
+    }
+
+    fileprivate func scopedDecisions() throws {
+        let source = try capture("A shared walk")
+        let exact = try capture("A SHARED walk!")
+        let partial = try capture("Yesterday a shared walk took place")
+        let privateID = try capture("Larch")
+        let unreviewed = try capture("Two people strolled")
+        let project = try capture("Compiled module")
+        let active = try capture("Learned algebra")
+        let retained = try capture("Practice violin")
+        let eventCopy = try capture("Moved to Greenhill")
+        let eventOverlap = try capture("Yesterday I moved to Greenhill")
+        let input = try sources()
+        try create("Friendship", input.filter { $0.id == source }, event: "Moved to Greenhill")
+        try check(queueMemoryJob(sourceID: project))
+        try check(completeMemoryJob(beginMemoryJob()!))
+        try check(queueMemoryJob(sourceID: active))
+        let work = try beginMemoryJob()!
+        try check(queueMemoryJob(sourceID: unreviewed))
+        try check(queueMemoryJob(sourceID: exact) && queueMemoryJob(sourceID: partial))
+        try check(queueMemoryJob(sourceID: retained) && queueMemoryJob(sourceID: privateID))
+        try check(queueMemoryJob(sourceID: eventCopy) && queueMemoryJob(sourceID: eventOverlap))
+        let candidates = try unrelatedReviewCandidates()
+        try check(candidates.count == 9)
+        try applyMemory(.exclude(privateID))
+        let deferred = UUID(), early = try memoryCapture(id: deferred)
+        try applyMemory(.remove(items("Friendship")[0], reason: .forget, preserving: candidates.filter { $0.id != unreviewed }))
+        try check(completeMemoryJob(work) && items("Compiled").count == 1 && jobsOnly(retained))
+        try check(scalar("SELECT count(*) FROM memory_preserved") == "3")
+        try check(!queueMemoryJob(sourceID: source) && !queueMemoryJob(sourceID: exact))
+        try check(!queueMemoryJob(sourceID: partial) && !queueMemoryJob(sourceID: unreviewed))
+        try saveText(id: deferred, text: "Delayed note", capture: early)
+        try check(!queueMemoryJob(sourceID: deferred))
+        try run("UPDATE entries SET created=? WHERE id=?", [.date(.distantFuture), .uuid(unreviewed)])
+        try check(!queueMemoryJob(sourceID: unreviewed))
+        try update(id: retained, text: "Practice strings")
+        try check(!queueMemoryJob(sourceID: retained))
+        let next = try unrelatedReviewCandidates().filter { $0.id == active }
+        try create("Superseded")
+        try applyMemory(.revise(items("Superseded")[0], text: "Fixed", edit: .correct,
+                                preserving: next + candidates))
+        try check(items("Compiled").isEmpty && items("algebra").count == 1)
+        try check(!queueMemoryJob(sourceID: unreviewed))
+        try applyMemory(.permissions(allowHistory: true, epoch: memorySettings().epoch))
+        try check(items("algebra").isEmpty && !queueMemoryJob(sourceID: active))
+        try check(scalar("SELECT count(*) FROM memory_preserved") == "0")
+        try check(unrelatedReviewCandidates().isEmpty)
+        try check(!queueMemoryJob(sourceID: capture("A SHARED walk.")))
+        try check(!queueMemoryJob(sourceID: capture("MOVED to Greenhill!")))
+        let expired = try capture("Geology notebook")
+        try check(queueMemoryJob(sourceID: expired))
+        try check(completeMemoryJob(beginMemoryJob()!))
+        try create("Unrelated travel")
+        try applyMemory(.remove(items("travel")[0], reason: .forget, preserving: unrelatedReviewCandidates()))
+        try check(items("Geology").count == 1)
+        try applyMemory(.block("geology"))
+        try applyMemory(.permissions(paused: true, epoch: memorySettings().epoch))
+        try applyMemory(.permissions(paused: false, epoch: memorySettings().epoch))
+        try applyMemory(.unblock("geology"))
+        try rebuildMemoryIndex()
+        try check(items("Geology").isEmpty && !queueMemoryJob(sourceID: expired))
+        try check(scalar("PRAGMA integrity_check") == "ok")
+        print("PASS unrelated work, uncertain paraphrases, exact replay, stale approvals and prior cutoffs")
     }
 }

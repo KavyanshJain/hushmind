@@ -32,121 +32,178 @@ extension JournalStore {
     }
 
     func migrateMemory() throws {
-        guard try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first == 4 else { return }
+        let version = try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first
+        guard version == 4 || version == 5 else { return }
         try transaction {
-            try migrateTaskHistory()
-            // New live captures receive the current epoch at INSERT. Imported or
-            // restored rows without an explicit capture epoch default to history.
-            try execute("""
-                ALTER TABLE entries ADD COLUMN memory_revision INTEGER NOT NULL DEFAULT 1;
-                ALTER TABLE entries ADD COLUMN memory_epoch INTEGER NOT NULL DEFAULT 0;
-                CREATE TABLE memory_policy(
-                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-                    enabled INTEGER NOT NULL DEFAULT 0,
-                    paused INTEGER NOT NULL DEFAULT 0,
-                    history INTEGER NOT NULL DEFAULT 0,
-                    epoch INTEGER NOT NULL DEFAULT 0,
-                    reset_at REAL,
-                    auto_cutoff REAL,
-                    salt TEXT NOT NULL
-                );
-                INSERT INTO memory_policy(singleton,salt) VALUES(1,hex(randomblob(32)));
-                CREATE TABLE memory_blocks(
-                    key TEXT PRIMARY KEY NOT NULL CHECK(length(key)>0),
-                    term TEXT NOT NULL
-                ) WITHOUT ROWID;
-                CREATE TABLE memory_suppressions(
-                    digest TEXT NOT NULL,
-                    scope TEXT NOT NULL,
-                    reason TEXT NOT NULL CHECK(reason IN ('delete','reject','forget','dismiss','edit','correct')),
-                    PRIMARY KEY(digest,scope)
-                ) WITHOUT ROWID;
-                CREATE TABLE memory_source_veto(
-                    entry_id TEXT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE
-                ) WITHOUT ROWID;
-
-                CREATE TABLE memory_records(
-                    rowid INTEGER PRIMARY KEY,
-                    id TEXT UNIQUE NOT NULL,
-                    epoch INTEGER NOT NULL,
-                    version INTEGER NOT NULL DEFAULT 1,
-                    text TEXT NOT NULL,
-                    event TEXT,
-                    valid_from REAL,
-                    valid_until REAL,
-                    created REAL NOT NULL,
-                    modified REAL NOT NULL,
-                    method TEXT NOT NULL CHECK(method IN ('manual','selection','quote')),
-                    algorithm INTEGER NOT NULL,
-                    confirmed INTEGER NOT NULL,
-                    corrected INTEGER NOT NULL DEFAULT 0,
-                    CHECK(valid_until IS NULL OR valid_from IS NULL OR valid_from<=valid_until)
-                );
-                CREATE INDEX memory_timeline ON memory_records(created DESC,id DESC);
-                -- Retain decision metadata without retaining superseded wording.
-                CREATE TABLE memory_versions(
-                    memory_id TEXT NOT NULL REFERENCES memory_records(id) ON DELETE CASCADE,
-                    version INTEGER NOT NULL,
-                    action TEXT NOT NULL CHECK(action IN ('create','edit','correct','confirm')),
-                    recorded_at REAL NOT NULL,
-                    PRIMARY KEY(memory_id,version)
-                ) WITHOUT ROWID;
-                -- A passage in v1 means the entire displayed text at that revision.
-                CREATE TABLE memory_evidence(
-                    memory_id TEXT NOT NULL REFERENCES memory_records(id) ON DELETE CASCADE,
-                    entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE RESTRICT,
-                    revision INTEGER NOT NULL,
-                    kind TEXT NOT NULL,
-                    PRIMARY KEY(memory_id,entry_id)
-                ) WITHOUT ROWID;
-                CREATE INDEX memory_sources ON memory_evidence(entry_id,memory_id);
-                CREATE TABLE memory_jobs(
-                    entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
-                    epoch INTEGER NOT NULL,
-                    revision INTEGER NOT NULL,
-                    token TEXT UNIQUE
-                );
-
-                CREATE VIRTUAL TABLE memory_search USING fts5(
-                    text, event, content='memory_records', content_rowid='rowid',
-                    tokenize='unicode61 remove_diacritics 2'
-                );
-                INSERT INTO memory_search(memory_search,rank) VALUES('secure-delete',1);
-                CREATE TRIGGER memory_index_insert AFTER INSERT ON memory_records BEGIN
-                    INSERT INTO memory_search(rowid,text,event) VALUES(new.rowid,new.text,new.event);
-                END;
-                CREATE TRIGGER memory_index_delete AFTER DELETE ON memory_records BEGIN
-                    INSERT INTO memory_search(memory_search,rowid,text,event)
-                    VALUES('delete',old.rowid,old.text,old.event);
-                END;
-                CREATE TRIGGER memory_index_update AFTER UPDATE OF text,event ON memory_records BEGIN
-                    INSERT INTO memory_search(memory_search,rowid,text,event)
-                    VALUES('delete',old.rowid,old.text,old.event);
-                    INSERT INTO memory_search(rowid,text,event) VALUES(new.rowid,new.text,new.event);
-                END;
-
-                -- Neither original, review, mood nor task text is a memory source.
-                CREATE VIEW memory_allowed AS
-                    SELECT e.id,e.rowid AS rowid,e.memory_revision,e.text,e.created,e.kind
-                    FROM entries e WHERE e.text<>''
-                      AND (SELECT history OR (e.memory_epoch=epoch AND
-                          (reset_at IS NULL OR e.created>reset_at)) FROM memory_policy)
-                      AND NOT EXISTS(SELECT 1 FROM entry_reviews r WHERE r.entry_id=e.id AND r.excluded=1)
-                      AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE instr(memory_key(e.text),b.key)>0);
-                CREATE VIEW memory_visible AS
-                    SELECT m.* FROM memory_records m
-                    WHERE m.epoch=(SELECT epoch FROM memory_policy)
-                      AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE
-                          instr(memory_key(m.text),b.key)>0 OR instr(memory_key(coalesce(m.event,'')),b.key)>0)
-                      AND (m.method='manual' OR EXISTS(SELECT 1 FROM memory_evidence x WHERE x.memory_id=m.id))
-                      AND NOT EXISTS(
-                          SELECT 1 FROM memory_evidence x WHERE x.memory_id=m.id
-                            AND NOT EXISTS(SELECT 1 FROM memory_allowed a WHERE a.id=x.entry_id
-                                AND a.memory_revision=x.revision AND a.kind=x.kind));
-                """)
-            try createMemoryInvalidationTriggers()
-            try execute("PRAGMA user_version = 5")
+            if version == 4 { try createMemoryTables() }
+            if version == 5 {
+                try execute("DROP VIEW memory_visible; DROP VIEW memory_allowed;")
+            }
+            try createConsentBoundary()
+            try execute("PRAGMA user_version = 6")
         }
+    }
+
+    private func createMemoryTables() throws {
+        try migrateTaskHistory()
+        // New live captures receive the current epoch at INSERT. Imported or
+        // restored rows without an explicit capture epoch default to history.
+        try execute("""
+            ALTER TABLE entries ADD COLUMN memory_revision INTEGER NOT NULL DEFAULT 1;
+            ALTER TABLE entries ADD COLUMN memory_epoch INTEGER NOT NULL DEFAULT 0;
+            CREATE TABLE memory_policy(
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                enabled INTEGER NOT NULL DEFAULT 0,
+                paused INTEGER NOT NULL DEFAULT 0,
+                history INTEGER NOT NULL DEFAULT 0,
+                epoch INTEGER NOT NULL DEFAULT 0,
+                reset_at REAL,
+                auto_cutoff REAL,
+                salt TEXT NOT NULL
+            );
+            INSERT INTO memory_policy(singleton,salt) VALUES(1,hex(randomblob(32)));
+            CREATE TABLE memory_blocks(
+                key TEXT PRIMARY KEY NOT NULL CHECK(length(key)>0),
+                term TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE memory_suppressions(
+                digest TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                reason TEXT NOT NULL CHECK(reason IN ('delete','reject','forget','dismiss','edit','correct')),
+                PRIMARY KEY(digest,scope)
+            ) WITHOUT ROWID;
+            CREATE TABLE memory_source_veto(
+                entry_id TEXT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE
+            ) WITHOUT ROWID;
+
+            CREATE TABLE memory_records(
+                rowid INTEGER PRIMARY KEY,
+                id TEXT UNIQUE NOT NULL,
+                epoch INTEGER NOT NULL,
+                version INTEGER NOT NULL DEFAULT 1,
+                text TEXT NOT NULL,
+                event TEXT,
+                valid_from REAL,
+                valid_until REAL,
+                created REAL NOT NULL,
+                modified REAL NOT NULL,
+                method TEXT NOT NULL CHECK(method IN ('manual','selection','quote')),
+                algorithm INTEGER NOT NULL,
+                confirmed INTEGER NOT NULL,
+                corrected INTEGER NOT NULL DEFAULT 0,
+                CHECK(valid_until IS NULL OR valid_from IS NULL OR valid_from<=valid_until)
+            );
+            CREATE INDEX memory_timeline ON memory_records(created DESC,id DESC);
+            -- Retain decision metadata without retaining superseded wording.
+            CREATE TABLE memory_versions(
+                memory_id TEXT NOT NULL REFERENCES memory_records(id) ON DELETE CASCADE,
+                version INTEGER NOT NULL,
+                action TEXT NOT NULL CHECK(action IN ('create','edit','correct','confirm')),
+                recorded_at REAL NOT NULL,
+                PRIMARY KEY(memory_id,version)
+            ) WITHOUT ROWID;
+            -- A passage in v1 means the entire displayed text at that revision.
+            CREATE TABLE memory_evidence(
+                memory_id TEXT NOT NULL REFERENCES memory_records(id) ON DELETE CASCADE,
+                entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE RESTRICT,
+                revision INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                PRIMARY KEY(memory_id,entry_id)
+            ) WITHOUT ROWID;
+            CREATE INDEX memory_sources ON memory_evidence(entry_id,memory_id);
+            CREATE TABLE memory_jobs(
+                entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                epoch INTEGER NOT NULL,
+                revision INTEGER NOT NULL,
+                token TEXT UNIQUE
+            );
+
+            CREATE VIRTUAL TABLE memory_search USING fts5(
+                text, event, content='memory_records', content_rowid='rowid',
+                tokenize='unicode61 remove_diacritics 2'
+            );
+            INSERT INTO memory_search(memory_search,rank) VALUES('secure-delete',1);
+            CREATE TRIGGER memory_index_insert AFTER INSERT ON memory_records BEGIN
+                INSERT INTO memory_search(rowid,text,event) VALUES(new.rowid,new.text,new.event);
+            END;
+            CREATE TRIGGER memory_index_delete AFTER DELETE ON memory_records BEGIN
+                INSERT INTO memory_search(memory_search,rowid,text,event)
+                VALUES('delete',old.rowid,old.text,old.event);
+            END;
+            CREATE TRIGGER memory_index_update AFTER UPDATE OF text,event ON memory_records BEGIN
+                INSERT INTO memory_search(memory_search,rowid,text,event)
+                VALUES('delete',old.rowid,old.text,old.event);
+                INSERT INTO memory_search(rowid,text,event) VALUES(new.rowid,new.text,new.event);
+            END;
+
+            """)
+        try createMemoryInvalidationTriggers()
+    }
+
+    private func createConsentBoundary() throws {
+        // v5 cannot prove which captures followed activation. Start a new
+        // epoch, retaining records and decisions without authorising old text.
+        // Carry forward earlier automatic cutoffs even across clock changes.
+        try execute("""
+            DELETE FROM memory_jobs;
+            ALTER TABLE memory_policy ADD COLUMN consent_revision INTEGER NOT NULL DEFAULT 1;
+            ALTER TABLE memory_policy ADD COLUMN barrier INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE memory_policy ADD COLUMN legacy_links INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE entries ADD COLUMN memory_barrier INTEGER NOT NULL DEFAULT 0;
+            UPDATE memory_records SET epoch=epoch+1 WHERE epoch=(SELECT epoch FROM memory_policy);
+            UPDATE memory_policy SET epoch=epoch+1, history=0, barrier=(auto_cutoff IS NOT NULL),
+                legacy_links=EXISTS(SELECT 1 FROM memory_evidence);
+            CREATE INDEX memory_context ON memory_records(corrected DESC,created DESC,id DESC) WHERE confirmed=1;
+            CREATE INDEX memory_proposals ON memory_records(id) WHERE confirmed=0;
+
+            CREATE TABLE memory_manual_links(
+                memory_id TEXT NOT NULL,
+                entry_id TEXT NOT NULL,
+                PRIMARY KEY(memory_id,entry_id),
+                FOREIGN KEY(memory_id,entry_id) REFERENCES memory_evidence(memory_id,entry_id) ON DELETE CASCADE
+            ) WITHOUT ROWID;
+            CREATE TABLE memory_preserved(
+                entry_id TEXT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL,
+                epoch INTEGER NOT NULL,
+                barrier INTEGER NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TRIGGER memory_preserved_change AFTER UPDATE OF memory_revision ON entries BEGIN
+                DELETE FROM memory_preserved WHERE entry_id=old.id;
+            END;
+            CREATE TRIGGER memory_preserved_excluded AFTER INSERT ON entry_reviews WHEN new.excluded=1 BEGIN
+                DELETE FROM memory_preserved WHERE entry_id=new.entry_id;
+            END;
+            CREATE TRIGGER memory_preserved_restricted AFTER UPDATE OF excluded ON entry_reviews WHEN new.excluded=1 BEGIN
+                DELETE FROM memory_preserved WHERE entry_id=new.entry_id;
+            END;
+
+            -- Only deliberate manual selection may cross the history boundary.
+            CREATE VIEW memory_selectable AS
+                SELECT e.id,e.rowid AS rowid,e.memory_revision,e.text,e.created,e.kind,
+                    (SELECT history OR e.memory_epoch=epoch FROM memory_policy) AS allowed,
+                    (SELECT consent_revision FROM memory_policy) AS consent_revision,e.memory_barrier
+                FROM entries e WHERE e.text<>''
+                  AND NOT EXISTS(SELECT 1 FROM entry_reviews r WHERE r.entry_id=e.id AND r.excluded=1)
+                  AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE instr(memory_key(e.text),b.key)>0);
+            CREATE VIEW memory_allowed AS SELECT * FROM memory_selectable WHERE allowed;
+            CREATE VIEW memory_linked AS
+                SELECT a.*,x.memory_id,g.memory_id IS NOT NULL AS manual_selection
+                FROM memory_evidence x JOIN memory_selectable a
+                  ON a.id=x.entry_id AND a.memory_revision=x.revision AND a.kind=x.kind
+                LEFT JOIN memory_manual_links g ON g.memory_id=x.memory_id AND g.entry_id=x.entry_id
+                WHERE a.allowed OR g.memory_id IS NOT NULL;
+            CREATE VIEW memory_visible AS
+                SELECT m.* FROM memory_records m
+                WHERE m.epoch=(SELECT epoch FROM memory_policy)
+                  AND NOT EXISTS(SELECT 1 FROM memory_blocks b WHERE
+                      instr(memory_key(m.text),b.key)>0 OR instr(memory_key(coalesce(m.event,'')),b.key)>0)
+                  AND (m.method='manual' OR EXISTS(SELECT 1 FROM memory_evidence x WHERE x.memory_id=m.id))
+                  AND NOT EXISTS(
+                      SELECT 1 FROM memory_evidence x WHERE x.memory_id=m.id
+                        AND NOT EXISTS(SELECT 1 FROM memory_linked a
+                            WHERE a.memory_id=m.id AND a.id=x.entry_id));
+            """)
     }
 
     private func createMemoryInvalidationTriggers() throws {

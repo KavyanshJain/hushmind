@@ -1,6 +1,6 @@
 # Personal memory in Hushmind Lab
 
-The journal is the historical record. A memory is a user's selection or interpretation that can be withdrawn without editing the journal. This design runs on one Mac without an inference service. The stable app does not read this schema.
+The journal is the historical record. A memory is a user's selection or interpretation that can be withdrawn without editing the journal. The [3.2A.1 consent matrix and suppression comparison](consent-3.2a.1.md) define access to older sources. This design runs on one Mac without an inference service. The stable app does not read this schema.
 
 ## Layers and trust
 
@@ -17,16 +17,20 @@ The journal is the historical record. A memory is a user's selection or interpre
 flowchart TD
     C[Capture / local Whisper] --> E[entries]
     E --> J[entry_search and ordinary Journal]
-    E --> G[memory_allowed]
-    R[entry_reviews exclusions] --> G
-    P[policy and blocks] --> G
-    G --> S[Explicit selection or leased quote]
+    E --> H[memory_selectable]
+    H --> G[memory_allowed]
+    H --> T[Deliberate selection for one memory]
+    T --> V
+    R[entry_reviews exclusions] --> H
+    P[policy and blocks] --> H
+    G --> S[Leased quote]
     S --> V[Revalidate inside write transaction]
     U[Manual wording] --> V
     V --> M[records, evidence, decisions]
     M --> F[memory_search]
     F --> A[memory_visible and source checks]
-    G --> A
+    H --> A
+    G --> D
     A --> B[Memory management]
     A --> D[Permission, pause, confirmation and validity checks]
     D --> W[Bounded context]
@@ -36,17 +40,19 @@ Privacy restrictions win, then manual corrections, confirmed or explicitly suppl
 
 ## Store and clocks
 
-[JournalStore](../Sources/Storage/JournalStore.swift) sets foreign keys, WAL, in-memory temporary query storage, full sync and the single-connection lock. After earlier migrations, [MemoryStoreSchema](../Sources/Memory/MemoryStoreSchema.swift) runs the v4 to v5 DDL and [task history](../Sources/Reminders/ReminderStore.swift) in one transaction. The version marker moves last. Opening a newer unknown schema fails. [Integrity checks](../Tests/MemoryIntegrity/run.sh) compile the prior source, force rollback and terminate a real writer mid-transaction.
+[JournalStore](../Sources/Storage/JournalStore.swift) sets foreign keys, WAL, in-memory temporary query storage, full sync and the single-connection lock. After earlier migrations, [MemoryStoreSchema](../Sources/Memory/MemoryStoreSchema.swift) migrates v4 and v5 to schema 6 transactionally. The v4 path includes [task history](../Sources/Reminders/ReminderStore.swift). A v5 upgrade revokes retrospective permission, abandons old jobs, advances the epoch and preserves existing memories, corrections and restrictions. Linked memories requiring renewed consent remain hidden until it is granted. The version marker moves last. Opening a newer unknown schema fails. [Integrity checks](../Tests/MemoryIntegrity/run.sh) compile the prior source, force rollback and terminate a real writer mid-transaction.
 
 | Data | Semantics |
 |---|---|
-| entries.memory_revision / memory_epoch | Revision starts at 1 at upgrade or insertion. A material text, kind or capture-time change advances it. The original recording transcript is never a second memory input. Only current live captures receive the live epoch. |
+| entries.memory_revision / memory_epoch | Revision starts at 1 at upgrade or insertion. A material text, kind or capture-time change advances it. The original recording transcript is never a second memory input. The app snapshots consent when a draft opens or before microphone input. A capture ticket binds the vault mount and entry ID to a consent revision and suppression barrier. Only continuously authorized captures receive the live epoch. A missing or stale ticket, including recovered audio, keeps the source historical. |
 | memory_records | UUID, epoch, version, wording, event description, optional validity interval, learned and modified times, method, algorithm revision, confirmed and corrected flags. Methods are manual, selected evidence and experimental quote, all version 1. No model confidence score is implied. |
 | memory_versions | Action, version and transaction time for creation, edits, corrections and confirmations. No retained copies of superseded text. This is a decision history, not a time machine for reconstructing deleted wording. |
 | memory_evidence | Many-to-many edges to entry UUID, source type and exact revision. The passage is the entire current displayed entry. No detached cached quote. Source edits, deletion or exclusion remove *every* dependent record, including a user's linked wording, plus links, versions and jobs. |
 | memory_search | External-content FTS5 on memory wording and event. Triggers maintain postings. Rebuild reads surviving records only. Management results join the policy views, even after a rebuild. |
 | memory_policy, memory_blocks | Vault-local singleton with consent, pause, history, epoch, reset time, automatic cutoff and salt. Blocks keep the requested phrase and folded key for display and matching. |
 | memory_suppressions, memory_source_veto | Scoped or global salted digests and source identifiers for durable user decisions. These are privacy restrictions retained through reset. |
+| memory_manual_links | Explicit selection authorizes one source revision for one saved memory in management. Analysis rechecks independent eligibility. |
+| memory_preserved | A reviewed exception for an unrelated pending source. Scoped to revision, epoch and suppression barrier. |
 | memory_jobs | Source ID, exact revision, epoch and single-use claim token. Opening a vault releases interrupted claims. No text queue or periodic scanner. |
 | journal_tasks, task_lifecycle | Creation and completion timestamps are nullable. Old tasks remain unknown. Record creation, reschedule, marking done and cancellation with the due time then in force. Marked done is a user action, never independent proof of accomplishment. Cancellation is a store API. Existing reminders remain under ReminderCenter. |
 
@@ -69,11 +75,19 @@ Event time can be an approximate user phrase such as “the week of the move” 
 | Pause or revoke | Cancel pending work. Management remains available. Context returns nothing. Revoking retrospective access hides old links. |
 | Reset | Delete manual and derived rows, versions, edges and jobs, invalidate FTS, increment epoch and revoke retrospective consent transactionally. Keep policy restrictions, entries, audio settings, reviews, moods, ordinary search and reminders. |
 
-Delete, forget, reject and correction conservatively discard other unconfirmed quotes and prevent automatic use of **all** earlier sources. The user can still deliberately select a permitted entry. Matching folds case, accents and width, skipping punctuation and whitespace. This can overblock substrings and miss nicknames, other scripts and fresh paraphrases. Digests are suppression aids, not anonymous identifiers. Neither a digest nor a phrase rule can establish conceptual erasure. A manual copy made without links has no discoverable source dependency.
+Delete, forget, reject and correction advance a suppression barrier. By default earlier sources become manual-only for new suggestions and unconfirmed quotes are cleared. Users can review up to 32 eligible pending items and explicitly keep unrelated work. The store rechecks this choice alongside the new suppression rules. Source IDs alone do not establish independence. The user can still deliberately select a permitted entry. Matching folds case, accents and width, skipping punctuation and whitespace. This can overblock substrings and miss nicknames, other scripts and fresh paraphrases. Digests are suppression aids, not anonymous identifiers. Neither a digest nor a phrase rule can establish conceptual erasure. A manual copy made without links has no discoverable source dependency.
 
-After reset an entry needs both the current epoch and a capture timestamp newer than reset unless the user explicitly allows older history. Prior imported rows default to epoch zero. Import code must preserve that default and never use the live text-capture API. A voice recording uses recording time even when saved later. Old edits and delayed transcripts keep the capture boundary. There is no general importer in this build.
+Before activation, while paused or disabled, and across reset, an entry is historical unless it carries the current live epoch. Analysis needs explicit history permission for these entries. A time change cannot grant permission. Prior imported rows default to epoch zero. Import code must preserve that default and never use the live text-capture API. Old edits and delayed transcripts keep the capture boundary. Legacy timestamp cutoffs remain additional restrictions. There is no general importer in this build.
 
 The only work executor is a store-level verbatim quote experiment. It checks eligibility at queue and claim, then consumes the matching lease and rechecks epoch, revision, exact bytes, permission, blocks and vetoes in the commit transaction. Journal passages cannot grant permission, dispatch tools or cause notifications. The UI does not run a background extraction scheduler. The analysis API is memoryContext, never the ordinary list or management API. The separate [fictional laboratory](memory-evaluation.md) has no connection to a user vault.
+
+## Passage references proposed for a future milestone
+
+Today the minimum evidence unit is one complete current journal revision. A future evidence edge should store the source UUID, source kind, revision and a half-open byte range in its exact original UTF-8 representation. Check bounds and require both endpoints to fall on Swift Character boundaries before slicing. Test combined accents, emoji sequences, mixed scripts and line breaks. A range needs no persistent second copy of the passage. An optional keyed digest could reject a mismatched slice before display. Never normalize, truncate or reflow the source before applying offsets.
+
+A source edit, exclusion or deletion must invalidate every old edge, cached slice, pending job and derived result in the same dependency transaction. Do not silently relocate a stale quote using fuzzy text matching. Re-anchoring requires a fresh decision against the new revision. Permission must hold at selection, context assembly and commit. Supply the smallest sufficient authorized span. Add neighboring text only with a recorded dependency and its own checks.
+
+Give independent facts separate IDs and edges even when they share one entry. Forgetting one interpretation would invalidate its spans and descendants. Overlapping spans, unknown dependencies and paraphrases remain restricted until reviewed. Keep full-entry exclusions authoritative and fall back to whole-entry invalidation wherever safety is uncertain. There is no passage extractor, cross-revision anchor or semantic selector in 3.2A.1.
 
 ## Storage limits and future integration
 

@@ -37,3 +37,28 @@ status=0
 "$scratch/checks" "$scratch/vault" crash || status=$?
 [[ "$status" == 85 ]]
 "$scratch/checks" "$scratch/vault" verify
+mkdir "$scratch/fresh" "$scratch/v5" "$scratch/legacy"
+"$scratch/checks" "$scratch/fresh" fresh
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+  git show "1593fb3d5e3b5483228bdef133386719950370e1:$name" > "$scratch/v5/$(basename "$name")"
+done
+"${compiler[@]}" "$scratch"/v5/*.swift Tests/MemoryIntegrity/SeedV5.swift -o "$scratch/seed5"
+"$scratch/seed5" "$scratch/legacy"
+check_v5() {
+  local result
+  result="$(sqlite3 "$scratch/legacy/Journal.sqlite3" "
+      PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;
+      SELECT count(*) FROM entries; SELECT count(*) FROM memory_records;
+      SELECT history FROM memory_policy; SELECT count(*) FROM memory_jobs;
+      SELECT count(*) FROM pragma_table_info('memory_policy') WHERE name='barrier';")"
+  [[ "$result" == $'5\nok\n5\n2\n1\n1\n0' ]]
+}
+check_v5
+"$scratch/checks" "$scratch/legacy" denied
+check_v5
+status=0
+"$scratch/checks" "$scratch/legacy" interrupt || status=$?
+[[ "$status" == 84 ]]
+check_v5
+echo "PASS v5 atomicity after failure and process death"
+"$scratch/checks" "$scratch/legacy" v5

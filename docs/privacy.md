@@ -8,6 +8,12 @@ While the app is open, the volume is mounted and readable to processes with suff
 
 Journal editors and the search field disable system Writing Tools and automatic correction. The bundled speech helper runs in a separate process with network operations denied by a macOS sandbox profile. A missing helper or a failed inference leaves the recording available for retry. A model is opened only by an active job and the process exits after that job. User preferences contain appearance, retention, processing settings and the chosen model path. There is no account, remote inference client, journal-content telemetry, or runtime model downloader. Hushmind discards speech-engine diagnostic output and captures transcripts over a private pipe.
 
+## Lab memory and older entries
+
+Automatic processing of new entries leaves earlier entries protected. Enabling history is a separate choice, including after a reset or upgrade. You can link an individual older entry without turning on history. Revoking history hides records that rely on it. Explicit links remain available to manage, while protected sources remain outside analysis. Turning history back on cannot override an exclusion or erase a previous suppression decision.
+
+On correction, deletion, rejection or forgetting, older automatic suggestions are restricted. Only explicitly reviewed, unrelated pending work can be kept at that decision. A new paraphrase can still evade wording filters. There is no automatic scanner in this Lab. A reset deletes saved personal memories and links while keeping journal content and restrictions. Read the [eligibility matrix](consent-3.2a.1.md) before switching history on.
+
 ## Optional review and notifications
 
 Review uses the entry’s saved text only when you request generation. Source quotations, suggested and confirmed feelings, edits to the organisation, task wording and reminder times are stored inside the same vault. Excluding an entry omits it from tracked feelings and disables new suggestions. Confirmed tasks can still be managed. Deleting the entry cascades to its associated review and tasks.

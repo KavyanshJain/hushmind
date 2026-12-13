@@ -44,7 +44,7 @@ enum AppVerification {
                 metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
                 metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
                 switch phase {
-                case "memory":
+                case "memory", "memoryReopen":
                     guard !recorder.hasShortcut, Bundle.main.bundleIdentifier == "app.hushmind.lab.qa",
                           !ScheduledReminder.owns("hushmind.journal.daily"),
                           !ScheduledReminder.owns("hushmind.task." + UUID().uuidString),
@@ -167,7 +167,7 @@ enum AppVerification {
                         try await WindowPictures.capture("Quick Capture", at: folder.appendingPathComponent("recorder-" + appearance.rawValue + ".png"))
                         NSApp.windows.first(where: { $0.title == "Quick Capture" })?.orderOut(nil)
                     }
-                case "load", "memoryLoad":
+                case "load", "memoryLoad", "densityLoad":
                     guard let input = env["HUSHMIND_QA_LONG_WAV"] else { throw Failure("missing load fixture") }
                     let result = try await SwiftUILoad.run(session: s, recorder: recorder, theme: theme, wav: URL(fileURLWithPath: input))
                     metrics.merge(result) { _, updated in updated }
@@ -181,7 +181,11 @@ enum AppVerification {
             } catch {
                 metrics["result"] = "failed"
                 metrics["error"] = error.localizedDescription
-                metrics["app_message"] = s.message ?? ""
+                metrics["notice_present"] = String(s.message != nil)
+                metrics["save_state"] = SwiftUILoad.saveState
+                metrics["last_control"] = ReviewPictures.lastControl
+                metrics["sheet_depth"] = String(NSApp.windows.filter { $0.isVisible && $0.isSheet }.count)
+                metrics["has_editor"] = String(NSApp.windows.contains { $0.isVisible && $0.firstResponder is NSTextView })
             }
             let report = folder.appendingPathComponent(phase + ".json")
             try? JSONSerialization.data(withJSONObject: metrics, options: [.prettyPrinted, .sortedKeys]).write(to: report, options: .atomic)
@@ -191,9 +195,9 @@ enum AppVerification {
     }
 
     static func until(_ condition: () -> Bool, seconds: TimeInterval = 30, interval: TimeInterval = 0.015, file: StaticString = #fileID, line: UInt = #line) async throws {
-        let end = Date().addingTimeInterval(seconds)
+        let end = ContinuousClock.now + .seconds(seconds)
         while !condition() {
-            guard Date() < end else { throw Failure("timed out waiting at \(file):\(line)") }
+            guard ContinuousClock.now < end else { throw Failure("timed out waiting at \(file):\(line)") }
             try await Task.sleep(for: .seconds(interval))
         }
     }

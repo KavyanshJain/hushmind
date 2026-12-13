@@ -21,9 +21,10 @@ extension JournalStore: PersonalMemoryStore {
 
     private func readMemorySettings() throws -> MemorySettings {
         let terms = try rows("SELECT term FROM memory_blocks ORDER BY key", []) { string($0, 0) }
-        guard let result = try rows("SELECT enabled,paused,history,epoch FROM memory_policy", [], {
+        guard let result = try rows("SELECT enabled,paused,history,epoch,legacy_links FROM memory_policy", [], {
             MemorySettings(enabled: sqlite3_column_int($0, 0) != 0, paused: sqlite3_column_int($0, 1) != 0,
-                           allowHistory: sqlite3_column_int($0, 2) != 0, blockedTerms: terms,
+                           allowHistory: sqlite3_column_int($0, 2) != 0, hasLegacyLinks: sqlite3_column_int($0, 4) != 0,
+                           blockedTerms: terms,
                            epoch: Int(sqlite3_column_int64($0, 3)))
         }).first else { throw JournalStoreError.database(SQLITE_CORRUPT) }
         return result
@@ -61,29 +62,42 @@ extension JournalStore: PersonalMemoryStore {
         } else if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
         if let instant {
             filter += " AND m.confirmed=1 AND (m.valid_from IS NULL OR m.valid_from<=?) AND (m.valid_until IS NULL OR m.valid_until>?)"
+            // A manual link conveys no permission to use a historical source in context.
+            filter += """
+                 AND NOT EXISTS(SELECT 1 FROM memory_manual_links g JOIN entries e ON e.id=g.entry_id
+                     WHERE g.memory_id=m.id AND (SELECT NOT history AND epoch<>e.memory_epoch FROM memory_policy))
+                """
             bindings += [.date(instant), .date(instant)]
         }
         bindings += [.integer(Int64(max(0, min(100, limit)))), .integer(Int64(max(0, offset)))]
         let priority = instant == nil ? "" : "m.corrected DESC,"
         return try rows("""
-            SELECT m.id,m.version,m.text,m.confirmed,m.corrected,m.created,m.valid_from,m.valid_until,m.event
+            SELECT \(Self.memoryFields)
             FROM \(source) WHERE \(filter)
             ORDER BY \(priority)m.created DESC,m.id DESC LIMIT ? OFFSET ?
             """, bindings, readMemory)
     }
 
+    private static var memoryFields: String {
+        """
+        m.id,m.version,m.text,m.confirmed,m.corrected,m.created,m.valid_from,m.valid_until,m.event,
+        (SELECT v.action FROM memory_versions v WHERE v.memory_id=m.id
+            AND v.action IN ('edit','correct') ORDER BY v.version DESC LIMIT 1)
+        """
+    }
+
     private func readMemory(_ row: OpaquePointer) throws -> PersonalMemory {
         guard let id = UUID(uuidString: string(row, 0)) else { throw JournalStoreError.database(SQLITE_CORRUPT) }
         let sources = try rows("""
-            SELECT a.id,a.memory_revision,a.text,a.created,a.kind FROM memory_evidence x
-            JOIN memory_allowed a ON a.id=x.entry_id AND a.memory_revision=x.revision AND a.kind=x.kind
-            WHERE x.memory_id=? ORDER BY a.created,a.id
+            SELECT id,memory_revision,text,created,kind,consent_revision,manual_selection
+            FROM memory_linked WHERE memory_id=? ORDER BY created,id
             """, [.uuid(id)], readMemorySource)
         func date(_ index: Int32) -> Date? {
             sqlite3_column_type(row, index) == SQLITE_NULL ? nil : Date(timeIntervalSince1970: sqlite3_column_double(row, index))
         }
         return PersonalMemory(id: id, version: Int(sqlite3_column_int64(row, 1)), text: string(row, 2),
                               confirmed: sqlite3_column_int(row, 3) != 0, corrected: sqlite3_column_int(row, 4) != 0,
+                              lastEdit: MemoryEdit(rawValue: string(row, 9)),
                               created: Date(timeIntervalSince1970: sqlite3_column_double(row, 5)),
                               validFrom: date(6), validUntil: date(7),
                               event: sqlite3_column_type(row, 8) == SQLITE_NULL ? nil : string(row, 8),
@@ -91,8 +105,16 @@ extension JournalStore: PersonalMemoryStore {
     }
 
     func memorySources(query: String, offset: Int, limit: Int) throws -> [MemorySource] {
+        try pickSources(query: query, offset: offset, limit: limit, manual: false)
+    }
+
+    func manualHistorySources(query: String, offset: Int, limit: Int) throws -> [MemorySource] {
+        try pickSources(query: query, offset: offset, limit: limit, manual: true)
+    }
+
+    private func pickSources(query: String, offset: Int, limit: Int, manual: Bool) throws -> [MemorySource] {
         try lock.withLock {
-            var source = "memory_allowed a"
+            var source = manual ? "memory_selectable a" : "memory_allowed a"
             var bindings: [Value] = []
             if let lookup = Self.searchExpression(query) {
                 // Never match the original text of a corrected transcription.
@@ -101,7 +123,8 @@ extension JournalStore: PersonalMemoryStore {
             } else if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
             bindings += [.integer(Int64(max(0, min(100, limit)))), .integer(Int64(max(0, offset)))]
             return try rows("""
-                SELECT a.id,a.memory_revision,a.text,a.created,a.kind FROM \(source)
+                SELECT a.id,a.memory_revision,a.text,a.created,a.kind,a.consent_revision,\(manual ? 1 : 0)
+                FROM \(source)
                 ORDER BY a.created DESC,a.rowid DESC LIMIT ? OFFSET ?
                 """, bindings, readMemorySource)
         }
@@ -110,7 +133,25 @@ extension JournalStore: PersonalMemoryStore {
     func readMemorySource(_ row: OpaquePointer) throws -> MemorySource {
         guard let id = UUID(uuidString: string(row, 0)) else { throw JournalStoreError.database(SQLITE_CORRUPT) }
         return MemorySource(id: id, revision: Int(sqlite3_column_int64(row, 1)), text: string(row, 2),
-                            created: Date(timeIntervalSince1970: sqlite3_column_double(row, 3)), kind: string(row, 4))
+                            created: Date(timeIntervalSince1970: sqlite3_column_double(row, 3)), kind: string(row, 4),
+                            manualSelection: sqlite3_column_int(row, 6) != 0, consentRevision: sqlite3_column_int64(row, 5))
+    }
+
+    /// Bounded candidates for an optional explicit user decision. No labels
+    /// or relationships are inferred, and the action rechecks every revision.
+    func unrelatedReviewCandidates() throws -> [MemorySource] {
+        try lock.withLock {
+            try transaction(readOnly: true) {
+                let ids = try rows("""
+                    SELECT entry_id FROM memory_jobs
+                    UNION ALL
+                    SELECT x.entry_id FROM memory_records m JOIN memory_evidence x ON x.memory_id=m.id
+                        WHERE m.confirmed=0 AND m.method='quote'
+                    LIMIT 32
+                    """, []) { UUID(uuidString: string($0, 0)) }
+                return try ids.compactMap { try $0.flatMap { try quoteInput($0, reviewing: true) } }
+            }
+        }
     }
 
     func applyMemory(_ action: MemoryAction) throws {
@@ -120,7 +161,7 @@ extension JournalStore: PersonalMemoryStore {
                 case let .create(text, sources, event, start, end, epoch):
                     guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
                     try insertMemory(text, sources: sources, event: event, start: start, end: end, epoch: epoch)
-                case let .revise(snapshot, text, edit, period):
+                case let .revise(snapshot, text, edit, period, preserving):
                     let current = try currentMemory(snapshot)
                     let wording = try checkedWording(text)
                     let changed = !current.text.utf8.elementsEqual(wording.utf8)
@@ -133,16 +174,16 @@ extension JournalStore: PersonalMemoryStore {
                                  period.end.map(Value.date) ?? .null, .uuid(current.id)])
                     }
                     if changed || edit == .correct {
-                        try suppress(current, reason: edit.rawValue)
+                        try suppress(current, reason: edit.rawValue, preserving: preserving)
                     }
                     try run("""
                         UPDATE memory_records SET text=?,version=version+1,confirmed=1,
                             corrected=max(corrected,?),modified=? WHERE id=?
                         """, [.text(wording), .integer(edit == .correct ? 1 : 0), .date(Date()), .uuid(current.id)])
                     try recordDecision(current.id, edit.rawValue)
-                case let .remove(snapshot, reason):
+                case let .remove(snapshot, reason, preserving):
                     let current = try currentMemory(snapshot)
-                    try suppress(current, reason: reason.rawValue)
+                    try suppress(current, reason: reason.rawValue, preserving: preserving)
                     try run("DELETE FROM memory_records WHERE id=?", [.uuid(current.id)])
                 case let .exclude(id):
                     try run("""
@@ -154,20 +195,35 @@ extension JournalStore: PersonalMemoryStore {
                     guard !key.isEmpty else { throw MemoryStoreError.invalid }
                     try run("INSERT OR IGNORE INTO memory_blocks VALUES(?,?)",
                             [.text(key), .text(term.trimmingCharacters(in: .whitespacesAndNewlines))])
-                    try execute("DELETE FROM memory_jobs")
+                    // Do not cancel unrelated work. Remove affected claims even
+                    // if the phrase is unblocked before a worker finishes.
+                    try execute("""
+                        DELETE FROM memory_jobs WHERE NOT EXISTS
+                            (SELECT 1 FROM memory_allowed a WHERE a.id=memory_jobs.entry_id);
+                        DELETE FROM memory_records WHERE confirmed=0 AND id IN (
+                            SELECT x.memory_id FROM memory_evidence x JOIN memory_preserved p ON p.entry_id=x.entry_id
+                            WHERE NOT EXISTS (SELECT 1 FROM memory_allowed a WHERE a.id=p.entry_id));
+                        DELETE FROM memory_preserved WHERE NOT EXISTS
+                            (SELECT 1 FROM memory_allowed a WHERE a.id=memory_preserved.entry_id);
+                        """)
                 case let .unblock(term):
                     try run("DELETE FROM memory_blocks WHERE key=?", [.text(memoryKey(term))])
                 case let .permissions(enabled, paused, history, epoch):
                     guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
                     func flag(_ value: Bool?) -> Value { value.map { .integer($0 ? 1 : 0) } ?? .null }
-                    try execute("DELETE FROM memory_jobs")
+                    try execute("""
+                        DELETE FROM memory_jobs;
+                        DELETE FROM memory_records WHERE confirmed=0 AND id IN (
+                            SELECT x.memory_id FROM memory_evidence x JOIN memory_preserved p ON p.entry_id=x.entry_id);
+                        DELETE FROM memory_preserved;
+                        """)
                     try run("""
                         UPDATE memory_policy SET enabled=coalesce(?,enabled),
-                            paused=coalesce(?,paused),history=coalesce(?,history)
+                            paused=coalesce(?,paused),history=coalesce(?,history),consent_revision=consent_revision+1
                         """, [flag(enabled), flag(paused), flag(history)])
                 case .reset:
-                    try execute("DELETE FROM memory_jobs; DELETE FROM memory_records;")
-                    try run("UPDATE memory_policy SET epoch=epoch+1,history=0,reset_at=?", [.date(Date())])
+                    try execute("DELETE FROM memory_jobs; DELETE FROM memory_records; DELETE FROM memory_preserved;")
+                    try run("UPDATE memory_policy SET epoch=epoch+1,history=0,legacy_links=0,consent_revision=consent_revision+1,reset_at=?", [.date(Date())])
                 }
             }
         }
@@ -175,8 +231,8 @@ extension JournalStore: PersonalMemoryStore {
 
     private func currentMemory(_ snapshot: PersonalMemory) throws -> PersonalMemory {
         guard let record = try rows("""
-            SELECT id,version,text,confirmed,corrected,created,valid_from,valid_until,event
-            FROM memory_visible WHERE id=? AND version=?
+            SELECT \(Self.memoryFields)
+            FROM memory_visible m WHERE m.id=? AND m.version=?
             """, [.uuid(snapshot.id), .integer(Int64(snapshot.version))], readMemory).first else {
             throw MemoryStoreError.changed
         }
@@ -205,8 +261,12 @@ extension JournalStore: PersonalMemoryStore {
         try validateInterval(start, end)
         guard Set(sources.map(\.id)).count == sources.count, sources.count <= 32 else { throw MemoryStoreError.invalid }
         for source in sources {
-            guard let fresh = try rows("SELECT id,memory_revision,text,created,kind FROM memory_allowed WHERE id=?",
-                                       [.uuid(source.id)], readMemorySource).first,
+            let manual = !automatic && source.manualSelection
+            let table = manual ? "memory_selectable" : "memory_allowed"
+            guard let fresh = try rows("""
+                SELECT id,memory_revision,text,created,kind,consent_revision,\(manual ? 1 : 0)
+                FROM \(table) WHERE id=?
+                """, [.uuid(source.id)], readMemorySource).first,
                   fresh == source, fresh.text.utf8.elementsEqual(source.text.utf8) else { throw MemoryStoreError.changed }
             if !automatic {
                 try run("DELETE FROM memory_jobs WHERE entry_id=?", [.uuid(source.id)])
@@ -227,6 +287,9 @@ extension JournalStore: PersonalMemoryStore {
         for source in sources {
             try run("INSERT INTO memory_evidence VALUES(?,?,?,?)",
                     [.uuid(id), .uuid(source.id), .integer(Int64(source.revision)), .text(source.kind)])
+            if source.manualSelection {
+                try run("INSERT INTO memory_manual_links VALUES(?,?)", [.uuid(id), .uuid(source.id)])
+            }
         }
         try recordDecision(id, "create")
     }
@@ -251,27 +314,59 @@ extension JournalStore: PersonalMemoryStore {
         return Data(SHA256.hash(data: Data((salt + memoryKey(text)).utf8))).base64EncodedString()
     }
 
-    private func suppress(_ item: PersonalMemory, reason: String) throws {
-        let digest = try memoryDigest(item.text)
-        // Dismissal applies to this particular evidence. Other decisions also
-        // prevent exact replay from another entry. Never store the old wording.
+    /// Preserving unrelated work requires deliberate review at this decision.
+    /// A stale or ineligible exception must never interfere with forgetting.
+    private func suppress(_ item: PersonalMemory, reason: String, preserving reviewed: [MemorySource]) throws {
+        let broad = ["forget", "reject", "delete", "correct"].contains(reason)
         let scopes = reason == "dismiss" && !item.sources.isEmpty ? item.sources.map(\.id.uuidString) : [""]
-        for scope in scopes {
-            try run("INSERT OR REPLACE INTO memory_suppressions VALUES(?,?,?)",
-                    [.text(digest), .text(scope), .text(reason)])
+        var denied = [item.text]
+        if broad {
+            if let event = item.event, !memoryKey(event).isEmpty { denied.append(event) }
+            denied += item.sources.map(\.text)
+        }
+        for text in denied {
+            let digest = try memoryDigest(text)
+            for scope in scopes {
+                try run("INSERT OR REPLACE INTO memory_suppressions VALUES(?,?,?)",
+                        [.text(digest), .text(scope), .text(reason)])
+            }
         }
         if ["correct", "forget", "reject"].contains(reason) {
             for source in item.sources {
                 try run("INSERT OR IGNORE INTO memory_source_veto VALUES(?)", [.uuid(source.id)])
             }
         }
-        if ["forget", "reject", "delete", "correct"].contains(reason) {
-            // No semantic equivalence detector. Older paraphrases must require
-            // manual selection, even if retrospective processing is later enabled.
-            try run("UPDATE memory_policy SET auto_cutoff=max(coalesce(auto_cutoff,?),?)", [.date(Date()), .date(Date())])
-            try run("DELETE FROM memory_records WHERE confirmed=0 AND id<>?", [.uuid(item.id)])
-            try execute("DELETE FROM memory_jobs")
+        guard broad else { return }
+
+        // Recheck against the previous barrier AND the newly written restrictions.
+        // Never authorise a source solely because its ID differs from the target.
+        let keys = denied.map(memoryKey).filter { !$0.isEmpty }
+        var accepted: [MemorySource] = []
+        for source in reviewed.prefix(32) where !item.sources.contains(where: { $0.id == source.id }) {
+            guard let fresh = try quoteInput(source.id, reviewing: true),
+                  fresh == source, fresh.text.utf8.elementsEqual(source.text.utf8) else { continue }
+            let key = memoryKey(fresh.text)
+            guard !keys.contains(where: { key.contains($0) || $0.contains(key) }) else { continue }
+            accepted.append(fresh)
         }
+        try execute("UPDATE memory_policy SET barrier=barrier+1; DELETE FROM memory_preserved;")
+        for source in accepted {
+            try run("INSERT OR IGNORE INTO memory_preserved SELECT ?,?,epoch,barrier FROM memory_policy",
+                    [.uuid(source.id), .integer(Int64(source.revision))])
+        }
+        try run("""
+            DELETE FROM memory_records WHERE confirmed=0 AND id<>?
+                AND (method<>'quote' OR NOT EXISTS (
+                    SELECT 1 FROM memory_evidence x JOIN memory_preserved p
+                        ON p.entry_id=x.entry_id AND p.revision=x.revision
+                    WHERE x.memory_id=memory_records.id)
+                    OR (SELECT count(*) FROM memory_evidence WHERE memory_id=memory_records.id)<>1)
+            """, [.uuid(item.id)])
+        try execute("""
+            DELETE FROM memory_jobs WHERE NOT EXISTS (
+                SELECT 1 FROM memory_preserved p WHERE p.entry_id=memory_jobs.entry_id
+                    AND p.epoch=memory_jobs.epoch AND p.revision=memory_jobs.revision)
+            """)
     }
 }
 
@@ -285,14 +380,28 @@ struct MemoryWork: Sendable {
 }
 
 extension JournalStore {
-    private func quoteInput(_ id: UUID) throws -> MemorySource? {
-        guard let source = try rows("""
-            SELECT a.id,a.memory_revision,a.text,a.created,a.kind FROM memory_allowed a
+    private func quoteInput(_ id: UUID, reviewing: Bool = false) throws -> MemorySource? {
+        guard var source = try rows("""
+            SELECT a.id,a.memory_revision,a.text,a.created,a.kind,a.consent_revision,0 FROM memory_allowed a
             WHERE a.id=? AND (SELECT enabled AND NOT paused AND (auto_cutoff IS NULL OR a.created>auto_cutoff)
-                              FROM memory_policy)
+                AND (a.memory_barrier=barrier OR EXISTS(
+                    SELECT 1 FROM memory_preserved p WHERE p.entry_id=a.id AND p.revision=a.memory_revision
+                    AND p.barrier=memory_policy.barrier AND p.epoch=memory_policy.epoch))
+                FROM memory_policy)
             AND NOT EXISTS(SELECT 1 FROM memory_source_veto WHERE entry_id=a.id)
-            AND NOT EXISTS(SELECT 1 FROM memory_evidence WHERE entry_id=a.id)
-            """, [.uuid(id)], readMemorySource).first, !memoryKey(source.text).isEmpty else { return nil }
+            AND NOT EXISTS(SELECT 1 FROM memory_evidence x JOIN memory_records m ON m.id=x.memory_id
+                WHERE x.entry_id=a.id AND (?=0 OR m.method<>'quote' OR m.confirmed<>0 OR m.text<>trim(a.text)
+                    OR x.revision<>a.memory_revision OR x.kind<>a.kind))
+            """, [.uuid(id), .integer(reviewing ? 1 : 0)], readMemorySource).first, !memoryKey(source.text).isEmpty else { return nil }
+        if reviewing {
+            guard let decision = try rows("""
+                SELECT barrier FROM memory_policy
+                WHERE EXISTS(SELECT 1 FROM memory_jobs WHERE entry_id=? AND epoch=memory_policy.epoch AND revision=?)
+                    OR EXISTS(SELECT 1 FROM memory_evidence WHERE entry_id=? AND revision=?)
+                """, [.uuid(id), .integer(Int64(source.revision)), .uuid(id), .integer(Int64(source.revision))],
+                { sqlite3_column_int64($0, 0) }).first else { return nil }
+            source.reviewBarrier = decision
+        }
         let denied = try rows("SELECT 1 FROM memory_suppressions WHERE digest=? AND scope IN ('',?)",
                               [.text(try memoryDigest(source.text)), .uuid(id)]) { _ in true }
         return denied.isEmpty ? source : nil

@@ -8,6 +8,9 @@ import Darwin
 /// Drives native controls inside the release QA app and its isolated encrypted journal.
 @MainActor
 enum SwiftUILoad {
+    static var boundLength = 0
+    static var saveState = "idle"
+
     private struct Search {
         let word: String
         let matches: ([JournalEntry]) -> Bool
@@ -15,16 +18,27 @@ enum SwiftUILoad {
 
     static func run(session: JournalSession, recorder: RecorderPanelController,
                     theme: JournalTheme, wav: URL) async throws -> [String: String] {
-        let withMemory = ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "memoryLoad"
+        let env = ProcessInfo.processInfo.environment
+        let density = env["HUSHMIND_QA_PHASE"] == "densityLoad"
+        let withMemory = density || env["HUSHMIND_QA_PHASE"] == "memoryLoad"
+        let entries = density ? Int(env["HUSHMIND_QA_ENTRIES"] ?? "") ?? 0 : 50_000
+        let records = density ? Int(env["HUSHMIND_QA_MEMORIES"] ?? "") ?? 0 : (withMemory ? 2_000 : 0)
         if withMemory {
             guard let store = session.qaMemoryStore else { throw AppVerification.Failure("No memory store") }
             try await Task.detached(priority: .utility) {
-                // Populate the disposable QA vault before any interaction timers.
+                if density {
+                    try DensityFixture.prepare(store, entries: entries)
+                    try DensityFixture.populate(store, entries: entries, memories: records)
+                    return
+                }
+                // Preserve the original sparse 50k/2k workload with explicit fixture consent.
+                let epoch = try store.memorySettings().epoch
+                try store.applyMemory(.permissions(enabled: true, allowHistory: true, epoch: epoch))
                 try store.lock.withLock {
                     try store.transaction {
                         try store.execute("""
                             INSERT INTO memory_records(id,epoch,text,created,modified,method,algorithm,confirmed)
-                              SELECT id,0,printf('Fieldwork ledger %d',rowid),created,created,'selection',1,1
+                              SELECT id,(SELECT epoch FROM memory_policy),printf('Fieldwork ledger %d',rowid),created,created,'selection',1,1
                               FROM entries WHERE rowid%25=0;
                             INSERT INTO memory_evidence SELECT id,id,1,'text' FROM memory_records;
                             INSERT INTO memory_versions SELECT id,version,'create',created FROM memory_records;
@@ -117,7 +131,7 @@ enum SwiftUILoad {
                 next = now() + 100_000_000
             }
 
-            if let editor = editor(in: panel), panel.isVisible {
+            if let editor = editor(in: panel), panel.isVisible, submittedAt == nil || typedSave != nil {
                 let typed = typeTimes.isEmpty ? marker + " " : String(edits[tick % edits.count])
                 let insertAt = now()
                 let previousLength = editor.string.utf8.count
@@ -127,8 +141,11 @@ enum SwiftUILoad {
                 }
                 typeTimes.append(ms(since: insertAt))
                 if tick >= 25 && submittedAt == nil {
+                    let length = editor.string.utf8.count
+                    try await AppVerification.until({ boundLength == length && panel.firstResponder === editor }, seconds: 3)
                     submittedAt = now()
                     keyEquivalent("\r", keyCode: UInt16(kVK_Return), in: panel)
+                    try await AppVerification.until({ saveState != "idle" }, seconds: 3)
                 }
             }
 
@@ -162,35 +179,21 @@ enum SwiftUILoad {
         session.query = "country"
         try await AppVerification.until({ session.entries.contains { $0.id == completed.id } })
         let typedConfirmed: Bool
-        if submittedAt != nil {
+        if submittedAt != nil, saveState == "committed", typedSave != nil {
             session.query = marker
             try await AppVerification.until({ session.entries.contains { $0.kind == "text" && $0.text.hasPrefix(marker) } })
             typedConfirmed = true
         } else {
-            typedConfirmed = false
+            throw AppVerification.Failure("Save state " + saveState + ", panel closed " + String(typedSave != nil))
         }
         session.query = ""
         panel.orderOut(nil)
         try await AppVerification.until({ session.entries.contains { $0.id == completed.id } })
-        let cpuStart = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
-        let idleStart = now()
-        try await Task.sleep(for: .seconds(15))
-        let idleMS = ms(since: idleStart)
-        let idleCPU = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpuStart) / (idleMS * 1_000_000) * 100
-
-        // Separate trailing UI work after clearing the search from a second, settled interval.
-        let settledStart = now()
-        let settledCPUStart = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
-        try await Task.sleep(for: .seconds(15))
-        let settledMS = ms(since: settledStart)
-        let settledCPU = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - settledCPUStart)
-            / (settledMS * 1_000_000) * 100
-
-        return [
+        var report = [
+            "load_fixture_entries": String(entries),
+            "load_seed_memories": String(records),
             "load_memory_write_search_cycles": String(memoryCycles),
             "load_index_rebuilds": String(memoryCycles / 20),
-            "load_settled_cpu_pct_one_core": format(settledCPU),
-            "load_settled_seconds": format(settledMS / 1000),
             "load_voice_save_with_copy_ms": format(voiceSave),
             "load_completion_observed_s": format(completion / 1000),
             "load_job_status_observed": progress.joined(separator: ","),
@@ -205,9 +208,20 @@ enum SwiftUILoad {
             "load_typed_save_ms_to_panel_closed": typedSave.map(format) ?? "unobserved",
             "load_typed_save_verified": String(typedConfirmed),
             "load_transcript_bytes": String(completed.original.utf8.count),
-            "load_idle_seconds": format(idleMS / 1000),
-            "load_idle_cpu_pct_one_core": format(idleCPU),
         ]
+        // Density and repeat trials measure active interaction only.
+        if !density && env["HUSHMIND_QA_ACTIVE_ONLY"] != "1" {
+            for interval in ["idle", "settled"] {
+                let cpu = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+                let start = now()
+                try await Task.sleep(for: .seconds(15))
+                let elapsed = ms(since: start)
+                report["load_\(interval)_seconds"] = format(elapsed / 1000)
+                report["load_\(interval)_cpu_pct_one_core"] = format(
+                    Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpu) / (elapsed * 1_000_000) * 100)
+            }
+        }
+        return report
     }
 
     private static func showEditor(_ session: JournalSession, _ recorder: RecorderPanelController,

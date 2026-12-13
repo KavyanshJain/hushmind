@@ -84,8 +84,20 @@ final class MemoryCenter: ObservableObject {
         operations += 1
         defer { operations -= 1 }
         return try await Task.detached(priority: .userInitiated) {
-            try store.memorySources(query: query, offset: offset, limit: limit)
+            try store.manualHistorySources(query: query, offset: offset, limit: limit)
         }.value
+    }
+
+    func pendingReview(excluding ids: Set<UUID>) async -> [MemorySource] {
+        guard let store, browsing else { return [] }
+        let revision = sourceRevision
+        operations += 1
+        defer { operations -= 1 }
+        let result = try? await Task.detached(priority: .userInitiated) {
+            try store.unrelatedReviewCandidates()
+        }.value
+        guard !Task.isCancelled, browsing, revision == sourceRevision else { return [] }
+        return (result ?? []).filter { !ids.contains($0.id) }
     }
 
     @discardableResult

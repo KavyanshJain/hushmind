@@ -142,7 +142,10 @@ import UserNotifications
         editor.insertText(text, replacementRange: editor.selectedRange())
     }
 
+    static var lastControl = "none"
     static func require(_ identifier: String) async throws {
+        // Never include a UUID or field value in the diagnostics.
+        lastControl = identifier.split(separator: ".").prefix(2).joined(separator: ".")
         do { try await AppVerification.until({ ReviewControlAnchor.target(identifier) != nil }, seconds: 4) }
         catch { throw AppVerification.Failure("control unavailable: " + identifier) }
     }
@@ -187,11 +190,15 @@ import UserNotifications
         // Wait for sheet placement to settle. Sending to the owning window
         // keeps local QA events within the fixture even if macOS changes focus.
         try await require(identifier)
+        if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+        if let target = ReviewControlAnchor.target(identifier)?.window, !target.isKeyWindow && !target.isSheet {
+            target.makeKeyAndOrderFront(nil)
+        }
         var previous: CGRect?
         var stable = 0
         try await AppVerification.until({
             guard let window = ReviewControlAnchor.target(identifier)?.window,
-                  window.isVisible, window.attachedSheet == nil else { return false }
+                  window.isVisible, window.attachedSheet == nil, window.isSheet || window.isKeyWindow else { return false }
             window.displayIfNeeded()
             stable = previous == window.frame ? stable + 1 : 0
             previous = window.frame
@@ -211,7 +218,7 @@ import UserNotifications
 /// Locates test controls for local AppKit event delivery without global accessibility permission.
 struct ReviewControlAnchor: NSViewRepresentable {
     let identifier: String
-    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad", "memory"].contains(
+    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad", "memory", "memoryReopen"].contains(
         ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] ?? ""
     )
     private static var views: [String: NSHashTable<NSView>] = [:]
