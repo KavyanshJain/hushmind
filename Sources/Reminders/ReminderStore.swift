@@ -8,6 +8,18 @@ struct JournalTask: Identifiable, Equatable, Sendable {
     let title: String
     let due: Date
     let isDone: Bool
+    var alert = true
+    var dueKind = "time"
+    var automatic = false
+    var zoneID: String? = nil
+
+    var dueDescription: String {
+        if dueKind == "none" { return "No deadline" }
+        if dueKind == "time" { return due.formatted(date: .abbreviated, time: .shortened) }
+        var format = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        format.timeZone = zoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+        return (dueKind == "before" ? "Before " : "By ") + due.formatted(format)
+    }
 }
 
 struct JournalReminderTime: Equatable, Sendable {
@@ -104,10 +116,15 @@ extension JournalStore {
             """)
     }
 
+    private static let taskColumns = """
+        id,entry_id,source,title,due,done,alert,due_kind,auto_key IS NOT NULL,
+        (SELECT creation_zone FROM entries WHERE entries.id=journal_tasks.entry_id)
+        """
+
     func reminderState() throws -> ReminderState {
         try lock.withLock {
             let tasks = try rows("""
-                SELECT id, entry_id, source, title, due, done
+                SELECT \(Self.taskColumns)
                 FROM journal_tasks ORDER BY done, due, id
                 """, [], readTask)
             let time = try rows("SELECT hour, minute FROM journal_reminder WHERE singleton = 1", []) { statement in
@@ -123,7 +140,7 @@ extension JournalStore {
 
     func reminderTask(_ id: UUID) throws -> JournalTask? {
         try lock.withLock {
-            try rows("SELECT id, entry_id, source, title, due, done FROM journal_tasks WHERE id = ?",
+            try rows("SELECT \(Self.taskColumns) FROM journal_tasks WHERE id = ?",
                      [.uuid(id)], readTask).first
         }
     }
@@ -161,15 +178,36 @@ extension JournalStore {
 
     func cancelReminder(id: UUID) throws -> Bool {
         try lock.withLock {
-            try run("DELETE FROM journal_tasks WHERE id = ? AND done = 0", [.uuid(id)])
-            return sqlite3_changes(db) == 1
+            try transaction {
+                try run("""
+                    INSERT OR IGNORE INTO declined_tasks
+                    SELECT entry_id,auto_key FROM journal_tasks WHERE id=? AND done=0 AND auto_key IS NOT NULL
+                    """, [.uuid(id)])
+                if let title = try rows("SELECT title FROM journal_tasks WHERE id=? AND user_changed=1 AND auto_key IS NOT NULL AND done=0",
+                                        [.uuid(id)], { string($0, 0) }).first {
+                    let key = title.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+                    try run("INSERT OR IGNORE INTO declined_tasks SELECT entry_id,? FROM journal_tasks WHERE id=?",
+                            [.text(key), .uuid(id)])
+                }
+                try run("DELETE FROM journal_tasks WHERE id = ? AND done = 0", [.uuid(id)])
+                return sqlite3_changes(db) == 1
+            }
+        }
+    }
+
+    func renameTask(_ id: UUID, title: String) throws {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw ReviewError.invalid }
+        try lock.withLock {
+            try run("UPDATE journal_tasks SET title=?,user_changed=1 WHERE id=? AND done=0", [.text(title), .uuid(id)])
+            guard sqlite3_changes(db) == 1 else { throw JournalStoreError.entryUnavailable }
         }
     }
 
     func moveReminder(id: UUID, to due: Date, title: String? = nil) throws -> Bool {
         try lock.withLock {
             try run("""
-                UPDATE journal_tasks SET due = ?, title = COALESCE(NULLIF(?, ''), title)
+                UPDATE journal_tasks SET due = ?, user_changed=1, alert=1, due_kind='time', title = COALESCE(NULLIF(?, ''), title)
                 WHERE id = ? AND done = 0
                 """, [.date(due), .text(title ?? ""), .uuid(id)])
             return sqlite3_changes(db) == 1
@@ -198,6 +236,8 @@ extension JournalStore {
         return JournalTask(id: id, entryID: entryID, source: string(statement, 2),
                            title: string(statement, 3),
                            due: Date(timeIntervalSince1970: sqlite3_column_double(statement, 4)),
-                           isDone: sqlite3_column_int(statement, 5) != 0)
+                           isDone: sqlite3_column_int(statement, 5) != 0,
+                           alert: sqlite3_column_int(statement, 6) != 0, dueKind: string(statement, 7),
+                           automatic: sqlite3_column_int(statement, 8) != 0, zoneID: string(statement, 9))
     }
 }

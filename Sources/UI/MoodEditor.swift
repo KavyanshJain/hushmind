@@ -361,3 +361,43 @@ private struct MoodEntryPicker: View {
         loading = false
     }
 }
+
+struct JournalFeelingEditor: View {
+    let record: MoodRecord
+    let palette: JournalPalette
+    @EnvironmentObject private var moods: MoodCenter
+    @Environment(\.dismiss) private var dismiss
+    @State private var label = ""
+    @State private var failed = false
+    @State private var busy = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(record.isInferred ? "Inferred from your journal" : "Your confirmed feeling")
+                .font(.title2)
+            ScrollView { SourceQuote(text: record.note, palette: palette) }.frame(maxHeight: 100)
+            TextField("Feeling", text: $label)
+            if failed { Text("Can’t save this feeling. Check for duplicates or reopen the entry.") }
+            HStack {
+                Button("Remove", role: .destructive) { revise(remove: true) }.journalControl("feeling.remove")
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Save") { revise(remove: false) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .journalControl("feeling.save")
+            }
+        }
+        .onAppear { label = record.labels.first ?? "" }
+        .disabled(busy).padding(22).frame(width: 420)
+        .background(palette.paper).foregroundStyle(palette.ink).tint(palette.accent)
+    }
+
+    private func revise(remove: Bool) {
+        busy = true
+        Task {
+            if await moods.revise(record, label: remove ? record.labels.first ?? "" : label, remove: remove) { dismiss() }
+            else { busy = false; failed = true }
+        }
+    }
+}

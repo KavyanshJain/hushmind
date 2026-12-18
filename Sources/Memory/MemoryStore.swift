@@ -64,8 +64,8 @@ extension JournalStore: PersonalMemoryStore {
             filter += " AND m.confirmed=1 AND (m.valid_from IS NULL OR m.valid_from<=?) AND (m.valid_until IS NULL OR m.valid_until>?)"
             // A manual link conveys no permission to use a historical source in context.
             filter += """
-                 AND NOT EXISTS(SELECT 1 FROM memory_manual_links g JOIN entries e ON e.id=g.entry_id
-                     WHERE g.memory_id=m.id AND (SELECT NOT history AND epoch<>e.memory_epoch FROM memory_policy))
+                 AND NOT EXISTS(SELECT 1 FROM memory_manual_links g WHERE g.memory_id=m.id
+                     AND NOT EXISTS(SELECT 1 FROM memory_allowed a WHERE a.id=g.entry_id))
                 """
             bindings += [.date(instant), .date(instant)]
         }
@@ -211,22 +211,29 @@ extension JournalStore: PersonalMemoryStore {
                 case let .permissions(enabled, paused, history, epoch):
                     guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
                     func flag(_ value: Bool?) -> Value { value.map { .integer($0 ? 1 : 0) } ?? .null }
-                    try execute("""
-                        DELETE FROM memory_jobs;
-                        DELETE FROM memory_records WHERE confirmed=0 AND id IN (
-                            SELECT x.memory_id FROM memory_evidence x JOIN memory_preserved p ON p.entry_id=x.entry_id);
-                        DELETE FROM memory_preserved;
-                        """)
+                    try cancelMemoryWork()
+                    // Only an explicit off-to-on transition covers additional
+                    // history. Reapplying a setting or resuming never does.
                     try run("""
-                        UPDATE memory_policy SET enabled=coalesce(?,enabled),
-                            paused=coalesce(?,paused),history=coalesce(?,history),consent_revision=consent_revision+1
-                        """, [flag(enabled), flag(paused), flag(history)])
+                        UPDATE memory_policy SET enabled=coalesce(?,enabled), paused=coalesce(?,paused),
+                            history_grant=history_grant + CASE WHEN history=0 AND ? THEN 1 ELSE 0 END,
+                            history=coalesce(?,history),consent_revision=consent_revision+1
+                        """, [flag(enabled), flag(paused), flag(history), flag(history)])
                 case .reset:
                     try execute("DELETE FROM memory_jobs; DELETE FROM memory_records; DELETE FROM memory_preserved;")
                     try run("UPDATE memory_policy SET epoch=epoch+1,history=0,legacy_links=0,consent_revision=consent_revision+1,reset_at=?", [.date(Date())])
                 }
             }
         }
+    }
+
+    func cancelMemoryWork() throws {
+        try execute("""
+            DELETE FROM memory_jobs;
+            DELETE FROM memory_records WHERE confirmed=0 AND id IN (
+                SELECT x.memory_id FROM memory_evidence x JOIN memory_preserved p ON p.entry_id=x.entry_id);
+            DELETE FROM memory_preserved;
+            """)
     }
 
     private func currentMemory(_ snapshot: PersonalMemory) throws -> PersonalMemory {

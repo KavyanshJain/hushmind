@@ -219,6 +219,30 @@ final class ReminderCenter: NSObject, ObservableObject {
         }
     }
 
+    func rename(_ id: UUID, title: String) async {
+        guard let store = attachedStore() else { return }
+        do {
+            try await Task.detached { try store.renameTask(id, title: title) }.value
+            await refresh()
+        } catch { report("Couldn’t change the task title.") }
+    }
+
+    func cancel(_ id: UUID) async {
+        guard let store = attachedStore() else { return }
+        do {
+            _ = try await Task.detached { try store.cancelReminder(id: id) }.value
+            await refresh()
+        } catch { report("Couldn’t remove this task.") }
+    }
+
+    func enableAlerts() async {
+        guard let store = attachedStore() else { return }
+        await askForNotifications(ifAttachedTo: store)
+        await refresh()
+    }
+
+    @Published private(set) var canRequestAlerts = false
+
     func done(_ id: UUID) async {
         guard let store = attachedStore() else { return }
         do {
@@ -357,7 +381,7 @@ final class ReminderCenter: NSObject, ObservableObject {
             current[reminder.identifier] = reminder
             future.append(reminder)
         }
-        for task in state.tasks where !task.isDone {
+        for task in state.tasks where !task.isDone && task.alert && task.dueKind == "time" {
             let reminder = ScheduledReminder.task(task.id, task.due)
             current[reminder.identifier] = reminder
             if task.due > now { future.append(reminder) }
@@ -398,6 +422,7 @@ final class ReminderCenter: NSObject, ObservableObject {
             }
         }
         guard self.store === store, !refreshNeeded else { return }
+        canRequestAlerts = !future.isEmpty && authorization == .undecided
         systemProblem = problem
         notice = localProblem ?? systemProblem
     }
@@ -421,7 +446,7 @@ final class ReminderCenter: NSObject, ObservableObject {
             }
             guard action.request.hasPrefix(ScheduledReminder.taskPrefix),
                   let id = UUID(uuidString: String(action.request.dropFirst(ScheduledReminder.taskPrefix.count))),
-                  let task = try store.reminderTask(id), !task.isDone,
+                  let task = try store.reminderTask(id), !task.isDone, task.alert, task.dueKind == "time",
                   task.due.timeIntervalSince1970 == action.timestamp else { return }
             report(nil)
             switch action.action {

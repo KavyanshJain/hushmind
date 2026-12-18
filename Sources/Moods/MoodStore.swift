@@ -192,8 +192,7 @@ extension JournalStore {
     private func readMoodEntryPage(in interval: DateInterval, offset: Int, limit: Int) throws -> [JournalEntry] {
         guard limit > 0 else { return [] }
         return try rows("""
-            SELECT id, created, text, original, kind, status, audio IS NOT NULL, creation_zone
-            FROM entries WHERE created >= ? AND created < ?
+            SELECT \(Self.entryColumns) FROM entries e WHERE created >= ? AND created < ?
             ORDER BY created DESC, rowid DESC LIMIT ? OFFSET ?
             """, [.date(interval.start), .date(interval.end), .integer(Int64(limit)),
                   .integer(Int64(max(0, offset)))], readEntry)
@@ -226,7 +225,7 @@ extension JournalStore {
                 ORDER BY created DESC, id DESC, is_manual DESC LIMIT ? OFFSET ?
             )
             SELECT p.id, p.created, p.is_manual, m.labels, m.intensity, m.note, m.entry_id,
-                f.label, f.quote, f.entry_id
+                f.label, f.quote, f.entry_id, f.state
             FROM page AS p
             LEFT JOIN mood_logs AS m ON p.is_manual = 1 AND m.id = p.id
             LEFT JOIN review_feelings AS f ON p.is_manual = 0 AND f.id = p.id
@@ -243,7 +242,7 @@ extension JournalStore {
                                       intensity: intensity, note: string(row, 5), entryID: UUID(uuidString: string(row, 6)))
                 }
                 return MoodRecord(id: id, date: date, labels: [string(row, 7)], note: string(row, 8),
-                                  entryID: UUID(uuidString: string(row, 9)), isManual: false)
+                                  entryID: UUID(uuidString: string(row, 9)), isManual: false, isInferred: string(row, 10) == "suggested")
             }
     }
 

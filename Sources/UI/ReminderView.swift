@@ -7,6 +7,8 @@ struct JournalTasksView: View {
     @EnvironmentObject private var reminders: ReminderCenter
     @EnvironmentObject private var theme: JournalTheme
     @Environment(\.colorScheme) private var scheme
+    @State private var editing: UUID?
+    @State private var name = ""
     @State private var creating = false
     @State private var showingCompleted = false
 
@@ -24,9 +26,12 @@ struct JournalTasksView: View {
                     .font(.callout)
                     .accessibilityIdentifier("tasks.notice")
             }
+            if reminders.canRequestAlerts {
+                Button("Enable Notifications…") { Task { await reminders.enableAlerts() } }
+            }
             if active.isEmpty {
                 Text("No upcoming tasks").font(.system(size: 25, design: .serif))
-                Text("Add a task here or confirm a reminder from your journal.")
+                Text("Add a task here or write a commitment in your journal.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)
             }
@@ -37,6 +42,12 @@ struct JournalTasksView: View {
                 }
                 .accessibilityIdentifier("tasks.completed")
             }
+        }
+        .alert("Edit task", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { id in
+            TextField("Title", text: $name)
+            Button("Save") { let title = name; Task { await reminders.rename(id, title: title) } }
+                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel", role: .cancel) {}
         }
         .task { await reminders.refresh() }
         .accessibilityIdentifier("tasks.page")
@@ -63,9 +74,9 @@ struct JournalTasksView: View {
             }
             if !task.isDone {
                 HStack(spacing: 8) {
-                    Text(task.due.formatted(date: .abbreviated, time: .shortened))
+                    Label(task.dueDescription, systemImage: task.alert ? "bell" : "calendar")
                         .monospacedDigit()
-                    if task.due < .now { Text("Overdue").foregroundStyle(palette.record) }
+                    if task.dueKind != "date" && task.due < .now { Text("Overdue").foregroundStyle(palette.record) }
                 }
                 .font(.callout)
                 .foregroundStyle(palette.muted)
@@ -81,10 +92,17 @@ struct JournalTasksView: View {
                 }
                 Spacer(minLength: 6)
                 if !task.isDone {
-                    Button("Snooze 10 Min", systemImage: "zzz") { Task { await reminders.snooze(task.id) } }
+                    Menu("Task Actions", systemImage: "ellipsis.circle") {
+                        Button("Edit Title…") { name = task.title; editing = task.id }
+                        Button("Remove Task", role: .destructive) { Task { await reminders.cancel(task.id) } }
+                    }
+                    .menuStyle(.borderlessButton).labelStyle(.iconOnly).fixedSize()
+                    if task.alert {
+                        Button("Snooze 10 Min", systemImage: "zzz") { Task { await reminders.snooze(task.id) } }
                         .buttonStyle(JournalGlassButtonStyle(palette: palette, height: 27))
                         .journalControl("tasks.snooze.\(task.id)")
-                    Button("Reschedule…", systemImage: "calendar") { onReschedule(task) }
+                    }
+                    Button(task.alert ? "Reschedule…" : "Set Reminder…", systemImage: "calendar") { onReschedule(task) }
                         .buttonStyle(JournalGlassButtonStyle(palette: palette, height: 27))
                         .journalControl("tasks.reschedule.\(task.id)")
                     Button("Done", systemImage: "checkmark") { Task { await reminders.done(task.id) } }
@@ -131,47 +149,12 @@ struct ReminderDraft: Identifiable {
     let proposedDate: Date?
 }
 
-struct SavedAppointment: Identifiable {
-    let id: UUID
-    let candidate: ReminderCandidate
-
-    @MainActor
-    static func offer(for id: UUID, in session: JournalSession) async -> SavedAppointment? {
-        guard let entry = await session.entry(id: id) else { return nil }
-        let candidate = await Task.detached(priority: .utility) {
-            ReviewAnalysis.appointment(in: entry.text, created: entry.created, calendar: entry.reviewCalendar)
-        }.value
-        return candidate.map { SavedAppointment(id: id, candidate: $0) }
-    }
-}
-
-extension View {
-    func savedAppointmentSheet(_ offer: Binding<SavedAppointment?>, onDismiss: @escaping () -> Void) -> some View {
-        sheet(item: offer, onDismiss: onDismiss) { appointment in
-            SavedAppointmentView(appointment: appointment)
-        }
-    }
-}
-
-private struct SavedAppointmentView: View {
-    let appointment: SavedAppointment
-    @EnvironmentObject private var reminders: ReminderCenter
-
-    var body: some View {
-        let candidate = appointment.candidate
-        ReminderEditView(draft: ReminderDraft(title: candidate.title, quote: candidate.quote,
-                                               proposedDate: candidate.proposedDate)) { title, due in
-            await reminders.confirm(entryID: appointment.id, source: candidate.quote, title: title, due: due)
-        }
-    }
-}
-
 struct TaskRescheduleView: View {
     let task: JournalTask
     @EnvironmentObject private var reminders: ReminderCenter
 
     var body: some View {
-        ReminderEditView(draft: ReminderDraft(title: task.title, quote: task.source, proposedDate: task.due),
+        ReminderEditView(draft: ReminderDraft(title: task.title, quote: task.source, proposedDate: task.dueKind == "time" ? task.due : nil),
                          isRescheduling: true) { title, due in
             await reminders.reschedule(task.id, to: due, title: title)
         }
@@ -221,7 +204,7 @@ struct ReminderEditView: View {
                     .defaultScrollAnchor(.top)
                     .frame(maxHeight: 68)
             }
-            if draft.proposedDate == nil && !draft.quote.isEmpty {
+            if !isRescheduling && draft.proposedDate == nil && !draft.quote.isEmpty {
                 Text("The date and time are unclear. Choose when you’d like the reminder.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)

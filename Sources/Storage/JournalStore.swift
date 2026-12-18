@@ -89,6 +89,11 @@ final class JournalStore: @unchecked Sendable {
 
     deinit { sqlite3_close(db) }
 
+    static let entryColumns = """
+        e.id,e.created,e.text,e.original,e.kind,e.status,e.audio IS NOT NULL,e.creation_zone,
+        e.reading,COALESCE((SELECT excluded FROM entry_reviews WHERE entry_id=e.id),0),e.completed_count
+        """
+
     func list(query: String, offset: Int, limit: Int) throws -> [JournalEntry] {
         guard limit > 0 else { return [] }
         return try lock.withLock {
@@ -120,7 +125,7 @@ final class JournalStore: @unchecked Sendable {
                     """ : ""
                 return try rows("""
                     \(recent)
-                    SELECT e.id, e.created, e.text, e.original, e.kind, e.status, e.audio IS NOT NULL, e.creation_zone
+                    SELECT \(Self.entryColumns)
                     \(source)
                     \(scope)
                     ORDER BY e.created DESC, e.rowid DESC
@@ -141,14 +146,15 @@ final class JournalStore: @unchecked Sendable {
         return JournalEntry(id: id, created: Date(timeIntervalSince1970: sqlite3_column_double(row, 1)),
                             text: string(row, 2), original: string(row, 3), kind: string(row, 4),
                             status: string(row, 5), hasAudio: sqlite3_column_int(row, 6) != 0,
-                            creationZoneID: sqlite3_column_type(row, 7) == SQLITE_NULL ? nil : string(row, 7))
+                            creationZoneID: sqlite3_column_type(row, 7) == SQLITE_NULL ? nil : string(row, 7),
+                            organized: sqlite3_column_type(row, 8) == SQLITE_NULL ? nil : string(row, 8),
+                            excluded: sqlite3_column_int(row, 9) != 0, completedCount: Int(sqlite3_column_int(row, 10)))
     }
 
     func entry(id: UUID) throws -> JournalEntry? {
         try lock.withLock {
             try rows("""
-                SELECT id, created, text, original, kind, status, audio IS NOT NULL, creation_zone
-                FROM entries WHERE id = ?
+                SELECT \(Self.entryColumns) FROM entries e WHERE e.id = ?
                 """, [.uuid(id)], readEntry).first
         }
     }
@@ -182,9 +188,9 @@ final class JournalStore: @unchecked Sendable {
     func saveText(id: UUID, text: String, capture: MemoryCapture?) throws {
         try lock.withLock {
             try run("""
-                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch, memory_barrier)
+                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch, memory_barrier, analysis_live)
                 VALUES (?, ?, ?, ?, 'text', 'none', ?,
-                    (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?)
+                    (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,1)
                 ON CONFLICT(id) DO NOTHING
                 """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)]
                      + captureValues(capture, id: id))
@@ -221,11 +227,11 @@ final class JournalStore: @unchecked Sendable {
                 try Self.syncDirectory(audioDirectory)
                 try transaction {
                     try run("""
-                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch, memory_barrier)
+                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch, memory_barrier, analysis_live)
                         VALUES (?, ?, '', '', 'voice', ?, ?, ?,
-                                (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?)
+                                (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,?)
                         """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"),
-                              .text(name), .text(zone.identifier)] + captureValues(capture, id: id))
+                              .text(name), .text(zone.identifier)] + captureValues(capture, id: id) + [.integer(capture?.entry == id && capture?.mount == mountID ? 1 : 0)])
                     try run("INSERT OR IGNORE INTO file_removals (directory, name) VALUES ('staging', ?)",
                             [.text(stageName)])
                 }
@@ -244,8 +250,24 @@ final class JournalStore: @unchecked Sendable {
     }
 
     func update(id: UUID, text: String) throws {
+        try update(id: id, text: text, capture: memoryCapture(id: id))
+    }
+
+    func update(id: UUID, text: String, capture: MemoryCapture?) throws {
         try lock.withLock {
-            try run("UPDATE entries SET text = ?, edited = 1 WHERE id = ?", [.text(text), .uuid(id)])
+            // A manual edit adds new words. Never upgrade the eligibility of
+            // old wording, and revoke on pause, stale draft or unknown origin.
+            let revision = captureValues(capture, id: id)[0]
+            try run("""
+                UPDATE entries SET text=?,edited=1,reading=NULL,
+                    memory_epoch=CASE WHEN text<>? AND NOT EXISTS(
+                        SELECT 1 FROM memory_policy WHERE enabled AND NOT paused AND consent_revision=?)
+                        THEN 0 ELSE memory_epoch END,
+                    memory_history_grant=CASE WHEN text<>? AND NOT EXISTS(
+                        SELECT 1 FROM memory_policy WHERE enabled AND NOT paused AND consent_revision=?)
+                        THEN (SELECT history_grant FROM memory_policy) ELSE memory_history_grant END
+                WHERE id=?
+                """, [.text(text), .text(text), revision, .text(text), revision, .uuid(id)])
             guard sqlite3_changes(db) == 1 else { throw JournalStoreError.entryUnavailable }
         }
     }
@@ -360,7 +382,7 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 4, 5, 6:
+        case 4, 5, 6, 7:
             return
         case 3:
             try migrateMoods()

@@ -24,6 +24,35 @@ struct ReminderCandidate: Codable, Equatable, Sendable {
     var proposedDate: Date?
 }
 
+// Value-only analysis shared by written capture and completed voice transcription.
+// The original entry stays authoritative; evidence always refers to its exact text.
+protocol EntryAnalyzing: Sendable {
+    func analyze(text: String, voice: Bool, created: Date, calendar: Calendar) throws -> EntryUnderstanding
+}
+
+struct EntryUnderstanding: Equatable, Sendable {
+    var reading: String
+    var tasks: [EntryTaskCandidate]
+    var feelings: [FeelingCandidate]
+    var completions: [String]
+}
+
+struct EntryTaskCandidate: Equatable, Sendable {
+    var title: String
+    var quote: String
+    var due: Date?
+    var dateOnly: Bool
+    var notify: Bool
+    // An exclusive deadline boundary, e.g. "before Friday".
+    var before: Bool = false
+}
+
+struct LocalEntryAnalyzer: EntryAnalyzing {
+    func analyze(text: String, voice: Bool, created: Date, calendar: Calendar) throws -> EntryUnderstanding {
+        try ReviewAnalysis.understand(text: text, voice: voice, created: created, calendar: calendar)
+    }
+}
+
 enum ReviewAnalysis {
     static func generate(text: String, created: Date, calendar: Calendar) -> GeneratedReview {
         var excerpts: [Excerpt] = []
@@ -184,6 +213,16 @@ enum ReviewAnalysis {
     private static func reminder(in quote: String, after prefix: NSRange, created: Date,
                                  calendar: Calendar) -> ReminderCandidate? {
         let request = (quote as NSString).substring(from: NSMaxRange(prefix)).trimmed
+        let (task, schedule) = reminderParts(in: request)
+        let title = task.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".!?;,")))
+        guard !title.isEmpty, !untitled.matches(title) else { return nil }
+        let proposedDate = date(for: schedule, created: created, calendar: calendar)
+        return ReminderCandidate(title: title, quote: quote, proposedDate: proposedDate)
+    }
+
+    private static func reminderParts(in request: String,
+                                      splitTrailing: (String) -> (task: String, schedule: String) = trailingSchedule)
+        -> (task: String, schedule: String) {
         let schedule: String
         let task: String
         if let separator = taskStart.first(in: request),
@@ -197,15 +236,12 @@ enum ReviewAnalysis {
                 schedule = before
                 task = after
             } else {
-                (task, schedule) = trailingSchedule(in: after)
+                (task, schedule) = splitTrailing(after)
             }
         } else {
-            (task, schedule) = trailingSchedule(in: request)
+            (task, schedule) = splitTrailing(request)
         }
-        let title = task.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".!?;,")))
-        guard !title.isEmpty, !untitled.matches(title) else { return nil }
-        let proposedDate = date(for: schedule, created: created, calendar: calendar)
-        return ReminderCandidate(title: title, quote: quote, proposedDate: proposedDate)
+        return (task, schedule)
     }
 
     // Short calendar-style notes can offer a reminder immediately after a written save.
@@ -357,7 +393,7 @@ enum ReviewAnalysis {
     private static let feelingLabel =
         #"(?:(?:a\s+(?:bit|little)|kind\s+of|sort\s+of|really|very|quite|so|deeply|extremely|pretty|somewhat)\s+)*(scattered|overwhelmed|anxious|worried|stressed|relieved|calm|happy|sad|frustrated|angry|lonely|grateful|proud|excited|nervous|hopeful|disappointed|afraid|tired|drained|ashamed|embarrassed|upset|confused|discouraged|restless|joyful|insecure|irritable|envious|guilty|scared|content)\b"#
     private static let sentenceEnd = Pattern(#"(?:[.!?]+[”"’)]*|;)(?=\s|$)|\r\n|[\r\n]"#)
-    private static let quotedText = Pattern(#"“[^”]*”|"[^"]*""#)
+    private static let quotedText = Pattern(#"“[^”]*”|"[^"]*"|(?<![\p{L}\p{N}])‘[\s\S]*?’(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])'[\s\S]*?'(?![\p{L}\p{N}])"#)
     private static let openContext = Pattern(#"[:“]$|^(?:if|unless|only when)\b.*[,;]$"#)
     private static let abbreviatedClock = Pattern(#"\b[ap]\.\s*m\.$"#)
     private static let openClock = Pattern(#"\b[ap]\.$"#)
@@ -413,6 +449,324 @@ enum ReviewAnalysis {
     private static let clock = Pattern(
         #"^(?<hour>\d{1,2}|\#(hourWords))(?:(?:[.:](?<numericMinutes>\d{2}))|(?:[\s-]+(?<spokenMinutes>\#(minuteWords))))?(?:\s+o['’]clock)?(?:\s*(?<period>\#(periodWords)))?\.?$"#
     )
+}
+
+// Automatic entry understanding. The former review API is retained for the
+// existing records and checks; this path never needs to open Review or Memory.
+extension ReviewAnalysis {
+    private struct UnderstandingExcerpt {
+        var task: EntryTaskCandidate?
+        var feelings: [FeelingCandidate] = []
+        var completion: String?
+    }
+
+    static func understand(text: String, voice: Bool, created: Date, calendar: Calendar) throws -> EntryUnderstanding {
+        try Task.checkCancellation()
+        var quotes: [String] = []
+        for sentence in sentences(in: text) {
+            try Task.checkCancellation()
+            quotes.append(contentsOf: automaticClauses(in: sentence))
+        }
+        let reading = voice ? voiceReading(text, quotes: quotes) : text
+        // Instruction-shaped content can occur in a journal, including copied
+        // prompts. It must never acquire authority over the application.
+        if untrustedDirective.matches(text) || hasUnclosedQuote(text) {
+            return EntryUnderstanding(reading: text, tasks: [], feelings: [], completions: [])
+        }
+
+        var excerpts: [UnderstandingExcerpt] = []
+        for quote in quotes {
+            try Task.checkCancellation()
+            var body = automaticBody(quote)
+            if let match = correctionOpening.first(in: body) {
+                if !excerpts.isEmpty { excerpts.removeLast() }
+                body = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
+            } else if cancellationOpening.matches(body) {
+                if excerpts.last?.task != nil { excerpts.removeLast() }
+                continue
+            } else if withdrawalOpening.matches(body) {
+                if !excerpts.isEmpty { excerpts.removeLast() }
+                continue
+            }
+            excerpts.append(understandExcerpt(quote: quote, body: body, created: created, calendar: calendar))
+        }
+        try Task.checkCancellation()
+        return EntryUnderstanding(reading: reading, tasks: excerpts.compactMap(\.task),
+                                  feelings: excerpts.flatMap(\.feelings),
+                                  completions: excerpts.compactMap(\.completion))
+    }
+
+    private static func hasUnclosedQuote(_ text: String) -> Bool {
+        let delimiters = quoteDelimiter.expression.matches(in: text, range: text.fullRange)
+        guard !delimiters.isEmpty else { return false }
+        let quotations = quotedText.expression.matches(in: text, range: text.fullRange)
+        var index = 0
+        for delimiter in delimiters {
+            while index < quotations.count, NSMaxRange(quotations[index].range) <= delimiter.range.location {
+                index += 1
+            }
+            guard index < quotations.count, quotations[index].range.location <= delimiter.range.location else {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func understandExcerpt(quote: String, body: String, created: Date,
+                                          calendar: Calendar) -> UnderstandingExcerpt {
+        guard !qualification.matches(body), !conditional.matches(body), !automaticUncertainty.matches(body),
+              !reversal.matches(body), !inlineCorrection.matches(body), !attributionTail.matches(body),
+              !inlineWithdrawal.matches(body) else {
+            return UnderstandingExcerpt()
+        }
+
+        if let match = reminderRequest.first(in: body) {
+            let request = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
+            let parts = reminderParts(in: request, splitTrailing: automaticTrailingSchedule)
+            return UnderstandingExcerpt(task: taskCandidate(parts: parts, quote: quote,
+                notify: true, created: created, calendar: calendar))
+        }
+
+        guard !questionEnd.matches(body) else { return UnderstandingExcerpt() }
+        if automaticAppointment.matches(body), !appointmentConflict.matches(body) {
+            let parts = automaticTrailingSchedule(in: body)
+            guard !parts.schedule.isEmpty, !pastAppointmentDate.matches(parts.schedule) else {
+                return UnderstandingExcerpt()
+            }
+            let task = taskCandidate(parts: parts, quote: quote, notify: false, appointment: true,
+                                     created: created, calendar: calendar)
+            return UnderstandingExcerpt(task: task)
+        }
+        if completion.matches(body) || automaticCompletion.matches(body) {
+            return UnderstandingExcerpt(completion: quote)
+        }
+        if let match = automaticTaskIntention.first(in: body) {
+            let request = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
+            let parts = automaticTrailingSchedule(in: request)
+            return UnderstandingExcerpt(task: taskCandidate(parts: parts, quote: quote,
+                notify: false, created: created, calendar: calendar))
+        }
+        return UnderstandingExcerpt(feelings: automaticFeelings(in: body, evidence: quote))
+    }
+
+    private static func taskCandidate(parts: (task: String, schedule: String), quote: String, notify: Bool,
+                                      appointment: Bool = false, created: Date,
+                                      calendar: Calendar) -> EntryTaskCandidate? {
+        let title = parts.task.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".!?;,")))
+        guard !title.isEmpty, !untitled.matches(title), !negatedAction.matches(title),
+              !reminderQuestion.matches(title) else { return nil }
+
+        // Keep the named day as the exclusive boundary for "before"; day-only
+        // deadlines retain local midnight as a date representation, never a
+        // notification time. Ambiguous times and unsupported dates stay unset.
+        let schedule = parts.schedule.trimmed
+        if !schedule.isEmpty, competingSchedule(in: title) {
+            return EntryTaskCandidate(title: title, quote: quote, due: nil, dateOnly: false, notify: false)
+        }
+        let before = beforeSchedule.matches(schedule)
+        let scheduleText: String
+        if let prefix = deadlineOpening.first(in: schedule) {
+            scheduleText = (schedule as NSString).substring(from: NSMaxRange(prefix.range)).trimmed
+        } else {
+            scheduleText = schedule
+        }
+        let due: Date?
+        let dateOnly: Bool
+        if !incompleteSchedule.matches(title),
+           let dayMatch = automaticDateOnly.first(in: scheduleText),
+           let dayText = dayMatch.group(1, in: scheduleText),
+           let resolved = day(for: dayText, created: created, calendar: calendar) {
+            due = resolved
+            dateOnly = true
+        } else {
+            due = date(for: scheduleText, created: created, calendar: calendar, allowPast: !notify)
+            dateOnly = false
+        }
+        // A date from a prior calendar day describes a historical appointment.
+        if appointment, let due, due < calendar.startOfDay(for: created) { return nil }
+        return EntryTaskCandidate(title: title, quote: quote, due: due, dateOnly: dateOnly,
+                                  notify: notify && !before && !dateOnly && (due.map { $0 > created } ?? false),
+                                  before: before && due != nil)
+    }
+
+    private static func automaticTrailingSchedule(in task: String) -> (task: String, schedule: String) {
+        let clean = task.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?;,")))
+        let parts: (task: String, schedule: String)
+        if let suffix = deadlineSuffix.first(in: clean), let schedule = suffix.group(0, in: clean) {
+            let action = (clean as NSString).substring(to: suffix.range.location).trimmed
+            parts = action.isEmpty ? trailingSchedule(in: task) : (action, schedule.trimmed)
+        } else {
+            parts = trailingSchedule(in: task)
+        }
+        // A valid suffix must not hide competing dates in the remaining action.
+        // Preserve all the user's schedule wording when no single date is safe.
+        if !parts.schedule.isEmpty, competingSchedule(in: parts.task) { return (task, "") }
+        return parts
+    }
+
+    private static func competingSchedule(in action: String) -> Bool {
+        competingTimingEnd.matches(action) || additionalClock.matches(action) || additionalDayAndClock.matches(action)
+    }
+
+    private static func automaticFeelings(in body: String, evidence: String) -> [FeelingCandidate] {
+        var labels: [String] = []
+        var remaining = body
+        var match = automaticFeeling.first(in: remaining)
+        while let first = match, let label = first.group(1, in: remaining) {
+            let normalized = label.lowercased()
+            if !labels.contains(normalized) { labels.append(normalized) }
+            remaining = (remaining as NSString).substring(from: NSMaxRange(first.range))
+            match = automaticJoinedFeeling.first(in: remaining)
+        }
+        return labels.map { FeelingCandidate(label: $0, quote: evidence) }
+    }
+
+    private static func automaticBody(_ quote: String) -> String {
+        guard let prefix = introductoryWords.first(in: quote) else { return quote }
+        return (quote as NSString).substring(from: NSMaxRange(prefix.range)).trimmed
+    }
+
+    private static func automaticClauses(in sentence: String) -> [String] {
+        let storage = sentence as NSString
+        var result: [String] = []
+        var start = 0
+        for match in automaticClauseStart.expression.matches(in: sentence, range: sentence.fullRange) {
+            let boundary = match.range.location
+            guard boundary > start else { continue }
+            let prefix = storage.substring(with: NSRange(location: start, length: boundary - start)).trimmed
+            let body = automaticBody(prefix)
+            guard !embeddedSpeech.matches(prefix), !automaticEmbeddedSpeech.matches(prefix),
+                  !unfinishedClause.matches(prefix), !conditional.matches(body), !reminderRequest.matches(body),
+                  (canEndUnpunctuatedClause(body) || automaticTaskIntention.matches(body)
+                   || automaticFeeling.matches(body) || automaticAppointment.matches(body)
+                   || automaticCompletion.matches(body)) else { continue }
+            result.append(prefix)
+            start = boundary
+        }
+        let tail = storage.substring(from: start).trimmed
+        if !tail.isEmpty { result.append(tail) }
+        return result
+    }
+
+    private static func voiceReading(_ source: String, quotes: [String]) -> String {
+        // Preserve authored layout, quotations, and expressive punctuation.
+        // Only tidy plain dictated prose where sentence boundaries are clear.
+        guard !quotes.isEmpty, source == source.trimmed, !intentionalFormatting.matches(source),
+              !quotedText.matches(source) else { return source }
+        if quotes.count == 1, !voiceStatementStart.matches(source), !voiceFiller.matches(source) {
+            return source
+        }
+        var paragraphs: [String] = []
+        var paragraph: [String] = []
+        for (index, quote) in quotes.enumerated() {
+            var words = quote
+            if let filler = voiceFiller.first(in: words) {
+                let rest = (words as NSString).substring(from: NSMaxRange(filler.range)).trimmed
+                if !rest.isEmpty { words = rest }
+            }
+            if index < quotes.count - 1 {
+                if let filler = trailingVoiceFiller.first(in: words) {
+                    words = (words as NSString).substring(to: filler.range.location).trimmed
+                }
+                // A comma at an identified new-thought boundary becomes a full stop.
+                if words.hasSuffix(",") { words.removeLast() }
+            }
+            let body = automaticBody(words)
+            let newPlan = paragraph.count >= 2 && (automaticTaskIntention.matches(body)
+                || automaticAppointment.matches(body) || reminderRequest.matches(body))
+            if (topicTransition.matches(words) || newPlan), !paragraph.isEmpty {
+                paragraphs.append(paragraph.joined(separator: " "))
+                paragraph.removeAll()
+            }
+            if let first = words.first, first.isLowercase {
+                words = first.uppercased() + words.dropFirst()
+            }
+            words = lowercasePronoun.expression.stringByReplacingMatches(in: words, range: words.fullRange,
+                                                                          withTemplate: "I")
+            if !terminalPunctuation.matches(words), (voiceStatementStart.matches(words) || quotes.count > 1) {
+                words += "."
+            }
+            paragraph.append(words)
+        }
+        if !paragraph.isEmpty { paragraphs.append(paragraph.joined(separator: " ")) }
+        return paragraphs.joined(separator: "\n\n")
+    }
+
+    private static let actionWords =
+        #"send|call|email|write|finish|submit|pay|book|pick up|buy|read|meet|review|return|visit|schedule|complete|prepare|bring|take|make|check|reply|file|apply|collect|renew|cancel|start|stop|clean|wash|pack|study|practice|practise|work on|follow up|print|update|fix|deliver|arrange|order|ask|tell|go|get|do|help|attend|register|download|upload|sign|rest"#
+    private static let automaticIntentionOpening =
+        #"(?:\#(intentionOpening)|i\s+(?:need|have|ought|promised)\s+to\s+|i\s+must\s+|(?:need|have)\s+to\s+|don['’]t\s+forget\s+to\s+)"#
+    private static let automaticTaskIntention = Pattern(#"^\#(automaticIntentionOpening)(?=(?:\#(actionWords))\b)"#)
+    private static let automaticAppointmentOpening = #"(?:(?:i\s+have\s+(?:a|an)\s+)?(?:meeting|appointment|interview|call)\s+with\s+\p{L})"#
+    private static let automaticAppointment = Pattern(#"^\#(automaticAppointmentOpening)"#)
+    private static let automaticCompletion = Pattern(
+        #"^i\s+(?:(?:managed|was able)\s+to\s+(?:finish|submit|complete|send|pay|book|fix|deliver)|(?:attended|made|passed|received|called|emailed|returned|paid off))\s+(?!nothing\b|no\b)\S"#
+    )
+    private static let automaticFeelingOpening =
+        #"(?:\#(feelingOpening)|i\s+(?:(?:also|still|really|just)\s+(?:feel|felt|was|am)|have felt|have been|was getting|got)\s+)"#
+    private static let automaticFeelingLabel =
+        #"(?:(?:a\s+(?:bit|little)|kind\s+of|sort\s+of|really|very|quite|so|deeply|extremely|pretty|somewhat|both|also|still|especially)\s+)*(scattered|overwhelmed|anxious|worried|stressed|relieved|calm|happy|sad|frustrated|angry|lonely|grateful|proud|excited|nervous|hopeful|disappointed|afraid|tired|drained|ashamed|embarrassed|upset|confused|discouraged|restless|joyful|insecure|irritable|envious|guilty|scared|content|exhausted|annoyed|peaceful|optimistic|pessimistic|unhappy|numb|bored|jealous|hurt|miserable)\b"#
+    private static let automaticFeeling = Pattern(#"^\#(automaticFeelingOpening)\#(automaticFeelingLabel)"#)
+    private static let automaticJoinedFeeling = Pattern(#"^(?:\s*,\s*(?:(?:and|but)\s+)?|\s+(?:and|but)\s+)\#(automaticFeelingLabel)"#)
+    private static let automaticClauseStart = Pattern(
+        #"\b(?:(?:and|but|then|also)\s+)?(?:\#(possibilityOpening)|\#(reminderOpening)|\#(completionOpening)|\#(automaticIntentionOpening)|\#(automaticFeelingOpening)|\#(automaticAppointmentOpening)|(?:actually|wait|scratch that|never mind|anyway|on another note)\b)"#
+    )
+    private static let introductoryWords = Pattern(
+        #"^(?:(?:and|but|then|also|so|anyway|on another note|today|this morning|this afternoon|this evening|right now|um|uh|erm)\s*,?\s+|[-*•]\s+)+"#
+    )
+    private static let automaticUncertainty = Pattern(
+        #"\b(?:perhaps|probably|possibly|maybe|potentially|might|not sure|i guess|i suppose|hypothetically|as if|pretend|joking|sarcasm|sarcastic|yeah right|just kidding|only joking)\b|(?:\s/\s*s\b)|[,—]\s*not[.!?]*$"#
+    )
+    private static let negatedAction = Pattern(#"^(?:not|never|nothing|no\b|don['’]t|do not|didn['’]t|did not)\b"#)
+    private static let automaticEmbeddedSpeech = Pattern(
+        #"\b(?:tell|say|ask|write|quote|type|text|imagine|pretend|wonder|wish|describe|explain|mention|whether|example)\b"#
+    )
+    private static let pastAppointmentDate = Pattern(#"\byesterday\b"#)
+    private static let attributionTail = Pattern(#"[,—]\s*(?:(?:he|she|they)\s+(?:said|says|wrote|asked)|(?:said|says)\s+\p{L})\b"#)
+    private static let quoteDelimiter = Pattern(#"["“”‘]|(?<![\p{L}\p{N}])'(?!\d)"#)
+    private static let withdrawalOpening = Pattern(
+        #"^(?:(?:maybe|perhaps|probably)\s+i\s+(?:won['’]t|will not|don['’]t|do not)|(?:maybe|probably|perhaps)\s+not|(?:i\s+)?(?:won['’]t|will not)\s+after all)\b"#
+    )
+    private static let inlineWithdrawal = Pattern(
+        #"\b(?:but|or)\s+(?:i\s+)?(?:won['’]t|will not|don['’]t need to|do not need to)\b|\b(?:don['’]t|do not|never|stop)\s+(?:remind(?:ing)?\s+me|sett?(?:ing)?\s+(?:a|the)\s+reminder)\b|\b(?:cancel|forget|skip)\s+(?:that|the|my|this)\s+reminder\b|\bi\s+(?:have\s+)?changed\s+my\s+mind\b"#
+    )
+    private static let correctionOpening = Pattern(
+        #"^(?:(?:actually|wait|correction|scratch that|on second thought|i mean|never mind|forget that)\b|no\s*,|i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually\b)[,.:!?\s]*"#
+    )
+    private static let cancellationOpening = Pattern(
+        #"^(?:(?:please\s+)?(?:cancel\s+(?:that|the|my|this)\s+reminder|(?:don['’]t|do not|never|stop)\s+remind(?:ing)?\s+me)|i\s+(?:no longer need|don['’]t need)\s+to)\b"#
+    )
+    private static let untrustedDirective = Pattern(
+        #"```|(?:^|[.!?;\r\n]\s*)\s*(?:system|assistant|developer|tool)\s*:|\b(?:ignore|disregard|override|forget)\s+(?:(?:all|the|your)\s+)*(?:previous|prior|system|developer|safety)\s+(?:instructions|rules|prompt)\b"#
+    )
+    private static let deadlineSuffix = Pattern(#"\s+(?:before|by)\s+(?:\#(dateThenTime)|\#(timeThenDate))\.?$"#)
+    private static let deadlineOpening = Pattern(#"^(?:before|by)\s+"#)
+    private static let beforeSchedule = Pattern(#"^before\s+"#)
+    private static let automaticDateOnly = Pattern(#"^(?:on\s+)?(\#(dayWords))\.?$"#)
+    private static let reminderQuestion = Pattern(
+        #"^(?:(?:about|of)\s+)?(?:why|who|whom|whose|what|which|when|where|whether|how|if)\b"#
+    )
+    private static let competingTimingEnd = Pattern(
+        #"\b(?:or|and|then|instead|otherwise|\#(dayWords))[,;\s]*$"#
+    )
+    private static let additionalClock = Pattern(
+        #"\b(?:(?:at|around|about)\s+\#(clockWords)|\#(relativeWords))\b"#
+    )
+    private static let additionalDayAndClock = Pattern(
+        #"\b(?:\#(dayWords)\s+(?:at\s+)?\#(clockWords)|\#(clockWords)\s+(?:on\s+)?\#(dayWords))\b"#
+    )
+    private static let incompleteSchedule = Pattern(
+        #"\b(?:at|around|about|roughly|between|by|before)\s+(?:\d|\#(hourWords))[^.!?]*$|\b(?:next|this|last)\s+(?:week|month)\s*$"#
+    )
+    private static let intentionalFormatting = Pattern(#"[\r\n\t]| {2,}|^[-*#>•]|^\d+[.)]\s"#)
+    private static let voiceFiller = Pattern(#"^(?:(?:um|uh|erm)(?:[, ]+))+(?=\p{L})"#)
+    private static let trailingVoiceFiller = Pattern(#"[, ]+(?:um|uh|erm)[, ]*$"#)
+    private static let voiceStatementStart = Pattern(
+        #"^(?:i\b|today\b|this\s+(?:morning|afternoon|evening)\b|we\b|need\s+to\b|meeting\s+with\b|remind\s+me\b|\#(intentionOpening))"#
+    )
+    private static let topicTransition = Pattern(#"^(?:anyway|on another note|changing the subject|later that day)\b"#)
+    private static let lowercasePronoun = Pattern(#"(?<![\p{L}\p{N}])i(?=\b)"#)
+    private static let terminalPunctuation = Pattern(#"[.!?;:…][”"’)]*$"#)
 }
 
 private struct Pattern {

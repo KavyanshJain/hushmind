@@ -9,7 +9,7 @@ extension JournalStore {
         try execute("PRAGMA cache_size=2")
         try check(sqlite3_set_authorizer(db, { _, operation, key, value, _, _ in
             if operation == SQLITE_PRAGMA, let key, let value, String(cString: key) == "user_version",
-               String(cString: value) == "6" {
+               String(cString: value) == "7" {
                 if CommandLine.arguments[2] == "denied" { return SQLITE_DENY }
                 if CommandLine.arguments[2] == "interrupt" { _exit(84) }
             }
@@ -22,8 +22,8 @@ extension JournalStore {
     }
 }
 
-private func check(_ condition: @autoclosure () throws -> Bool, _ line: Int = #line) throws {
-    guard try condition() else { fatalError("Failed integrity check at line \(line)") }
+func check(_ condition: @autoclosure () throws -> Bool, _ line: Int = #line, file: StaticString = #fileID) throws {
+    guard try condition() else { fatalError("Failed integrity check in \(file) at line \(line)") }
 }
 
 private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws {
@@ -48,6 +48,11 @@ private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws
         case "fresh":
             try JournalStore(root: root).initialBoundary(root)
             try JournalStore(root: root).scopedDecisions()
+        case "v6":
+            try JournalStore(root: root).migratedHistory()
+            try JournalStore(root: root).verifyRegrant()
+        case "grants":
+            try JournalStore.testHistoryGrants(root)
         case "v5":
             try JournalStore(root: root).legacy()
             let opened = try JournalStore(root: root)
@@ -88,32 +93,32 @@ private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws
 }
 
 extension JournalStore {
-    fileprivate func scalar(_ sql: String) throws -> String {
+    func scalar(_ sql: String) throws -> String {
         try rows(sql, []) { string($0, 0) }.first ?? ""
     }
 
-    fileprivate func create(_ text: String, _ links: [MemorySource] = [], event: String? = nil,
-                            from: Date? = nil, until: Date? = nil) throws {
+    func create(_ text: String, _ links: [MemorySource] = [], event: String? = nil,
+                from: Date? = nil, until: Date? = nil) throws {
         try applyMemory(.create(text: text, sources: links, event: event, validFrom: from,
                                 validUntil: until, epoch: memorySettings().epoch))
     }
 
-    fileprivate func items(_ query: String = "") throws -> [PersonalMemory] {
+    func items(_ query: String = "") throws -> [PersonalMemory] {
         try memories(query: query, offset: 0, limit: 100)
     }
 
-    fileprivate func sources(_ query: String = "") throws -> [MemorySource] {
+    func sources(_ query: String = "") throws -> [MemorySource] {
         try memorySources(query: query, offset: 0, limit: 100)
     }
 
-    fileprivate func capture(_ text: String) throws -> UUID {
+    func capture(_ text: String) throws -> UUID {
         let id = UUID()
         try saveText(id: id, text: text)
         return id
     }
 
     fileprivate func recovery() throws {
-        try check(scalar("PRAGMA user_version") == "6")
+        try check(scalar("PRAGMA user_version") == "7")
         try check(scalar("SELECT v FROM memory_search_config WHERE k='secure-delete'") == "1")
         try check(items("Persisted").first?.version == 1 && items("Interrupted").isEmpty)
         let work = try beginMemoryJob()!
@@ -385,7 +390,7 @@ extension JournalStore {
         try run("UPDATE entries SET created=? WHERE id=?", [.date(.distantFuture), .uuid(pending.id)])
         try check(!queueMemoryJob(sourceID: pending.id))
         try check(!queueMemoryJob(sourceID: capture("Old route")))
-        try check(queueMemoryJob(sourceID: capture("Fresh v6")))
+        try check(queueMemoryJob(sourceID: capture("Fresh current capture")))
         try applyMemory(.permissions(allowHistory: false, epoch: settings.epoch))
         try rebuildMemoryIndex()
         try check(items("Ticket").isEmpty && items("Authoritative")[0].lastEdit == .edit)

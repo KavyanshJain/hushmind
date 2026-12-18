@@ -15,7 +15,7 @@ compiler=(xcrun swiftc -swift-version 6 -module-cache-path "$PWD/.build/integrit
 "${compiler[@]}" "$scratch"/v4/*.swift Tests/MemoryIntegrity/SeedV4.swift -o "$scratch/seed"
 "$scratch/seed" "$scratch/vault"
 "${compiler[@]}" "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift \
-    -D MEMORY_INTEGRITY_TEST Tests/MemoryIntegrity/Checks.swift -o "$scratch/checks"
+    -D MEMORY_INTEGRITY_TEST Tests/MemoryIntegrity/{Checks,HistoryGrants}.swift -o "$scratch/checks"
 check_v4() {
   local result
   result="$(sqlite3 "$scratch/vault/Journal.sqlite3" "
@@ -62,3 +62,33 @@ status=0
 check_v5
 echo "PASS v5 atomicity after failure and process death"
 "$scratch/checks" "$scratch/legacy" v5
+
+mkdir "$scratch/v6" "$scratch/previous" "$scratch/grants"
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+  git show "dbcd724971e4568214e11aa0fafbb7b5c7c72099:$name" > "$scratch/v6/$(basename "$name")"
+done
+"${compiler[@]}" "$scratch"/v6/*.swift Tests/MemoryIntegrity/SeedV6.swift -o "$scratch/seed6"
+"$scratch/seed6" "$scratch/previous"
+check_v6() {
+  local result
+  result="$(sqlite3 "$scratch/previous/Journal.sqlite3" "
+      PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;
+      SELECT count(*) FROM entries; SELECT count(*) FROM memory_records;
+      SELECT history FROM memory_policy; SELECT count(token) FROM memory_jobs;
+      SELECT count(*) FROM memory_manual_links; SELECT count(*) FROM review_feelings;
+      SELECT count(*) FROM entries WHERE status='processing';
+      SELECT count(*) FROM pragma_table_info('entries') WHERE name='memory_history_grant';
+      SELECT count(*) FROM pragma_table_info('memory_policy') WHERE name='history_grant';
+      SELECT count(*) FROM sqlite_master WHERE name IN ('declined_tasks','entry_analysis_jobs');")"
+  [[ "$result" == $'6\nok\n8\n3\n1\n1\n1\n2\n1\n0\n0\n0' ]]
+}
+check_v6
+"$scratch/checks" "$scratch/previous" denied
+check_v6
+status=0
+"$scratch/checks" "$scratch/previous" interrupt || status=$?
+[[ "$status" == 84 ]]
+check_v6
+echo "PASS v6 atomicity after failure and process death"
+"$scratch/checks" "$scratch/previous" v6
+"$scratch/checks" "$scratch/grants" grants

@@ -10,6 +10,7 @@ struct MoodRecord: Identifiable, Sendable, Equatable {
     var note = ""
     var entryID: UUID?
     var isManual = true
+    var isInferred = false
 }
 
 struct MoodDay: Sendable {

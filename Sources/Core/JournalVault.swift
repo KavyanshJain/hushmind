@@ -121,6 +121,9 @@ final class JournalVault: @unchecked Sendable {
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
+        #if HUSHMIND_QA && KEYCHAIN_PROBE
+        print("QA key lookup status", status)
+        #endif
         if status == errSecSuccess, let data = result as? Data { return data }
         guard status == errSecItemNotFound else { throw VaultError.locked }
         guard !existing else { throw VaultError.missingKey }

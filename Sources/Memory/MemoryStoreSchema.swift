@@ -33,14 +33,25 @@ extension JournalStore {
 
     func migrateMemory() throws {
         let version = try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first
-        guard version == 4 || version == 5 else { return }
+        guard let version, (4...6).contains(version) else { return }
         try transaction {
             if version == 4 { try createMemoryTables() }
             if version == 5 {
                 try execute("DROP VIEW memory_visible; DROP VIEW memory_allowed;")
             }
-            try createConsentBoundary()
-            try execute("PRAGMA user_version = 6")
+            if version < 6 {
+                try createConsentBoundary()
+            } else {
+                try execute("""
+                    DROP VIEW memory_visible;
+                    DROP VIEW memory_linked;
+                    DROP VIEW memory_allowed;
+                    DROP VIEW memory_selectable;
+                    """)
+            }
+            try createHistoryGrants()
+            try migrateEntryProcessing()
+            try execute("PRAGMA user_version = 7")
         }
     }
 
@@ -177,11 +188,43 @@ extension JournalStore {
             CREATE TRIGGER memory_preserved_restricted AFTER UPDATE OF excluded ON entry_reviews WHEN new.excluded=1 BEGIN
                 DELETE FROM memory_preserved WHERE entry_id=new.entry_id;
             END;
+            """)
+    }
+
+    private func createHistoryGrants() throws {
+        // v6 could not distinguish historical entries saved before the grant
+        // from those saved later during a pause. Keep proven live captures
+        // and every explicit link, but require renewed historical consent.
+        guard let history = try rows("SELECT history FROM memory_policy", [], { sqlite3_column_int($0, 0) }).first else {
+            throw JournalStoreError.database(SQLITE_CORRUPT)
+        }
+        if history != 0 {
+            try cancelMemoryWork()
+            try execute("""
+                UPDATE memory_policy SET history=0, consent_revision=consent_revision+1,
+                    legacy_links=legacy_links OR EXISTS(
+                        SELECT 1 FROM memory_evidence x JOIN entries e ON e.id=x.entry_id
+                        LEFT JOIN memory_manual_links g ON g.memory_id=x.memory_id AND g.entry_id=x.entry_id
+                        WHERE g.memory_id IS NULL AND e.memory_epoch<>memory_policy.epoch);
+                """)
+        }
+        // Stamp unproven captures at insertion, including recovery/imports.
+        // A stale ticket cannot benefit from a grant made while the save was
+        // pending. Delayed transcription never changes the stamp. Manual edits may tighten it.
+        try execute("""
+            ALTER TABLE memory_policy ADD COLUMN history_grant INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE entries ADD COLUMN memory_history_grant INTEGER NOT NULL DEFAULT 0;
+            CREATE TRIGGER memory_history_capture AFTER INSERT ON entries
+            WHEN new.memory_epoch=0 AND (SELECT history FROM memory_policy) BEGIN
+                UPDATE entries SET memory_history_grant=(SELECT history_grant FROM memory_policy)
+                WHERE rowid=new.rowid;
+            END;
 
             -- Only deliberate manual selection may cross the history boundary.
             CREATE VIEW memory_selectable AS
                 SELECT e.id,e.rowid AS rowid,e.memory_revision,e.text,e.created,e.kind,
-                    (SELECT history OR e.memory_epoch=epoch FROM memory_policy) AS allowed,
+                    (SELECT e.memory_epoch=epoch OR (history AND history_grant>e.memory_history_grant)
+                     FROM memory_policy) AS allowed,
                     (SELECT consent_revision FROM memory_policy) AS consent_revision,e.memory_barrier
                 FROM entries e WHERE e.text<>''
                   AND NOT EXISTS(SELECT 1 FROM entry_reviews r WHERE r.entry_id=e.id AND r.excluded=1)

@@ -728,14 +728,14 @@ private struct MemoryPrivacy: View {
             Text("Memory stays on this Mac. You can always save memories yourself.")
                 .font(.callout)
                 .foregroundStyle(palette.muted)
-            Toggle("Allow automatic processing of new entries", isOn: Binding(get: { settings.enabled }, set: { enabled in
+            Toggle("Allow automatic memory for new entries", isOn: Binding(get: { settings.enabled }, set: { enabled in
                 Task { await center.change(.permissions(enabled: enabled, epoch: settings.epoch)) }
             }))
             .journalControl("memory.automatic")
-            Text("This Lab saves memories manually. This preference records when future processing may start.")
+            Text("This Lab saves memories manually. These settings apply to future memory learning. Journal reading, tasks and Moodlets work independently.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
-            Toggle("Pause automatic processing", isOn: Binding(get: { settings.paused }, set: { paused in
+            Toggle("Pause automatic memory", isOn: Binding(get: { settings.paused }, set: { paused in
                 Task { await center.change(.permissions(paused: paused, epoch: settings.epoch)) }
             }))
             .journalControl("memory.pause")
@@ -743,7 +743,7 @@ private struct MemoryPrivacy: View {
                 Task { await center.change(.permissions(allowHistory: history, epoch: settings.epoch)) }
             }))
             .journalControl("memory.history")
-            Text("Includes entries from before activation, during pauses and before a reset. You can still choose individual entries with this off.")
+            Text("Turning this on authorises existing entries, including those saved during pauses or before a reset. Later entries saved while paused or off stay private until you turn history off and on again. Upgrading from build 7 clears the old history grant.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             if !settings.allowHistory && settings.hasLegacyLinks {

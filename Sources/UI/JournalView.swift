@@ -66,11 +66,7 @@ struct JournalView: View {
         .frame(minWidth: 720, minHeight: 470)
         .sheet(isPresented: $presentWriter) { EntryEditor(entry: nil) }
         .sheet(item: $presentedEntry) { presentation in
-            if presentation.review {
-                EntryReviewView(entry: presentation.entry)
-            } else {
-                EntryEditor(entry: presentation.entry, evidence: presentation.evidence)
-            }
+            EntryEditor(entry: presentation.entry, evidence: presentation.evidence)
         }
         .sheet(item: $reschedule) { TaskRescheduleView(task: $0) }
         .onChange(of: page) { _, page in
@@ -111,6 +107,8 @@ struct JournalView: View {
                 Task { await showSource(id, evidence: quote, requireCurrentText: true) }
             }, didExcludeSource: {
                 session.moods.reload()
+                session.refresh()
+                Task { await session.reminders.refresh() }
             })
             .onChange(of: reviews.moodletsRevision) { session.memory.invalidate() }
         #endif
@@ -406,16 +404,6 @@ struct JournalView: View {
             .accessibilityHint("Open entry")
             .journalControl("journal.entry.\(entry.id)")
 
-            Button("Review entry", systemImage: "text.magnifyingglass") {
-                presentedEntry = EntryPresentation(entry: entry, review: true)
-            }
-            .buttonStyle(JournalGlassButtonStyle(palette: palette, height: 27))
-            .font(.system(size: 11, weight: .medium))
-            .fixedSize()
-            .padding(.top, 6)
-            .help("Review the saved entry")
-            .accessibilityLabel("Review entry from \(entry.created.formatted(date: .abbreviated, time: .shortened))")
-            .journalControl("journal.reviewEntry.\(entry.id)")
         }
     }
 
@@ -484,7 +472,6 @@ private enum JournalPage {
 
 private struct EntryPresentation: Identifiable {
     let entry: JournalEntry
-    var review = false
     var evidence: String?
     var id: UUID { entry.id }
 }
@@ -558,7 +545,7 @@ private func voiceStatus(_ entry: JournalEntry) -> String? {
 }
 
 private func entryPreview(_ entry: JournalEntry) -> String {
-    if !entry.text.isEmpty { return String(entry.text.prefix(400)) }
+    if !entry.reading.isEmpty { return String(entry.reading.prefix(600)) }
     switch entry.status {
     case "pending": return "Saved voice note. Transcript queued."
     case "processing": return "Your transcript is on its way."
@@ -584,21 +571,20 @@ private struct EntryEditor: View {
     @State private var showingOriginal = false
     @State private var deleting = false
     @State private var saving = false
-    @State private var reviewing = false
-    @State private var appointment: SavedAppointment?
+    @State private var excluding = false
     @State private var error: String?
 
     init(entry: JournalEntry?, evidence: String? = nil) {
         self.entry = entry
         self.evidence = evidence
-        _draft = State(initialValue: entry?.text ?? "")
+        _draft = State(initialValue: entry?.reading ?? "")
     }
 
     private var palette: JournalPalette { theme.palette(scheme) }
     private var current: JournalEntry? { session.entries.first { $0.id == entry?.id } ?? entry }
     private var isVoice: Bool { current?.kind == "voice" }
     private var canSave: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft != current?.text && !showingOriginal
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft != current?.reading && !showingOriginal
     }
 
     var body: some View {
@@ -610,11 +596,6 @@ private struct EntryEditor: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if let current {
-                    Button("Review entry", systemImage: "text.magnifyingglass") { reviewing = true }
-                        .buttonStyle(JournalGlassButtonStyle(palette: palette))
-                        .keyboardShortcut("r", modifiers: [.command, .shift])
-                        .help("Review the saved entry")
-                        .journalControl("entry.review")
                     entryMenu(current)
                 }
             }
@@ -623,15 +604,11 @@ private struct EntryEditor: View {
                 .font(.system(size: 37, design: .serif))
                 .tracking(-1.1)
                 .accessibilityAddTraits(.isHeader)
-            if let current, !current.original.isEmpty {
-                Picker("Text version", selection: $showingOriginal) {
-                    Text(current.text == current.original ? "Entry" : "Edited entry").tag(false)
-                    Text(isVoice ? "Original transcript" : "Original text").tag(true)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 290)
-                .accessibilityLabel("Text version")
+            if showingOriginal {
+                Button("Back to reading") { showingOriginal = false }
+            } else if let current, current.excluded {
+                Label("Private · excluded from analysis", systemImage: "lock")
+                    .font(.callout).foregroundStyle(palette.muted)
             }
             if let evidence, !evidence.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -713,18 +690,26 @@ private struct EntryEditor: View {
         .onAppear { editing = current == nil }
         #if HUSHMIND_LAB
         .task(id: newID) {
-            if current == nil, draft.isEmpty {
+            if let current {
+                let initial = await session.beginCapture(current.id)
+                if draft == current.reading && !Task.isCancelled { capture = initial }
+            } else if draft.isEmpty {
                 let initial = await session.beginCapture(newID)
                 if draft.isEmpty && !Task.isCancelled { capture = initial }
             }
         }
         #endif
         .onDisappear { session.stopPlayback() }
-        .savedAppointmentSheet($appointment) { dismiss() }
-        .sheet(isPresented: $reviewing) {
-            if let current { EntryReviewView(entry: current) }
+        #if HUSHMIND_LAB
+        .confirmationDialog("Exclude this entry from analysis?", isPresented: $excluding) {
+            Button("Exclude Entry", role: .destructive) {
+                if let current { changePrivacy(current, excluded: true) }
+            }
+        } message: {
+            Text("This removes linked memories, automatic reading, inferred Moodlets and untouched automatic tasks and alerts. Your original, edits and search stay available.")
         }
-        .onChange(of: current?.text) { oldValue, newValue in
+        #endif
+        .onChange(of: current?.reading) { oldValue, newValue in
             if draft == (oldValue ?? "") { draft = newValue ?? "" }
         }
         .confirmationDialog("Delete this entry?", isPresented: $deleting) {
@@ -770,6 +755,18 @@ private struct EntryEditor: View {
 
     private func entryMenu(_ current: JournalEntry) -> some View {
         Menu("Entry Actions", systemImage: "ellipsis.circle") {
+            if !current.original.isEmpty {
+                Button(isVoice ? "Original Transcript" : "Original Wording", systemImage: "doc.text") {
+                    showingOriginal = true
+                }
+            }
+            #if HUSHMIND_LAB
+            Button(current.excluded ? "Allow Local Analysis" : "Exclude from Analysis…", systemImage: "lock") {
+                if current.excluded { changePrivacy(current, excluded: false) } else { excluding = true }
+            }
+            .disabled(draft != current.reading || saving)
+            Divider()
+            #endif
             Button("Delete Entry…", systemImage: "trash", role: .destructive) { deleting = true }
         }
         .menuStyle(.borderlessButton)
@@ -777,7 +774,17 @@ private struct EntryEditor: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Entry Actions")
+        .journalControl("entry.actions")
     }
+
+    #if HUSHMIND_LAB
+    private func changePrivacy(_ entry: JournalEntry, excluded: Bool) {
+        Task {
+            if await session.setExcluded(entry, excluded: excluded) { dismiss() }
+            else { error = "Couldn’t change privacy. Try again." }
+        }
+    }
+    #endif
 
     private func voiceNotice(_ current: JournalEntry) -> some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -799,7 +806,6 @@ private struct EntryEditor: View {
     }
 
     private var saveLabel: String {
-        if appointment != nil { return "Saved" }
         if saving { return "Saving…" }
         return current == nil ? "Save Entry" : "Save Changes"
     }
@@ -813,17 +819,17 @@ private struct EntryEditor: View {
         Task {
             let saved: Bool
             if let entry {
+                #if HUSHMIND_LAB
+                saved = await session.update(entry, text: text, capture: capture)
+                #else
                 saved = await session.update(entry, text: text)
+                #endif
             } else {
                 #if HUSHMIND_LAB
                 saved = await session.saveText(text, id: newID, capture: capture)
                 #else
                 saved = await session.saveText(text, id: newID)
                 #endif
-            }
-            if saved, entry == nil, let offer = await SavedAppointment.offer(for: newID, in: session) {
-                appointment = offer
-                return
             }
             saving = false
             if saved {

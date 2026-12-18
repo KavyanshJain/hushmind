@@ -32,6 +32,8 @@ final class JournalSession: ObservableObject {
     private var vault: JournalVault?
     private var readTask: Task<Void, Never>?
     private var processing: Task<Void, Never>?
+    private var analyzing: Task<Void, Never>?
+    private var analysisRequested = false
     private var checkQueueAgain = false
     private var recordTimer: Timer?
     private var retentionTimer: Timer?
@@ -132,6 +134,7 @@ final class JournalSession: ObservableObject {
                 refresh()
                 prune()
                 activateRetentionTimer()
+                processEntries()
                 processPending()
             } catch { report(error) }
             opening = false
@@ -191,19 +194,23 @@ final class JournalSession: ObservableObject {
             try await Task.detached(priority: .userInitiated) { try store.saveText(id: id, text: text, capture: capture) }.value
             memory.invalidate()
             refresh()
+            processEntries()
             return true
         }
         catch { report(error); return false }
     }
 
-    func update(_ entry: JournalEntry, text: String) async -> Bool {
+    func update(_ entry: JournalEntry, text: String, capture: MemoryCapture? = nil) async -> Bool {
         guard !shuttingDown, let store else { return false }
         pendingStoreOperations += 1
         defer { pendingStoreOperations -= 1 }
         do {
-            try await Task.detached(priority: .userInitiated) { try store.update(id: entry.id, text: text) }.value
+            try await Task.detached(priority: .userInitiated) { try store.update(id: entry.id, text: text, capture: capture) }.value
             memory.invalidate()
             refresh()
+            moods.reload()
+            Task { await reminders.refresh() }
+            processEntries()
             return true
         }
         catch { report(error); return false }
@@ -233,6 +240,7 @@ final class JournalSession: ObservableObject {
             catch { report(error) }
             memory.invalidate()
             refresh()
+            moods.reload()
             await reminders.refresh()
         }
     }
@@ -322,6 +330,66 @@ final class JournalSession: ObservableObject {
         }
     }
 
+    func setExcluded(_ entry: JournalEntry, excluded: Bool) async -> Bool {
+        guard !shuttingDown, let store else { return false }
+        pendingStoreOperations += 1
+        defer { pendingStoreOperations -= 1 }
+        do {
+            _ = try await Task.detached {
+                try store.setReviewExcluded(id: entry.id, excluded: excluded)
+            }.value
+            memory.invalidate()
+            moods.reload()
+            refresh()
+            if !excluded { processEntries() }
+            await reminders.refresh()
+            return true
+        } catch { report(error); return false }
+    }
+
+    // One short-lived drain per burst. A save racing the last empty read
+    // requests another pass. No analysis, polling or DB access on the UI thread.
+    private func processEntries() {
+        guard !shuttingDown, let store else { return }
+        #if HUSHMIND_QA
+        if ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "automaticSeed" { return }
+        #endif
+        guard analyzing == nil else { analysisRequested = true; return }
+        analysisRequested = false
+        analyzing = Task {
+            defer {
+                analyzing = nil
+                if analysisRequested { processEntries() }
+            }
+            do {
+                while !Task.isCancelled && !shuttingDown {
+                    let batch = Task.detached(priority: .utility) {
+                        for _ in 0..<8 {
+                            try Task.checkCancellation()
+                            guard let job = try store.nextAnalysis() else { return true }
+                            try store.commitAnalysis(job, job.run())
+                        }
+                        return false
+                    }
+                    let empty = try await withTaskCancellationHandler {
+                        try await batch.value
+                    } onCancel: { batch.cancel() }
+                    guard !shuttingDown else { return }
+                    refresh()
+                    moods.reload()
+                    await reminders.refresh()
+                    if empty { break }
+                }
+            } catch is CancellationError { }
+            catch {
+                refresh()
+                moods.reload()
+                await reminders.refresh()
+                message = "Your entry is saved. Local processing will retry when you reopen the journal."
+            }
+        }
+    }
+
     private func processPending() {
         guard !shuttingDown, !processingPaused, let store else { return }
         // A save or retry can finish while the worker awaits its last empty claim.
@@ -346,6 +414,7 @@ final class JournalSession: ObservableObject {
                         try Task.checkCancellation()
                         try await Task.detached(priority: .utility) { try store.complete(job, text: transcript) }.value
                         memory.invalidate()
+                        processEntries()
                         prune()
                     } catch {
                         if Task.isCancelled { try await Task.detached { try store.release(job) }.value }
@@ -445,7 +514,9 @@ final class JournalSession: ObservableObject {
         if [.recording, .paused].contains(captureState), !(await saveRecording(transcribe: false)) {
             shuttingDown = false; return false
         }
+        analyzing?.cancel()
         processing?.cancel(); await processing?.value
+        await analyzing?.value
         readTask?.cancel(); await readTask?.value
         retentionTimer?.invalidate()
         while pendingStoreOperations > 0 { try? await Task.sleep(for: .milliseconds(15)) }

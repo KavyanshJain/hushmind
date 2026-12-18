@@ -166,6 +166,19 @@ struct ReminderChecks {
         try check(try JournalStore(root: directory).reminderTask(manual.id) == manual, "Manual task survives reopen")
         await reopened.done(manual.id)
         try check(reopened.tasks.first?.isDone == true, "Manual task supports Done")
+        let auto = UUID()
+        let beforePermission = notifications.authorizationRequests
+        try reopenedStore.saveText(id: auto, text: "I need to call Maya. Remind me tomorrow at 5 PM to call Maya. Meeting with Alex at 11am tomorrow.")
+        while let job = try reopenedStore.nextAnalysis() { try reopenedStore.commitAnalysis(job, job.run()) }
+        await reopened.refresh()
+        await reopened.refresh()
+        let extracted = reopened.tasks.filter { $0.entryID == auto }
+        try check(extracted.count == 2 && extracted.filter(\.alert).count == 1, "Silent event and one explicit request")
+        try check(notifications.queued.count == 1 && notifications.authorizationRequests == beforePermission,
+                  "Only explicit intent alerts, no permission changes")
+        _ = try reopenedStore.setReviewExcluded(id: auto, excluded: true)
+        await reopened.refresh()
+        try check(notifications.queued.isEmpty, "Exclusion cancels untouched alerts")
         print("Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.")
     }
 

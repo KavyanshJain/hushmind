@@ -80,7 +80,7 @@ struct MoodHistory: View {
         .background(palette.paper)
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
-        .task(id: offset) { await load() }
+        .task(id: "\(offset)-\(moods.contentRevision)") { await load() }
     }
 
     private func move(_ step: Int) {
@@ -155,11 +155,11 @@ struct MoodObservationRow: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundStyle(palette.muted)
                 Text("·").accessibilityHidden(true).foregroundStyle(palette.muted)
-                Text(record.isManual ? "Manual log" : "Confirmed feeling")
+                Text(record.isManual ? "Manual log" : record.isInferred ? "Inferred from journal" : "Confirmed feeling")
                     .font(.caption)
                     .foregroundStyle(palette.muted)
                 Spacer(minLength: 0)
-                if record.isManual {
+                if record.isManual || record.entryID != nil {
                     Button { onEdit(record) } label: {
                         Image(systemName: "pencil")
                             .font(.system(size: 12))

@@ -182,7 +182,6 @@ struct RecorderView: View {
     @State private var draft = ""
     @State private var error: String?
     @State private var saving = false
-    @State private var appointment: SavedAppointment?
     @State private var discarding = false
     @State private var samples = Array(repeating: 0.0, count: 48)
 
@@ -218,7 +217,6 @@ struct RecorderView: View {
         .frame(width: 430, height: captureHeight)
         .tint(theme.accent.color(in: scheme))
         .preferredColorScheme(theme.colorScheme)
-        .savedAppointmentSheet($appointment, onDismiss: hide)
         .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: captureHeight)
         .onAppear { resize(CGSize(width: 430, height: captureHeight)) }
         .onChange(of: captureHeight) { _, height in resize(CGSize(width: 430, height: height)) }
@@ -492,11 +490,7 @@ struct RecorderView: View {
                 draft = ""
                 writing = false
                 announceSaved()
-                if let offer = await SavedAppointment.offer(for: id, in: session) {
-                    appointment = offer
-                } else {
-                    hide()
-                }
+                hide()
             } else {
                 error = session.message ?? "The entry couldn’t be saved. Try Save Entry again."
             }

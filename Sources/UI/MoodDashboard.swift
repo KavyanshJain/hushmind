@@ -58,8 +58,8 @@ struct MoodDashboard: View {
             if let presentation {
                 switch presentation {
                 case .editor(let record):
-                    MoodEditor(record: record)
-                        .id(record.id)
+                    if record.isManual { MoodEditor(record: record).id(record.id) }
+                    else { JournalFeelingEditor(record: record, palette: palette).id(record.id) }
                 case .history(let query):
                     MoodHistory(query: query, showAll: { self.presentation = .history(.all) }, onEdit: edit, onSource: openSource)
                         .id(query)
@@ -226,7 +226,7 @@ struct MoodDashboard: View {
                 .foregroundStyle(palette.muted)
             Divider().overlay(palette.rule)
             if snapshot.recent.isEmpty {
-                Text("Mood logs and confirmed feelings will appear here.")
+                Text("Your logs and feelings from journal entries will appear here.")
                     .font(.callout)
                     .foregroundStyle(palette.muted)
             } else {

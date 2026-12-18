@@ -10,6 +10,11 @@ struct JournalEntry: Identifiable, Hashable, Sendable {
     let hasAudio: Bool
     var creationZoneID: String? = nil
 
+    var organized: String? = nil
+    var excluded = false
+    var completedCount = 0
+    var reading: String { organized ?? text }
+
     var reviewCalendar: Calendar {
         var calendar = Calendar.current
         if let creationZoneID, let zone = TimeZone(identifier: creationZoneID) { calendar.timeZone = zone }

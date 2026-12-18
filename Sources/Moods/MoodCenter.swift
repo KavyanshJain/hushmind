@@ -99,7 +99,10 @@ final class MoodCenter: ObservableObject {
     }
 
     // Coalesce rapid month changes. Only the latest completed read may update the dashboard.
+    @Published private(set) var contentRevision = 0
+
     func reload() {
+        contentRevision &+= 1
         cachedStats = nil
         scheduleRead()
     }
@@ -134,6 +137,14 @@ final class MoodCenter: ObservableObject {
                 break
             }
         }
+    }
+
+    func revise(_ record: MoodRecord, label: String, remove: Bool) async -> Bool {
+        guard !record.isManual, let entry = record.entryID,
+              await perform({ try $0.updateFeeling(entryID: entry, id: record.id.uuidString, label: label,
+                                                   state: remove ? "dismissed" : "confirmed") }) != nil else { return false }
+        reload()
+        return true
     }
 
     func save(_ record: MoodRecord) async -> Bool {

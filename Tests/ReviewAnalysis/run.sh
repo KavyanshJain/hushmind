@@ -5,6 +5,16 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/private/tmp}/hushmind-review.XXXXXXXX")"
 trap 'find "$scratch" -depth -delete' EXIT
 
+if [[ "${1:-}" != "--measure" ]]; then
+  xcrun swiftc -O -swift-version 6 \
+    -module-cache-path "$scratch/ModuleCache" \
+    "$repo/Sources/Review/ReviewAnalysis.swift" \
+    "$repo/Tests/ReviewAnalysis/AutomaticChecks.swift" \
+    -o "$scratch/automatic-checks"
+  "$scratch/automatic-checks"
+  if [[ "${1:-}" == "--automatic" ]]; then exit 0; fi
+fi
+
 xcrun swiftc -O -swift-version 6 \
   -module-cache-path "$scratch/ModuleCache" \
   "$repo/Sources/Review/ReviewAnalysis.swift" \

@@ -120,8 +120,12 @@ extension JournalStore {
         return try lock.withLock {
             try run("""
                 UPDATE review_feelings SET label=?,state=? WHERE entry_id=? AND id=?
-                  AND EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=? AND excluded=0)
-                """, [.text(label), .text(state), .uuid(entryID), .text(id), .uuid(entryID)])
+                  AND state<>'dismissed' AND EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=? AND excluded=0)
+                  AND (?='dismissed' OR NOT EXISTS(
+                    SELECT 1 FROM review_feelings WHERE entry_id=? AND id<>? AND (state='confirmed' OR (state='suggested' AND inferred=1))
+                    AND mood_label_key(label)=mood_label_key(?)))
+                """, [.text(label), .text(state), .uuid(entryID), .text(id), .uuid(entryID),
+                      .text(state), .uuid(entryID), .text(id), .text(label)])
             guard sqlite3_changes(db) == 1 else { throw ReviewError.invalid }
             return try readReview(entryID)
         }
@@ -147,6 +151,179 @@ extension JournalStore {
                     return FeelingHistory(id: string(row, 0), entryID: id, created: Date(timeIntervalSince1970: sqlite3_column_double(row, 2)),
                                           label: string(row, 3), quote: string(row, 4))
                 }
+        }
+    }
+}
+
+extension JournalStore {
+    // Runs inside the v7 migration. Existing entries and bulk imports default
+    // to protected. Only a new live save can start the incremental queue.
+    func migrateEntryProcessing() throws {
+        try execute("""
+            ALTER TABLE entries ADD COLUMN analysis_live INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE entries ADD COLUMN reading TEXT;
+            ALTER TABLE entries ADD COLUMN completed_count INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE review_feelings ADD COLUMN inferred INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE journal_tasks ADD COLUMN alert INTEGER NOT NULL DEFAULT 1;
+            ALTER TABLE journal_tasks ADD COLUMN due_kind TEXT NOT NULL DEFAULT 'time';
+            ALTER TABLE journal_tasks ADD COLUMN auto_key TEXT;
+            ALTER TABLE journal_tasks ADD COLUMN user_changed INTEGER NOT NULL DEFAULT 0;
+            CREATE UNIQUE INDEX task_from_entry ON journal_tasks(entry_id,auto_key) WHERE auto_key IS NOT NULL;
+            CREATE TABLE declined_tasks(
+                entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                action_key TEXT NOT NULL, PRIMARY KEY(entry_id,action_key)
+            ) WITHOUT ROWID;
+            CREATE TABLE entry_analysis_jobs(
+                entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                token TEXT NOT NULL DEFAULT (hex(randomblob(16)))
+            );
+            CREATE TRIGGER analyze_written AFTER INSERT ON entries
+            WHEN new.analysis_live=1 AND new.text<>'' BEGIN
+                INSERT INTO entry_analysis_jobs(entry_id) VALUES(new.id);
+            END;
+            CREATE TRIGGER analyze_revision AFTER UPDATE OF text,created,kind ON entries
+            WHEN new.analysis_live=1 AND (new.text<>old.text OR new.created<>old.created OR new.kind<>old.kind) BEGIN
+                DELETE FROM entry_analysis_jobs WHERE entry_id=new.id;
+                UPDATE entries SET reading=NULL,completed_count=0 WHERE id=new.id;
+                DELETE FROM review_feelings WHERE entry_id=new.id AND inferred=1 AND state='suggested';
+                DELETE FROM journal_tasks WHERE entry_id=new.id AND auto_key IS NOT NULL AND user_changed=0 AND done=0;
+                INSERT INTO entry_analysis_jobs(entry_id)
+                    SELECT new.id WHERE new.text<>'' AND NOT EXISTS(
+                        SELECT 1 FROM entry_reviews WHERE entry_id=new.id AND excluded=1);
+            END;
+            CREATE TRIGGER analysis_resume AFTER UPDATE OF excluded ON entry_reviews
+            WHEN old.excluded=1 AND new.excluded=0 BEGIN
+                INSERT INTO entry_analysis_jobs(entry_id)
+                    SELECT id FROM entries WHERE id=new.entry_id AND analysis_live=1 AND text<>''
+                    ON CONFLICT(entry_id) DO NOTHING;
+            END;
+
+            -- Legacy unconfirmed suggestions stay invisible. A new inference
+            -- shares the timeline's unique key and never masquerades as confirmed.
+            CREATE TRIGGER mood_inferred_insert AFTER INSERT ON review_feelings
+            WHEN new.inferred=1 AND new.state='suggested' BEGIN
+                INSERT INTO confirmed_mood_timeline(id,entry_id,created,label_key)
+                    SELECT new.id,e.id,e.created,mood_label_key(new.label) FROM entries e
+                    JOIN entry_reviews r ON r.entry_id=e.id AND r.excluded=0 WHERE e.id=new.entry_id;
+            END;
+            CREATE TRIGGER mood_inferred_dismiss AFTER UPDATE OF state ON review_feelings
+            WHEN old.inferred=1 AND old.state='suggested' AND new.state='dismissed' BEGIN
+                DELETE FROM confirmed_mood_timeline WHERE id=old.id;
+            END;
+            """)
+        for operation in ["INSERT", "UPDATE OF excluded"] {
+            let name = operation == "INSERT" ? "insert" : "update"
+            try execute("""
+                CREATE TRIGGER analysis_exclusion_\(name) AFTER \(operation) ON entry_reviews
+                WHEN new.excluded=1 BEGIN
+                    DELETE FROM entry_analysis_jobs WHERE entry_id=new.entry_id;
+                    UPDATE entries SET reading=NULL,completed_count=0 WHERE id=new.entry_id AND analysis_live=1;
+                    DELETE FROM review_feelings WHERE entry_id=new.entry_id AND inferred=1 AND state='suggested';
+                    DELETE FROM journal_tasks WHERE entry_id=new.entry_id AND auto_key IS NOT NULL AND user_changed=0 AND done=0;
+                END;
+                """)
+        }
+    }
+}
+
+struct EntryAnalysisJob: Sendable {
+    let entry: JournalEntry
+    let token: String
+    let revision: Int64
+
+    func run(using analyzer: any EntryAnalyzing = LocalEntryAnalyzer()) throws -> EntryUnderstanding {
+        try Task.checkCancellation()
+        return try analyzer.analyze(text: entry.text, voice: entry.kind == "voice",
+                                    created: entry.created, calendar: entry.reviewCalendar)
+    }
+}
+
+extension JournalStore {
+    // Read without taking a lease. A crash leaves the job ready to replay.
+    func nextAnalysis() throws -> EntryAnalysisJob? {
+        try lock.withLock {
+            try rows("""
+                SELECT \(Self.entryColumns),j.token,e.memory_revision
+                FROM entry_analysis_jobs j JOIN entries e ON e.id=j.entry_id
+                WHERE e.analysis_live=1 AND NOT EXISTS (
+                    SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1)
+                ORDER BY j.rowid LIMIT 1
+                """, []) {
+                    EntryAnalysisJob(entry: try readEntry($0), token: string($0, 11), revision: sqlite3_column_int64($0, 12))
+                }.first
+        }
+    }
+
+    @discardableResult
+    func commitAnalysis(_ job: EntryAnalysisJob, _ output: EntryUnderstanding) throws -> Bool {
+        let entry = job.entry
+        let tasks = output.tasks.prefix(64).filter { !$0.title.isEmpty && !$0.quote.isEmpty && entry.text.contains($0.quote) }
+        let groups = Dictionary(grouping: tasks) { task in
+            task.title.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        }
+        var actions: [(String, EntryTaskCandidate)] = []
+        for (key, group) in groups where !key.isEmpty {
+            // An explicit reminder wins over a bare plan for the same action.
+            // Multiple distinct, fully specified times are separate requests.
+            let precise = group.filter { $0.due != nil && !$0.dateOnly }
+            if precise.isEmpty {
+                if let first = group.first(where: { $0.due != nil }) ?? group.first { actions.append((key, first)) }
+            } else {
+                let slots = Dictionary(grouping: precise, by: { $0.due! })
+                for (date, items) in slots {
+                    let action = items.first(where: { $0.notify }) ?? items[0]
+                    let identity = slots.count == 1 ? key : key + "@" + String(date.timeIntervalSince1970)
+                    actions.append((identity, action))
+                }
+            }
+        }
+        let feelings = output.feelings.prefix(32).filter { !$0.label.isEmpty && !$0.quote.isEmpty && entry.text.contains($0.quote) }
+        let completions = output.completions.filter { !$0.isEmpty && entry.text.contains($0) }.count
+        let reading: Value = output.reading == entry.text || output.reading.isEmpty ? .null : .text(output.reading)
+        return try lock.withLock {
+            try Task.checkCancellation()
+            return try transaction {
+                try run("""
+                    DELETE FROM entry_analysis_jobs WHERE entry_id=? AND token=? AND EXISTS (
+                        SELECT 1 FROM entries e WHERE e.id=? AND e.memory_revision=? AND e.analysis_live=1
+                          AND e.text=? AND e.created=? AND e.kind=?
+                          AND NOT EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1))
+                    """, [.uuid(entry.id), .text(job.token), .uuid(entry.id), .integer(job.revision),
+                          .text(entry.text), .date(entry.created), .text(entry.kind)])
+                guard sqlite3_changes(db) == 1 else { return false }
+                try run("""
+                    UPDATE entries SET reading=CASE WHEN edited=0 THEN ? END,completed_count=? WHERE id=?
+                    """, [reading, .integer(Int64(completions)), .uuid(entry.id)])
+                if !feelings.isEmpty {
+                    try run("INSERT OR IGNORE INTO entry_reviews(entry_id) VALUES(?)", [.uuid(entry.id)])
+                }
+                for item in feelings {
+                    try run("""
+                        INSERT INTO review_feelings(id,entry_id,suggestion,label,quote,state,inferred)
+                        SELECT ?,?,?,?,?,'suggested',1 WHERE NOT EXISTS(
+                            SELECT 1 FROM review_feelings WHERE entry_id=? AND mood_label_key(label)=mood_label_key(?))
+                        ON CONFLICT(entry_id,suggestion) DO NOTHING
+                        """, [.uuid(UUID()), .uuid(entry.id), .text(item.label.lowercased()), .text(item.label),
+                              .text(item.quote), .uuid(entry.id), .text(item.label)])
+                }
+                for (key, item) in actions {
+                    let kind = item.due == nil ? "none" : item.before ? "before" : item.dateOnly ? "date" : "time"
+                    let alert = item.notify && kind == "time" && (item.due ?? .distantPast) > Date()
+                    try run("""
+                        INSERT INTO journal_tasks(id,entry_id,source,title,due,created_at,alert,due_kind,auto_key)
+                        SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(
+                            SELECT 1 FROM declined_tasks WHERE entry_id=? AND (action_key=? OR action_key=?))
+                        AND NOT EXISTS (SELECT 1 FROM journal_tasks WHERE entry_id=?
+                            AND (user_changed=1 OR done=1) AND (auto_key=? OR mood_label_key(title)=mood_label_key(?)))
+                        ON CONFLICT DO NOTHING
+                        """, [.uuid(UUID()), .uuid(entry.id), .text(item.quote), .text(item.title),
+                              .date(item.due ?? .distantFuture), .date(Date()), .integer(alert ? 1 : 0),
+                              .text(kind), .text(key), .uuid(entry.id), .text(key), .text(String(key.prefix { $0 != "@" })),
+                              .uuid(entry.id), .text(String(key.prefix { $0 != "@" })), .text(item.title)])
+                }
+                try Task.checkCancellation()
+                return true
+            }
         }
     }
 }

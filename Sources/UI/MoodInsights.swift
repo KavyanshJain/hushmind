@@ -19,7 +19,7 @@ struct MoodInsights: View {
                 metric("Observations", count: stats.count, previous: stats.previousCount)
                 metric("Days with moods", count: stats.days, previous: stats.previousDays)
             }
-            Text("Each log or confirmed feeling counts once. Days without observations are left blank.")
+            Text("Each observation counts once, including inferred feelings. Days without observations are left blank.")
                 .font(.callout)
                 .foregroundStyle(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
