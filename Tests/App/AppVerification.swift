@@ -61,9 +61,10 @@ enum AppVerification {
                 case "automaticSeed", "automaticReopen", "automaticCheck":
                     guard let store = s.qaMemoryStore, let path = env["HUSHMIND_QA_REVIEW_WAV"] else { throw Failure("automation setup") }
                     let note = "I felt calm. Remind me tomorrow at 5 PM to call Maya. Make that 4 PM instead."
+                    let repair = "I need to bring eight forks to the picnic on Sunday. No, hang on, they asked me for eight spoons, not forks. I'll bring eight spoons."
                     if phase == "automaticSeed" {
                         s.setProcessingPaused(true)
-                        guard await s.saveText(note), try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
+                        guard await s.saveText(note), await s.saveText(repair), try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
                               try store.nextAnalysis()?.entry.text == note else { throw Failure("pending work lost") }
                         metrics["typed_and_voice_queued"] = "passed"
                     } else {
@@ -82,6 +83,17 @@ enum AppVerification {
                               let alert = s.reminders.tasks.first(where: { $0.entryID == typed.id }),
                               alert.alert, typed.reviewCalendar.component(.hour, from: alert.due) == 16,
                               alert.source.contains("4 PM") else { throw Failure("typed analysis lost") }
+                        guard let fixed = s.entries.first(where: { $0.original == repair }) else {
+                            throw Failure("missing corrected commitment")
+                        }
+                        let revised = s.reminders.tasks.filter { $0.entryID == fixed.id }
+                        guard revised.count == 1, let item = revised.first, item.automatic, !item.alert,
+                              item.title == "bring eight spoons", item.dueKind == "date",
+                              fixed.reviewCalendar.component(.weekday, from: item.due) == 1,
+                              item.source.contains("Sunday"), item.source.contains("spoons") else {
+                            throw Failure("incorrect replacement or day")
+                        }
+                        metrics["silent_object_and_date_repair"] = "passed"
                         let voiceTasks = s.reminders.tasks.filter { $0.entryID == voice.id }
                         metrics["voice_inferred_moods"] = String(inferred.filter { $0.entryID == voice.id && $0.isInferred }.count)
                         metrics["voice_tasks"] = String(voiceTasks.count)

@@ -1,0 +1,560 @@
+[
+  {
+    "id": "fresh-01",
+    "text": "while i remember i need to buy a roll of brown paper and return the folding stool to june the stool has been in my hallway since the fair",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Buy a roll of brown paper",
+        "due": "",
+        "notify": false
+      },
+      {
+        "title": "Return the folding stool to June",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "While I remember, I need to buy a roll of brown paper and return the folding stool to June. The stool has been in my hallway since the fair.",
+    "correction": false
+  },
+  {
+    "id": "fresh-02",
+    "text": "My eye exam is on Wednesday at 2:30 pm. I feel nervous about it, but also relieved to have a slot.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Attend my eye exam",
+        "due": "2026-12-09T14:30",
+        "notify": false
+      }
+    ],
+    "moods": [
+      "nervous",
+      "relieved"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "My eye exam is on Wednesday at 2:30 pm. I feel nervous about it, but also relieved to have a slot.",
+    "correction": false
+  },
+  {
+    "id": "fresh-03",
+    "text": "remind me at six this evening to take the bread dough out of the fridge the last loaf came out like a brick",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Take the bread dough out of the fridge",
+        "due": "2026-12-07T18:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me at six this evening to take the bread dough out of the fridge. The last loaf came out like a brick.",
+    "correction": false
+  },
+  {
+    "id": "fresh-04",
+    "text": "I keep hearing Asha's voice from the play. “Remind me to water the roses tomorrow at noon,” she tells the empty chair. Then the lights go out.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I keep hearing Asha's voice from the play. “Remind me to water the roses tomorrow at noon,” she tells the empty chair. Then the lights go out.",
+    "correction": false
+  },
+  {
+    "id": "fresh-05",
+    "text": "i was going to order a curtain rod tomorrow but the landlord found one in the attic so i no longer need to order it i still have to get the brass rings though",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Get the brass rings",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I was going to order a curtain rod tomorrow, but the landlord found one in the attic so I no longer need to order it. I still have to get the brass rings though.",
+    "correction": true
+  },
+  {
+    "id": "fresh-06",
+    "text": "The quilt is coming along. I stitched three of the eight panels together. I also finished mending the blue apron. Feeling proud of myself for once.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "proud"
+    ],
+    "done": [
+      "finished mending the blue apron"
+    ],
+    "progress": [
+      "stitched three of the eight panels together"
+    ],
+    "reading": "The quilt is coming along. I stitched three of the eight panels together. I also finished mending the blue apron. Feeling proud of myself for once.",
+    "correction": false
+  },
+  {
+    "id": "fresh-07",
+    "text": "remind me tomorrow at ten in the morning to ring the bike shop wait i got the day wrong make that thursday at ten in the morning same shop",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Ring the bike shop",
+        "due": "2026-12-10T10:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me tomorrow at ten in the morning to ring the bike shop. Wait, I got the day wrong. Make that Thursday at ten in the morning. Same shop.",
+    "correction": true
+  },
+  {
+    "id": "fresh-08",
+    "text": "The tea was darker than usual. There was a crescent of light on the far wall, just above the switch.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "The tea was darker than usual. There was a crescent of light on the far wall, just above the switch.",
+    "correction": false
+  },
+  {
+    "id": "fresh-09",
+    "text": "i feel lonely even in that noisy kitchen and i feel happy for dev because he got the part both things at once i guess",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "lonely",
+      "happy"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "I feel lonely even in that noisy kitchen. And I feel happy for Dev because he got the part. Both things at once, I guess.",
+    "correction": false
+  },
+  {
+    "id": "fresh-10",
+    "text": "Could you remind me sometime after lunch to check the attic for the spare fan? I have no idea which day I'll be home.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Check the attic for the spare fan",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Could you remind me sometime after lunch to check the attic for the spare fan? I have no idea which day I'll be home.",
+    "correction": false
+  },
+  {
+    "id": "fresh-11",
+    "text": "the library doors used to squeak when i was little they still do i can tell which door it is even from the other end of the reading room there was a woman there today with a whole stack of old street maps and one of those magnifying glasses that sits flat on the page it made me think about the little exhibition we are putting on in the bakery window and the way the street names keep changing we have two different names for the lane behind the station just in the pictures on my desk anyway i finished scanning the postcards that was the bit i kept putting off i am about halfway through labeling the photos and i feel excited about how it looks so far i need to ask the baker for the window measurements tomorrow i also need to print the captions by friday nita said she would bring the clips so that is one less thing on my list oh and remind me on wednesday at four in the afternoon to collect the display boards the place closes early in winter and it is a long walk back if i miss it",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Ask the baker for the window measurements",
+        "due": "2026-12-08",
+        "notify": false
+      },
+      {
+        "title": "Print the captions",
+        "due": "2026-12-11",
+        "notify": false
+      },
+      {
+        "title": "Collect the display boards",
+        "due": "2026-12-09T16:00",
+        "notify": true
+      }
+    ],
+    "moods": [
+      "excited"
+    ],
+    "done": [
+      "finished scanning the postcards"
+    ],
+    "progress": [
+      "halfway through labeling the photos"
+    ],
+    "reading": "The library doors used to squeak when I was little. They still do. I can tell which door it is even from the other end of the reading room. There was a woman there today with a whole stack of old street maps and one of those magnifying glasses that sits flat on the page. It made me think about the little exhibition we are putting on in the bakery window and the way the street names keep changing. We have two different names for the lane behind the station just in the pictures on my desk.\n\nAnyway I finished scanning the postcards. That was the bit I kept putting off. I am about halfway through labeling the photos and I feel excited about how it looks so far. I need to ask the baker for the window measurements tomorrow. I also need to print the captions by Friday. Nita said she would bring the clips so that is one less thing on my list.\n\nOh and remind me on Wednesday at four in the afternoon to collect the display boards. The place closes early in winter and it is a long walk back if I miss it.",
+    "correction": false
+  },
+  {
+    "id": "fresh-12",
+    "text": "I thought I felt angry. On second thought, I'm not angry at all. I'm embarrassed about forgetting everyone's names.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "embarrassed"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "I thought I felt angry. On second thought, I'm not angry at all. I'm embarrassed about forgetting everyone's names.",
+    "correction": true
+  },
+  {
+    "id": "fresh-13",
+    "text": "i have an appointment with the plumber at my flat tomorrow at eight in the morning i have to move the washing machine today so he can get to the pipe",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Meet the plumber at my flat",
+        "due": "2026-12-08T08:00",
+        "notify": false
+      },
+      {
+        "title": "Move the washing machine",
+        "due": "2026-12-07",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I have an appointment with the plumber at my flat tomorrow at eight in the morning. I have to move the washing machine today so he can get to the pipe.",
+    "correction": false
+  },
+  {
+    "id": "fresh-14",
+    "text": "Remind me at 5 pm today to pick up the tickets. Scratch that, the whole show is cancelled. Forget the reminder too.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me at 5 pm today to pick up the tickets. Scratch that, the whole show is cancelled. Forget the reminder too.",
+    "correction": true
+  },
+  {
+    "id": "fresh-15",
+    "text": "maybe we could redo the little balcony next year if the rent stays the same or maybe that is just one of my sunday ideas no plans yet",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Maybe we could redo the little balcony next year if the rent stays the same. Or maybe that is just one of my Sunday ideas. No plans yet.",
+    "correction": false
+  },
+  {
+    "id": "fresh-16",
+    "text": "On Thursday I need to drop off the library books, collect my red coat from the cleaners and post the parcel to Lee. Only remind me about the parcel at 3 pm that day.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Drop off the library books",
+        "due": "2026-12-10",
+        "notify": false
+      },
+      {
+        "title": "Collect my red coat from the cleaners",
+        "due": "2026-12-10",
+        "notify": false
+      },
+      {
+        "title": "Post the parcel to Lee",
+        "due": "2026-12-10T15:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "On Thursday I need to drop off the library books, collect my red coat from the cleaners and post the parcel to Lee. Only remind me about the parcel at 3 pm that day.",
+    "correction": false
+  },
+  {
+    "id": "fresh-17",
+    "text": "i got as far as sanding one leg of the dining table before the rain started still a long way to go i feel frustrated",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "frustrated"
+    ],
+    "done": [],
+    "progress": [
+      "sanding one leg of the dining table"
+    ],
+    "reading": "I got as far as sanding one leg of the dining table before the rain started. Still a long way to go. I feel frustrated.",
+    "correction": false
+  },
+  {
+    "id": "fresh-18",
+    "text": "Sam was anxious all night about the train. He has to book a different route by Tuesday. I wonder if he'll get a seat.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Sam was anxious all night about the train. He has to book a different route by Tuesday. I wonder if he'll get a seat.",
+    "correction": false
+  },
+  {
+    "id": "fresh-19",
+    "text": "remind me to put the bins out tomorrow at seven i still need to find out if pickup is in the morning or the evening",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Put the bins out",
+        "due": "2026-12-08",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me to put the bins out tomorrow at seven. I still need to find out if pickup is in the morning or the evening.",
+    "correction": false
+  },
+  {
+    "id": "fresh-20",
+    "text": "I finally submitted my grant application! I feel so relieved. The receipt is sitting right there in my inbox.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "relieved"
+    ],
+    "done": [
+      "submitted my grant application"
+    ],
+    "progress": [],
+    "reading": "I finally submitted my grant application! I feel so relieved. The receipt is sitting right there in my inbox.",
+    "correction": false
+  },
+  {
+    "id": "fresh-21",
+    "text": "i need to send the seating chart to toby on friday sorry not toby send it to robin and remind me on friday at noon to call the caterer about the soup",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Send the seating chart to Robin",
+        "due": "2026-12-11",
+        "notify": false
+      },
+      {
+        "title": "Call the caterer about the soup",
+        "due": "2026-12-11T12:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I need to send the seating chart to Toby on Friday. Sorry, not Toby, send it to Robin. And remind me on Friday at noon to call the caterer about the soup.",
+    "correction": true
+  },
+  {
+    "id": "fresh-22",
+    "text": "The room at the back of the community centre has a funny echo. You say one word very quietly and somebody standing by the other door hears every bit of it. It was the first thing Dad pointed out when I took him there years ago. I can still picture him with his keys in his hand, testing it out with the names of all the stations on his old train line.\n\nI felt sad this morning thinking about him. I felt grateful too, when I saw how many of his friends had sent in little stories for the booklet. Even the ones who usually send a single word in reply to an email wrote whole pages. Someone included a sketch of his desk with the biscuit tin on the wrong side. I almost want to leave it like that.\n\nI finished typing up the handwritten stories. I've checked the spelling on about a third of the names so far. My sister is handling the cover and she says she needs to find a better photo by Wednesday. I promised to send her the final page count by Thursday. No reminder please, it's already on the fridge.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Send my sister the final page count",
+        "due": "2026-12-10",
+        "notify": false
+      }
+    ],
+    "moods": [
+      "sad",
+      "grateful"
+    ],
+    "done": [
+      "finished typing up the handwritten stories"
+    ],
+    "progress": [
+      "checked the spelling on about a third of the names"
+    ],
+    "reading": "The room at the back of the community centre has a funny echo. You say one word very quietly and somebody standing by the other door hears every bit of it. It was the first thing Dad pointed out when I took him there years ago. I can still picture him with his keys in his hand, testing it out with the names of all the stations on his old train line.\n\nI felt sad this morning thinking about him. I felt grateful too, when I saw how many of his friends had sent in little stories for the booklet. Even the ones who usually send a single word in reply to an email wrote whole pages. Someone included a sketch of his desk with the biscuit tin on the wrong side. I almost want to leave it like that.\n\nI finished typing up the handwritten stories. I've checked the spelling on about a third of the names so far. My sister is handling the cover and she says she needs to find a better photo by Wednesday. I promised to send her the final page count by Thursday. No reminder please, it's already on the fridge.",
+    "correction": false
+  },
+  {
+    "id": "fresh-23",
+    "text": "my piano lesson was set for tuesday at five in the afternoon it got moved to saturday at eleven in the morning instead i need to pack the new sheet music before i forget",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Attend my piano lesson",
+        "due": "2026-12-12T11:00",
+        "notify": false
+      },
+      {
+        "title": "Pack the new sheet music",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "My piano lesson was set for Tuesday at five in the afternoon. It got moved to Saturday at eleven in the morning instead. I need to pack the new sheet music before I forget.",
+    "correction": true
+  },
+  {
+    "id": "fresh-24",
+    "text": "I have to pay the studio rent tomorrow at 9 am. Don't remind me about that. Please remind me at 9 am tomorrow to take the meter reading instead.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "Pay the studio rent",
+        "due": "2026-12-08T09:00",
+        "notify": false
+      },
+      {
+        "title": "Take the meter reading",
+        "due": "2026-12-08T09:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I have to pay the studio rent tomorrow at 9 am. Don't remind me about that. Please remind me at 9 am tomorrow to take the meter reading instead.",
+    "correction": false
+  },
+  {
+    "id": "fresh-25",
+    "text": "some days i think i might be tired or maybe just bored hard to tell today the clock in here is louder than the radio",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Some days I think I might be tired or maybe just bored. Hard to tell today. The clock in here is louder than the radio.",
+    "correction": false
+  },
+  {
+    "id": "fresh-26",
+    "text": "Kal mujhe cycle ki chain badalwani hai aur Neha ko uski kitaab lautani hai. Aaj main kaafi thaka hua hoon.",
+    "voice": false,
+    "language": "hi-Latn",
+    "tasks": [
+      {
+        "title": "Cycle ki chain badalwani hai",
+        "due": "2026-12-08",
+        "notify": false
+      },
+      {
+        "title": "Neha ko uski kitaab lautani hai",
+        "due": "2026-12-08",
+        "notify": false
+      }
+    ],
+    "moods": [
+      "tired"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "Kal mujhe cycle ki chain badalwani hai aur Neha ko uski kitaab lautani hai. Aaj main kaafi thaka hua hoon.",
+    "correction": false
+  },
+  {
+    "id": "fresh-27",
+    "text": "kal shaam chhe baje mujhe yaad dilana ki paudhon ko paani dena hai arre nahi kal nahi budhwar ko shaam chhe baje yaad dilana",
+    "voice": true,
+    "language": "hi-Latn",
+    "tasks": [
+      {
+        "title": "Paudhon ko paani dena hai",
+        "due": "2026-12-09T18:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Kal shaam chhe baje mujhe yaad dilana ki paudhon ko paani dena hai. Arre nahi, kal nahi, Budhwar ko shaam chhe baje yaad dilana.",
+    "correction": true
+  },
+  {
+    "id": "fresh-28",
+    "text": "Maine poster ka design poora kar liya. Invitation list abhi aadhi bani hai. Main khush hoon par thodi nervous bhi hoon.",
+    "voice": false,
+    "language": "hi-Latn",
+    "tasks": [],
+    "moods": [
+      "happy",
+      "nervous"
+    ],
+    "done": [
+      "poster ka design poora kar liya"
+    ],
+    "progress": [
+      "Invitation list abhi aadhi bani hai"
+    ],
+    "reading": "Maine poster ka design poora kar liya. Invitation list abhi aadhi bani hai. Main khush hoon par thodi nervous bhi hoon.",
+    "correction": false
+  },
+  {
+    "id": "fresh-29",
+    "text": "ravi bol raha tha ki usko kal bank jaana hai woh kaafi pareshaan lag raha tha pata nahi uska kaam hoga ya nahi",
+    "voice": true,
+    "language": "hi-Latn",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Ravi bol raha tha ki usko kal bank jaana hai. Woh kaafi pareshaan lag raha tha. Pata nahi uska kaam hoga ya nahi.",
+    "correction": false
+  },
+  {
+    "id": "fresh-30",
+    "text": "Mujhe kabhi yaad dila dena ki purani photos ka backup lena hai. Waise aaj maine saare videos laptop pe copy kar diye.",
+    "voice": false,
+    "language": "hi-Latn",
+    "tasks": [
+      {
+        "title": "Purani photos ka backup lena hai",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [
+      "saare videos laptop pe copy kar diye"
+    ],
+    "progress": [],
+    "reading": "Mujhe kabhi yaad dila dena ki purani photos ka backup lena hai. Waise aaj maine saare videos laptop pe copy kar diye.",
+    "correction": false
+  }
+]
