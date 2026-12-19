@@ -1,6 +1,7 @@
 """Run the three pinned GGUFs sequentially on fictional fixtures only."""
 import contextlib, fcntl, hashlib, json, os, pathlib, selectors, subprocess, sys, time
 from requests import request
+from assets import digest as file_digest
 
 P = pathlib.Path
 here = P(__file__).resolve().parent
@@ -11,21 +12,45 @@ results = base / "results"
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def thermal_level():
+    import ctypes as c
+    objc=c.CDLL("/usr/lib/libobjc.A.dylib")
+    foundation=c.CDLL("/System/Library/Frameworks/Foundation.framework/Foundation")
+    objc.objc_getClass.restype=objc.sel_registerName.restype=c.c_void_p
+    send=objc.objc_msgSend
+    send.argtypes=[c.c_void_p,c.c_void_p]
+    send.restype=c.c_void_p
+    info=send(objc.objc_getClass(b"NSProcessInfo"),objc.sel_registerName(b"processInfo"))
+    if not info: raise RuntimeError("no thermal info")
+    send.restype=c.c_long
+    return send(info,objc.sel_registerName(b"thermalState"))
+
+def require_capacity():
+    pressure=subprocess.check_output(["/usr/sbin/sysctl","-n","kern.memorystatus_vm_pressure_level"]).strip()
+    if pressure!=b"1" or thermal_level() not in (0,1):
+        raise RuntimeError("deferred for pressure or thermal state")
+
 def snapshot():
     def read(*args):
         return subprocess.run(args,capture_output=True,text=True).stdout.strip()
-    return {"swap":read("/usr/sbin/sysctl","-n","vm.swapusage"),
+    return {"thermal_level":thermal_level(),"swap":read("/usr/sbin/sysctl","-n","vm.swapusage"),
             "pressure":read("/usr/sbin/sysctl","-n","kern.memorystatus_vm_pressure_level"),
             "thermal":read("/usr/bin/pmset","-g","therm"),
             "battery":read("/usr/bin/pmset","-g","batt").split(";")[0].splitlines()[-1].split("\t")[-1]}
 
 def receive(proc,timeout):
+    deadline=time.monotonic()+timeout
+    data=bytearray()
     with selectors.DefaultSelector() as sel:
         sel.register(proc.stdout,selectors.EVENT_READ)
-        if not sel.select(timeout): raise TimeoutError("worker deadline")
-        data=proc.stdout.readline()
-    if not data: raise RuntimeError("worker exited "+str(proc.wait()))
-    return json.loads(data)
+        while len(data)<1_048_576:
+            left=deadline-time.monotonic()
+            if left<=0 or not sel.select(left): raise TimeoutError("worker deadline")
+            chunk=os.read(proc.stdout.fileno(),65536)
+            if not chunk: raise RuntimeError("worker exited "+str(proc.poll()))
+            data.extend(chunk)
+            if data.endswith(b"\n"): return json.loads(data)
+    raise ValueError("worker response too large")
 
 def launch(model):
     canary=base/"manifests/protected.canary"
@@ -64,6 +89,9 @@ def approved(name):
     if not (model["status"]=="verified" and model["actual_sha256"]==pin["sha256"]
             and model["path"]==str(base/"models"/pin["file"]) and P(model["path"]).stat().st_size==pin["bytes"]):
         raise ValueError("missing verified weight")
+    path=P(model["path"])
+    if path.is_symlink() or path.resolve()!=path or file_digest(path)!=pin["sha256"]:
+        raise ValueError("weight changed")
     return model
 
 def batch(stage,name,entries,modes):
@@ -80,6 +108,7 @@ def batch(stage,name,entries,modes):
                 if json.loads(path.read_text())["fingerprint"]!=key: raise ValueError("changed input, start another run")
             else: jobs.append((e["id"],mode,path,q,key))
     if not jobs: return
+    require_capacity()
     print("start",stage,name,len(jobs),flush=True)
     pre=snapshot()
     session=folder/("session-"+str(time.time_ns())+".json")
@@ -92,6 +121,7 @@ def batch(stage,name,entries,modes):
         meta={"before":pre,"process_ms":1000*(time.monotonic()-t),"load":info}
         write(session,meta)
         for index,(eid,mode,path,q,key) in enumerate(jobs):
+            require_capacity()
             t=time.monotonic()
             out=query(p,q)
             if "failure" in out: raise RuntimeError("worker rejected input")
@@ -109,9 +139,9 @@ def batch(stage,name,entries,modes):
 
 if __name__=="__main__":
     stage,split,n,modes,*names=sys.argv[1:]
-    assert split in ("development","validation","evaluation","speech")
+    assert split in ("development","validation","evaluation","speech","script")
     data=json.loads((here/"Corpus"/(split+".json")).read_text())
-    if stage=="pilot":
+    if stage in ("pilot","examples"):
         data=[data[i] for i in [0,3,6,7,9,10,11,12,14,16,18,20,21,22,23]]
     with exclusive():
         for name in names:
