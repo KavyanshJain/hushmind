@@ -21,7 +21,9 @@ import ScreenCaptureKit
         let config = SCStreamConfiguration()
         config.width = Int(window.frame.width * window.backingScaleFactor)
         config.height = Int(window.frame.height * window.backingScaleFactor)
-        config.includeChildWindows = true
+        // A detached child still animating offscreen can expand the
+        // compositing bounds and shrink a plain page into a corner.
+        config.includeChildWindows = window.attachedSheet != nil
         config.showsCursor = false
         config.ignoreShadowsSingleWindow = true
         let shot = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)

@@ -249,7 +249,7 @@ extension JournalStore {
                     SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1)
                 ORDER BY j.rowid LIMIT 1
                 """, []) {
-                    EntryAnalysisJob(entry: try readEntry($0), token: string($0, 11), revision: sqlite3_column_int64($0, 12))
+                    EntryAnalysisJob(entry: try readEntry($0), token: string($0, 12), revision: sqlite3_column_int64($0, 13))
                 }.first
         }
     }

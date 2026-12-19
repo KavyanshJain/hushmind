@@ -91,7 +91,8 @@ final class JournalStore: @unchecked Sendable {
 
     static let entryColumns = """
         e.id,e.created,e.text,e.original,e.kind,e.status,e.audio IS NOT NULL,e.creation_zone,
-        e.reading,COALESCE((SELECT excluded FROM entry_reviews WHERE entry_id=e.id),0),e.completed_count
+        e.reading,COALESCE((SELECT excluded FROM entry_reviews WHERE entry_id=e.id),0),e.completed_count,
+        (SELECT organization FROM entry_reviews WHERE entry_id=e.id AND excluded=0)
         """
 
     func list(query: String, offset: Int, limit: Int) throws -> [JournalEntry] {
@@ -148,7 +149,8 @@ final class JournalStore: @unchecked Sendable {
                             status: string(row, 5), hasAudio: sqlite3_column_int(row, 6) != 0,
                             creationZoneID: sqlite3_column_type(row, 7) == SQLITE_NULL ? nil : string(row, 7),
                             organized: sqlite3_column_type(row, 8) == SQLITE_NULL ? nil : string(row, 8),
-                            excluded: sqlite3_column_int(row, 9) != 0, completedCount: Int(sqlite3_column_int(row, 10)))
+                            excluded: sqlite3_column_int(row, 9) != 0, completedCount: Int(sqlite3_column_int(row, 10)),
+                            priorOrganization: sqlite3_column_type(row, 11) == SQLITE_NULL ? nil : string(row, 11))
     }
 
     func entry(id: UUID) throws -> JournalEntry? {

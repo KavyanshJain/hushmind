@@ -388,16 +388,22 @@ struct JournalFeelingEditor: View {
                     .journalControl("feeling.save")
             }
         }
-        .onAppear { label = record.labels.first ?? "" }
+        .onAppear {
+            label = record.labels.first ?? ""
+            busy = false
+            failed = false
+        }
         .disabled(busy).padding(22).frame(width: 420)
         .background(palette.paper).foregroundStyle(palette.ink).tint(palette.accent)
     }
 
     private func revise(remove: Bool) {
+        guard !busy else { return }
         busy = true
         Task {
-            if await moods.revise(record, label: remove ? record.labels.first ?? "" : label, remove: remove) { dismiss() }
-            else { busy = false; failed = true }
+            let saved = await moods.revise(record, label: remove ? record.labels.first ?? "" : label, remove: remove)
+            busy = false
+            if saved { dismiss() } else { failed = true }
         }
     }
 }

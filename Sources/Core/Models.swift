@@ -13,6 +13,7 @@ struct JournalEntry: Identifiable, Hashable, Sendable {
     var organized: String? = nil
     var excluded = false
     var completedCount = 0
+    var priorOrganization: String? = nil
     var reading: String { organized ?? text }
 
     var reviewCalendar: Calendar {

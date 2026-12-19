@@ -43,24 +43,33 @@ import UserNotifications
         guard let mood = session.moods.snapshot?.selected.first(where: { $0.entryID == entry.id && $0.isInferred }) else {
             throw AppVerification.Failure("no inferred observation")
         }
-        try await press("moods.edit.\(mood.id)")
-        try await press("feeling.save")
-        try await absent("feeling.save")
-        try await AppVerification.until {
-            session.moods.snapshot?.selected.contains { $0.id == mood.id && !$0.isInferred } == true
-        }
-        try await press("moods.edit.\(mood.id)")
-        try await press("feeling.remove")
-        try await absent("feeling.remove")
-        try await absent("moods.edit.\(mood.id)")
-        guard let store = session.qaMemoryStore,
-              try !store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 20).contains(where: { $0.id == mood.id })
-              else { throw AppVerification.Failure("removed feeling persisted") }
+        // Capture the ordinary pages before any child sheets animate.
         try await press("journal.page.tasks")
         guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }), !task.alert else {
             throw AppVerification.Failure("missing silent task")
         }
         try await captureBoth("tasks", showing: "tasks.source.\(task.id)", theme: theme, folder: folder)
+        try await press("journal.page.feelings")
+        try await press("moods.edit.\(mood.id)")
+        try await press("feeling.save")
+        try await AppVerification.until { journal.attachedSheet == nil }
+        try await AppVerification.until {
+            session.moods.snapshot?.selected.contains { $0.id == mood.id && !$0.isInferred } == true
+        }
+        // Dismissal detaches the first sheet before SwiftUI finishes
+        // the transition. Restore focus to the host before clicking again.
+        journal.makeKeyAndOrderFront(nil)
+        try await AppVerification.until { journal.isKeyWindow && journal.attachedSheet == nil }
+        try await Task.sleep(for: .milliseconds(500))
+        try await press("moods.edit.\(mood.id)")
+        try await AppVerification.until { journal.attachedSheet?.isKeyWindow == true }
+        try await press("feeling.remove")
+        try await AppVerification.until({ journal.attachedSheet == nil }, seconds: 6)
+        try await AppVerification.until { session.moods.snapshot?.selected.contains(where: { $0.id == mood.id }) == false }
+        guard let store = session.qaMemoryStore,
+              try !store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 20).contains(where: { $0.id == mood.id })
+              else { throw AppVerification.Failure("removed feeling persisted") }
+        try await press("journal.page.tasks")
         try await press("tasks.source.\(task.id)")
         try await require("entry.evidence")
         try await key(53, text: "\u{1b}", at: "entry.actions")
@@ -94,6 +103,8 @@ import UserNotifications
 
     static func captureBoth(_ name: String, showing identifier: String, theme: JournalTheme, folder: URL) async throws {
         try await require(identifier)
+        if ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] == "reviewPictures",
+           ProcessInfo.processInfo.environment["HUSHMIND_QA_CONTROLS_ONLY"] == "1" { return }
         for appearance in [JournalAppearance.light, .dark] {
             theme.appearance = appearance
             theme.accent = appearance == .light ? .iris : .moss
@@ -226,7 +237,10 @@ struct ReviewControlAnchor: NSViewRepresentable {
 
     static func target(_ identifier: String) -> NSView? {
         views[identifier]?.allObjects.first {
-            $0.window?.isVisible == true && !$0.isHiddenOrHasHiddenAncestor && !$0.bounds.isEmpty
+            guard let window = $0.window, window.isVisible, !$0.isHiddenOrHasHiddenAncestor, !$0.bounds.isEmpty else { return false }
+            // SwiftUI sometimes retains a detached sheet through its exit animation.
+            if identifier.hasPrefix("feeling.") { return window.sheetParent?.attachedSheet === window }
+            return true
         }
     }
 }

@@ -569,6 +569,7 @@ private struct EntryEditor: View {
     @State private var capture: MemoryCapture?
     #endif
     @State private var showingOriginal = false
+    @State private var showingArchive = false
     @State private var deleting = false
     @State private var saving = false
     @State private var excluding = false
@@ -712,6 +713,18 @@ private struct EntryEditor: View {
         .onChange(of: current?.reading) { oldValue, newValue in
             if draft == (oldValue ?? "") { draft = newValue ?? "" }
         }
+        .sheet(isPresented: $showingArchive) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Previously saved organisation").font(.headline)
+                ScrollView {
+                    Text(current?.priorOrganization ?? "").textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button("Done") { showingArchive = false }.keyboardShortcut(.cancelAction)
+            }
+            .padding(24).frame(width: 500, height: 360)
+            .background(palette.paper).foregroundStyle(palette.ink)
+        }
         .confirmationDialog("Delete this entry?", isPresented: $deleting) {
             Button("Delete Entry", role: .destructive) {
                 if let current { session.delete(current) }
@@ -759,6 +772,9 @@ private struct EntryEditor: View {
                 Button(isVoice ? "Original Transcript" : "Original Wording", systemImage: "doc.text") {
                     showingOriginal = true
                 }
+            }
+            if current.priorOrganization != nil {
+                Button("Previously Saved Organisation", systemImage: "archivebox") { showingArchive = true }
             }
             #if HUSHMIND_LAB
             Button(current.excluded ? "Allow Local Analysis" : "Exclude from Analysis…", systemImage: "lock") {

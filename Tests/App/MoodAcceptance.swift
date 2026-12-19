@@ -20,7 +20,7 @@ import Foundation
             && tasks.contains { $0.entryID == source && $0.source == "I finished the sketch." }
             && session.reminders.journalTime?.hour == 19 && session.reminders.journalTime?.minute == 25, "v3 reminder state")
         await session.reviews.open(entry)
-        try AcceptanceReview.check(entry.original.contains("calm") && entry.text.contains("lighthouse")
+        try AcceptanceReview.check(entry.priorOrganization == "Finished the garden sketch." && entry.original.contains("calm") && entry.text.contains("lighthouse")
             && session.reviews.review?.organization == "Finished the garden sketch."
             && session.reviews.review?.feelings.contains { $0.state == "dismissed" } == true, "v3 review preservation")
         if phase == "moodPictures" {
