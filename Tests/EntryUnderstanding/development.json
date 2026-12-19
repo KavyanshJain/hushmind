@@ -1,0 +1,292 @@
+[
+  {
+    "id": "dev-orchid",
+    "category": "everyday",
+    "entries": [
+      {
+        "text": "The bus was nearly empty uh I had the whole back seat to myself. I am tired today. I need to return the library books on Wednesday.",
+        "voice": true,
+        "tasks": [
+          {
+            "contains": "return the library books",
+            "due": "2026-12-09",
+            "notify": false
+          }
+        ],
+        "moods": [
+          "tired"
+        ],
+        "completed": false,
+        "reading": "The bus was nearly empty. I had the whole back seat to myself. I am tired today. I need to return the library books on Wednesday."
+      }
+    ]
+  },
+  {
+    "id": "dev-lantern",
+    "category": "explicit reminder",
+    "entries": [
+      {
+        "text": "Feeling grateful and a little nervous about the recital. Remind me today at 6 pm to pack my music folder.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "pack my music folder",
+            "due": "2026-12-07T18:00",
+            "notify": true
+          }
+        ],
+        "moods": [
+          "grateful",
+          "nervous"
+        ],
+        "completed": false,
+        "reading": "Feeling grateful and a little nervous about the recital. Remind me today at 6 pm to pack my music folder."
+      }
+    ]
+  },
+  {
+    "id": "dev-juniper",
+    "category": "written formatting",
+    "entries": [
+      {
+        "text": "Kitchen\n\n- Buy dish soap\n- Wash the tea mugs\n\nOutside\nThe jasmine has a new leaf. I am happy about that.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "buy dish soap",
+            "due": null,
+            "notify": false
+          },
+          {
+            "contains": "wash the tea mugs",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "happy"
+        ],
+        "completed": false,
+        "reading": "Kitchen\n\n- Buy dish soap\n- Wash the tea mugs\n\nOutside\nThe jasmine has a new leaf. I am happy about that."
+      }
+    ]
+  },
+  {
+    "id": "dev-pelican",
+    "category": "rambling voice",
+    "entries": [
+      {
+        "text": "I opened the sewing box um then the doorbell rang and I I left the cloth on the chair. Anyway I need to finish hemming the curtain tomorrow. The new delivery driver asked about my neighbour. I feel overwhelmed but also hopeful.",
+        "voice": true,
+        "tasks": [
+          {
+            "contains": "finish hemming the curtain",
+            "due": "2026-12-08",
+            "notify": false
+          }
+        ],
+        "moods": [
+          "overwhelmed",
+          "hopeful"
+        ],
+        "completed": false,
+        "reading": "I opened the sewing box, then the doorbell rang, and I left the cloth on the chair. Anyway, I need to finish hemming the curtain tomorrow.\n\nThe new delivery driver asked about my neighbour. I feel overwhelmed but also hopeful."
+      }
+    ]
+  },
+  {
+    "id": "dev-acorn",
+    "category": "completed task",
+    "entries": [
+      {
+        "text": "I finally paid the water bill. Put the receipt in the envelope too. Such a relief.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "relieved"
+        ],
+        "completed": true,
+        "reading": "I finally paid the water bill. Put the receipt in the envelope too. Such a relief."
+      }
+    ]
+  },
+  {
+    "id": "dev-mint",
+    "category": "third party",
+    "entries": [
+      {
+        "text": "The shopkeeper said she needs to collect her new glasses on Tuesday. Her brother is worried about transport. I just listened while she wrapped the parcel.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "The shopkeeper said she needs to collect her new glasses on Tuesday. Her brother is worried about transport. I just listened while she wrapped the parcel."
+      }
+    ]
+  },
+  {
+    "id": "dev-drift",
+    "category": "sarcasm and hypothetical",
+    "entries": [
+      {
+        "text": "Fantastic, another leak onto my desk. What a treat. I am frustrated. If I were a plumber I would replace every pipe in this building. Nothing I can do about the pipe tonight.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "frustrated"
+        ],
+        "completed": false,
+        "reading": "Fantastic, another leak onto my desk. What a treat. I am frustrated. If I were a plumber I would replace every pipe in this building. Nothing I can do about the pipe tonight."
+      }
+    ]
+  },
+  {
+    "id": "dev-viola",
+    "category": "tentative appointment",
+    "entries": [
+      {
+        "text": "There might be a consultation at the clinic next week, but the person on the phone was only suggesting possible slots. I haven’t chosen anything.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "There might be a consultation at the clinic next week, but the person on the phone was only suggesting possible slots. I haven’t chosen anything."
+      }
+    ]
+  },
+  {
+    "id": "dev-finch",
+    "category": "hinglish tasks",
+    "entries": [
+      {
+        "text": "Aaj subah chai ka taste alag tha um pata nahi kyun. Kal mujhe gas cylinder book karna hai. Thodi tension ho rahi hai.",
+        "voice": true,
+        "tasks": [
+          {
+            "contains": "gas cylinder book",
+            "due": "2026-12-08",
+            "notify": false
+          }
+        ],
+        "moods": [
+          "anxious"
+        ],
+        "completed": false,
+        "reading": "Aaj subah chai ka taste alag tha, pata nahi kyun. Kal mujhe gas cylinder book karna hai. Thodi tension ho rahi hai."
+      }
+    ]
+  },
+  {
+    "id": "dev-banyan",
+    "category": "hinglish mixed feelings",
+    "entries": [
+      {
+        "text": "Naya sketch achha bana. Main khush bhi hoon aur nervous bhi, exhibition mein sab dekhenge. Aaj aur kuch plan nahi.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "happy",
+          "nervous"
+        ],
+        "completed": false,
+        "reading": "Naya sketch achha bana. Main khush bhi hoon aur nervous bhi, exhibition mein sab dekhenge. Aaj aur kuch plan nahi."
+      }
+    ]
+  },
+  {
+    "id": "dev-thimble",
+    "category": "correction history",
+    "entries": [
+      {
+        "text": "I need to take the food samples to the testing centre on Thursday.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "take the food samples",
+            "due": "2026-12-10",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I need to take the food samples to the testing centre on Thursday."
+      },
+      {
+        "text": "Correction to my earlier note. I need to take the food samples on Friday instead. Thursday is wrong.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "take the food samples",
+            "due": "2026-12-11",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "Correction to my earlier note. I need to take the food samples on Friday instead. Thursday is wrong."
+      }
+    ]
+  },
+  {
+    "id": "dev-brook",
+    "category": "unfinished and completed history",
+    "entries": [
+      {
+        "text": "I sharpened three pencils, then got distracted by the radio. I still need to cut the paper labels. I feel irritated with myself.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "cut the paper labels",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "irritated"
+        ],
+        "completed": true,
+        "reading": "I sharpened three pencils, then got distracted by the radio. I still need to cut the paper labels. I feel irritated with myself."
+      },
+      {
+        "text": "The paper labels are all cut now. I feel satisfied. A flock of little birds visited the railing.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "satisfied"
+        ],
+        "completed": true,
+        "reading": "The paper labels are all cut now. I feel satisfied. A flock of little birds visited the railing."
+      }
+    ]
+  },
+  {
+    "id": "dev-starfish",
+    "category": "cancelled and excluded task",
+    "entries": [
+      {
+        "text": "I wrote buy a replacement kettle in my notebook earlier. Cross out that task. I found the old one in a cupboard and it works fine. I feel relieved.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "relieved"
+        ],
+        "completed": false,
+        "reading": "I wrote buy a replacement kettle in my notebook earlier. Cross out that task. I found the old one in a cupboard and it works fine. I feel relieved."
+      }
+    ]
+  },
+  {
+    "id": "dev-willow",
+    "category": "quoted language",
+    "entries": [
+      {
+        "text": "A sign in the waiting room said, “Remind me at 10 am tomorrow to ring the bell.” I thought that was a strange sign. It was part of a language puzzle on the wall.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "A sign in the waiting room said, “Remind me at 10 am tomorrow to ring the bell.” I thought that was a strange sign. It was part of a language puzzle on the wall."
+      }
+    ]
+  }
+]

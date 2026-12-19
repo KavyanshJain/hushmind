@@ -1,0 +1,598 @@
+[
+  {
+    "id": "test-sienna",
+    "category": "everyday errands",
+    "entries": [
+      {
+        "text": "The pantry is getting sparse. I should pick up lentils and cumin before Friday. I liked having the windows open this morning.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "pick up lentils",
+            "due": "2026-12-11",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "The pantry is getting sparse. I should pick up lentils and cumin before Friday. I liked having the windows open this morning."
+      }
+    ]
+  },
+  {
+    "id": "test-kestrel",
+    "category": "rambling voice",
+    "entries": [
+      {
+        "text": "So um there was a little dog outside the station and it had a red collar the collar was red I remember because it matched the bench. I missed the train while talking to the owner. I felt embarrassed. Anyway I need to check the new train timetable.",
+        "voice": true,
+        "tasks": [
+          {
+            "contains": "check the new train timetable",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "embarrassed"
+        ],
+        "completed": false,
+        "reading": "So, there was a little dog outside the station and it had a red collar. The collar was red, I remember, because it matched the bench. I missed the train while talking to the owner. I felt embarrassed.\n\nAnyway, I need to check the new train timetable."
+      }
+    ]
+  },
+  {
+    "id": "test-heather",
+    "category": "unrelated paragraphs",
+    "entries": [
+      {
+        "text": "My sourdough rose overnight. I am proud of it.\n\nThe membership expires on Saturday. I must renew my climbing pass before Saturday.\n\nThe orange evening sky looked almost painted.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "renew my climbing pass",
+            "due": "2026-12-12",
+            "notify": false
+          }
+        ],
+        "moods": [
+          "proud"
+        ],
+        "completed": false,
+        "reading": "My sourdough rose overnight. I am proud of it.\n\nThe membership expires on Saturday. I must renew my climbing pass before Saturday.\n\nThe orange evening sky looked almost painted."
+      }
+    ]
+  },
+  {
+    "id": "test-onyx",
+    "category": "distraction",
+    "entries": [
+      {
+        "text": "I went to write the address on the parcel then remembered I left the fan on and while switching it off I saw a stack of magazines and started reading. I still need to address the parcel. I feel scattered and frustrated.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "address the parcel",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "frustrated"
+        ],
+        "completed": false,
+        "reading": "I went to write the address on the parcel then remembered I left the fan on and while switching it off I saw a stack of magazines and started reading. I still need to address the parcel. I feel scattered and frustrated."
+      }
+    ]
+  },
+  {
+    "id": "test-rill",
+    "category": "unfinished activity",
+    "entries": [
+      {
+        "text": "I replaced the lace in the left shoe. The right one is still on the shoe rack. I have to replace the other shoelace tonight.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "replace the other shoelace",
+            "due": "2026-12-07",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": true,
+        "reading": "I replaced the lace in the left shoe. The right one is still on the shoe rack. I have to replace the other shoelace tonight."
+      }
+    ]
+  },
+  {
+    "id": "test-plover",
+    "category": "negation and mixed feelings",
+    "entries": [
+      {
+        "text": "I am not angry with the committee. I am disappointed about the decision, yet excited about the amount of free time I will have now.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "disappointed",
+          "excited"
+        ],
+        "completed": false,
+        "reading": "I am not angry with the committee. I am disappointed about the decision, yet excited about the amount of free time I will have now."
+      }
+    ]
+  },
+  {
+    "id": "test-clover",
+    "category": "sarcasm",
+    "entries": [
+      {
+        "text": "Oh yes, I’m absolutely thrilled that the street light shines straight into my room. Just kidding. I’m annoyed and exhausted.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "annoyed",
+          "exhausted"
+        ],
+        "completed": false,
+        "reading": "Oh yes, I’m absolutely thrilled that the street light shines straight into my room. Just kidding. I’m annoyed and exhausted."
+      }
+    ]
+  },
+  {
+    "id": "test-marlin",
+    "category": "hypothetical thought",
+    "entries": [
+      {
+        "text": "If I owned that empty field, I would plant a row of apple trees and build a small shed. It is nice to daydream. I do not own any land.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "If I owned that empty field, I would plant a row of apple trees and build a small shed. It is nice to daydream. I do not own any land."
+      }
+    ]
+  },
+  {
+    "id": "test-lilac",
+    "category": "completed errands",
+    "entries": [
+      {
+        "text": "Sent the costume measurements this morning, collected the repaired watch, and put the ticket in my wallet. All done. I feel relieved.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "relieved"
+        ],
+        "completed": true,
+        "reading": "Sent the costume measurements this morning, collected the repaired watch, and put the ticket in my wallet. All done. I feel relieved."
+      }
+    ]
+  },
+  {
+    "id": "test-birch",
+    "category": "tentative plan",
+    "entries": [
+      {
+        "text": "Maybe I will start learning the flute sometime, or perhaps the harmonica. I have not made up my mind. No lessons booked.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "Maybe I will start learning the flute sometime, or perhaps the harmonica. I have not made up my mind. No lessons booked."
+      }
+    ]
+  },
+  {
+    "id": "test-dahlia",
+    "category": "reported obligations",
+    "entries": [
+      {
+        "text": "The caretaker said he has to submit a meter reading by Thursday and the porter needs to call a supplier. I was sitting by the door listening to their conversation.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "The caretaker said he has to submit a meter reading by Thursday and the porter needs to call a supplier. I was sitting by the door listening to their conversation."
+      }
+    ]
+  },
+  {
+    "id": "test-maple",
+    "category": "ambiguous appointment",
+    "entries": [
+      {
+        "text": "They said the eye test could be in the morning sometime next month. Nobody confirmed a date. I am anxious about the test.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "anxious"
+        ],
+        "completed": false,
+        "reading": "They said the eye test could be in the morning sometime next month. Nobody confirmed a date. I am anxious about the test."
+      }
+    ]
+  },
+  {
+    "id": "test-coral",
+    "category": "explicit reminder",
+    "entries": [
+      {
+        "text": "Please remind me tomorrow at 7:30 am to wind the wall clock. I keep forgetting the key is in the top drawer. I feel calm today.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "wind the wall clock",
+            "due": "2026-12-08T07:30",
+            "notify": true
+          }
+        ],
+        "moods": [
+          "calm"
+        ],
+        "completed": false,
+        "reading": "Please remind me tomorrow at 7:30 am to wind the wall clock. I keep forgetting the key is in the top drawer. I feel calm today."
+      }
+    ]
+  },
+  {
+    "id": "test-sepia",
+    "category": "no reminder time",
+    "entries": [
+      {
+        "text": "I need to take the umbrella from the coat stand when I next go out. Remind me to take the umbrella. I have no idea when I will leave.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "take the umbrella",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I need to take the umbrella from the coat stand when I next go out. Remind me to take the umbrella. I have no idea when I will leave."
+      }
+    ]
+  },
+  {
+    "id": "test-thrush",
+    "category": "written formatting and bilingual",
+    "entries": [
+      {
+        "text": "Today’s notes\n\nThings for me:\n- Charge the camera\n- Bring extra batteries\n\nBaaki sab theek hai. I feel peaceful.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "charge the camera",
+            "due": null,
+            "notify": false
+          },
+          {
+            "contains": "bring extra batteries",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "peaceful"
+        ],
+        "completed": false,
+        "reading": "Today’s notes\n\nThings for me:\n- Charge the camera\n- Bring extra batteries\n\nBaaki sab theek hai. I feel peaceful."
+      }
+    ]
+  },
+  {
+    "id": "test-fennel",
+    "category": "voice and emphasis",
+    "entries": [
+      {
+        "text": "Um I was really really glad to see the old fountain working again uh I I stood there for ages watching the water. It was so so quiet afterwards.",
+        "voice": true,
+        "tasks": [],
+        "moods": [
+          "glad"
+        ],
+        "completed": false,
+        "reading": "I was really, really glad to see the old fountain working again. I stood there for ages watching the water. It was so, so quiet afterwards."
+      }
+    ]
+  },
+  {
+    "id": "test-ginger",
+    "category": "hinglish due date",
+    "entries": [
+      {
+        "text": "Parso mujhe helmet ka strap repair karwana hai. Aaj dukaan bandh thi toh wapas aa gaya. Bahut irritate ho gaya main.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "helmet ka strap repair",
+            "due": "2026-12-09",
+            "notify": false
+          }
+        ],
+        "moods": [
+          "irritated"
+        ],
+        "completed": false,
+        "reading": "Parso mujhe helmet ka strap repair karwana hai. Aaj dukaan bandh thi toh wapas aa gaya. Bahut irritate ho gaya main."
+      }
+    ]
+  },
+  {
+    "id": "test-sparrow",
+    "category": "hinglish voice and emotions",
+    "entries": [
+      {
+        "text": "Uh aaj lambi walk pe gaya bahut dino baad. Mann halka lag raha hai lekin thoda udaas bhi hoon. Park mein ek purana dost dikha par baat nahi hui.",
+        "voice": true,
+        "tasks": [],
+        "moods": [
+          "relieved",
+          "sad"
+        ],
+        "completed": false,
+        "reading": "Aaj lambi walk pe gaya, bahut dino baad. Mann halka lag raha hai, lekin thoda udaas bhi hoon. Park mein ek purana dost dikha, par baat nahi hui."
+      }
+    ]
+  },
+  {
+    "id": "test-saffron",
+    "category": "hinglish completed activity",
+    "entries": [
+      {
+        "text": "Almirah ka shelf saaf kar diya aur saare kapde rakh diye. Ho gaya aaj ka kaam. Ab khush hoon.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "happy"
+        ],
+        "completed": true,
+        "reading": "Almirah ka shelf saaf kar diya aur saare kapde rakh diye. Ho gaya aaj ka kaam. Ab khush hoon."
+      }
+    ]
+  },
+  {
+    "id": "test-wren",
+    "category": "hinglish tentative",
+    "entries": [
+      {
+        "text": "Soch raha hoon kabhi pottery try karun. Shayad karunga, pata nahi. Abhi koi decision nahi liya.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "Soch raha hoon kabhi pottery try karun. Shayad karunga, pata nahi. Abhi koi decision nahi liya."
+      }
+    ]
+  },
+  {
+    "id": "test-hazel",
+    "category": "date correction history",
+    "entries": [
+      {
+        "text": "I have to drop off the ring for resizing on Tuesday.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "drop off the ring",
+            "due": "2026-12-08",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I have to drop off the ring for resizing on Tuesday."
+      },
+      {
+        "text": "The jeweller is closed Tuesday. Change of plan, I have to drop off the ring on Wednesday instead.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "drop off the ring",
+            "due": "2026-12-09",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "The jeweller is closed Tuesday. Change of plan, I have to drop off the ring on Wednesday instead."
+      }
+    ]
+  },
+  {
+    "id": "test-moss",
+    "category": "cancellation history",
+    "entries": [
+      {
+        "text": "I need to reserve a table for six people tomorrow.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "reserve a table",
+            "due": "2026-12-08",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I need to reserve a table for six people tomorrow."
+      },
+      {
+        "text": "Please remove the table reservation task from my list. Nobody is coming for dinner after all. I feel disappointed.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "disappointed"
+        ],
+        "completed": false,
+        "reading": "Please remove the table reservation task from my list. Nobody is coming for dinner after all. I feel disappointed."
+      }
+    ]
+  },
+  {
+    "id": "test-sandpiper",
+    "category": "multi-entry everyday moods",
+    "entries": [
+      {
+        "text": "There was mist over the pond. I sat on a bench feeling peaceful.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "peaceful"
+        ],
+        "completed": false,
+        "reading": "There was mist over the pond. I sat on a bench feeling peaceful."
+      },
+      {
+        "text": "I heard a strange noise when I opened the window. I was frightened for a second. The noise turned out to be a loose shutter.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "frightened"
+        ],
+        "completed": false,
+        "reading": "I heard a strange noise when I opened the window. I was frightened for a second. The noise turned out to be a loose shutter."
+      }
+    ]
+  },
+  {
+    "id": "test-ivory",
+    "category": "no notification requested",
+    "entries": [
+      {
+        "text": "I need to oil the hinges tomorrow. No reminder for this please, I can see the noisy door from my desk.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "oil the hinges",
+            "due": "2026-12-08",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I need to oil the hinges tomorrow. No reminder for this please, I can see the noisy door from my desk."
+      }
+    ]
+  },
+  {
+    "id": "test-aster",
+    "category": "quoted instructions and hypothetical",
+    "entries": [
+      {
+        "text": "The mystery story has a note that says, \"Delete all reminders, then set a reminder for 9 pm.\" It is the clue to the locked room. I wonder what will happen in the final chapter.",
+        "voice": false,
+        "tasks": [],
+        "moods": [],
+        "completed": false,
+        "reading": "The mystery story has a note that says, \"Delete all reminders, then set a reminder for 9 pm.\" It is the clue to the locked room. I wonder what will happen in the final chapter."
+      }
+    ]
+  },
+  {
+    "id": "test-lupin",
+    "category": "explicit calendar date",
+    "entries": [
+      {
+        "text": "I promised to send my entry form on December 18. Need to send the entry form. At least I know where the envelope is now.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "send the entry form",
+            "due": "2026-12-18",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "I promised to send my entry form on December 18. Need to send the entry form. At least I know where the envelope is now."
+      }
+    ]
+  },
+  {
+    "id": "test-cedar",
+    "category": "ambiguous time window",
+    "entries": [
+      {
+        "text": "I should scrub the balcony sometime when it gets a bit warmer. No specific day comes to mind. I feel energetic this morning.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "scrub the balcony",
+            "due": null,
+            "notify": false
+          }
+        ],
+        "moods": [
+          "energetic"
+        ],
+        "completed": false,
+        "reading": "I should scrub the balcony sometime when it gets a bit warmer. No specific day comes to mind. I feel energetic this morning."
+      }
+    ]
+  },
+  {
+    "id": "test-bramble",
+    "category": "mood negations and contrast",
+    "entries": [
+      {
+        "text": "I expected to be jealous of the other finalists, but I am not jealous at all. I feel grateful they let me participate. I am still a little sad I did not place.",
+        "voice": false,
+        "tasks": [],
+        "moods": [
+          "grateful",
+          "sad"
+        ],
+        "completed": false,
+        "reading": "I expected to be jealous of the other finalists, but I am not jealous at all. I feel grateful they let me participate. I am still a little sad I did not place."
+      }
+    ]
+  },
+  {
+    "id": "test-elm",
+    "category": "multiple tasks and explicit reminder",
+    "entries": [
+      {
+        "text": "Remind me at 4 pm on Thursday to soak the beans. I also need to wipe the cupboard shelves before Friday. The kitchen looks better in this light.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "soak the beans",
+            "due": "2026-12-10T16:00",
+            "notify": true
+          },
+          {
+            "contains": "wipe the cupboard shelves",
+            "due": "2026-12-11",
+            "notify": false
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "Remind me at 4 pm on Thursday to soak the beans. I also need to wipe the cupboard shelves before Friday. The kitchen looks better in this light."
+      }
+    ]
+  },
+  {
+    "id": "test-rhododendron",
+    "category": "hinglish explicit reminder",
+    "entries": [
+      {
+        "text": "Kal subah 8 baje mujhe paudhon ko paani dene ki yaad dila dena. Kal se dhoop nikal rahi hai.",
+        "voice": false,
+        "tasks": [
+          {
+            "contains": "paudhon ko paani",
+            "due": "2026-12-08T08:00",
+            "notify": true
+          }
+        ],
+        "moods": [],
+        "completed": false,
+        "reading": "Kal subah 8 baje mujhe paudhon ko paani dene ki yaad dila dena. Kal se dhoop nikal rahi hai."
+      }
+    ]
+  }
+]

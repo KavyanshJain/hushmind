@@ -36,6 +36,11 @@ elif [[ "${1:-}" == "review" ]]; then
   ffmpeg -hide_banner -loglevel error -i "$qa_dir/review.aiff" -ar 16000 -ac 1 "$HUSHMIND_QA_REVIEW_WAV"
   Tests/Milestone2/seed-v1.sh "$qa_dir/legacy"
   export HUSHMIND_QA_FIXTURE="$qa_dir/legacy/Journal.sqlite3"
+elif [[ "${1:-}" == "automatic" ]]; then
+  phases=(automaticSeed automaticReopen automaticCheck)
+  say -v Samantha -o "$qa_dir/story.aiff" "I felt happy this morning. Remind me tomorrow at eleven AM to send Maya the draft."
+  export HUSHMIND_QA_REVIEW_WAV="$qa_dir/story.wav"
+  ffmpeg -hide_banner -loglevel error -i "$qa_dir/story.aiff" -ar 16000 -ac 1 "$HUSHMIND_QA_REVIEW_WAV"
 elif [[ "${1:-}" == "reviewPictures" ]]; then
   phases=(reviewPictures)
   Tests/Milestone2/seed-v1.sh "$qa_dir/legacy"
@@ -55,7 +60,7 @@ elif [[ "${1:-}" == "load" || "${1:-}" == "memoryLoad" || "${1:-}" == "densityLo
     ffmpeg -hide_banner -loglevel error -stream_loop -1 -i "$HUSHMIND_QA_WAV" -t 1800 -ac 1 -ar 16000 -c:a pcm_s16le "$HUSHMIND_QA_LONG_WAV"
   fi
 elif [[ -n "${1:-}" ]]; then
-  print -u2 "Usage: scripts/verify-app.sh [memory|memoryLoad|densityLoad|retry|microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
+  print -u2 "Usage: scripts/verify-app.sh [automatic|memory|memoryLoad|densityLoad|retry|microphone|load|launch|review|reviewPictures|moods|moodPictures|moodLoad]"
   exit 2
 fi
 qa_app="$repo/.build/Acceptance/Hushmind Lab.app"

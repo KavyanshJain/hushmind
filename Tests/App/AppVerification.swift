@@ -58,6 +58,35 @@ enum AppVerification {
                 metrics["global_shortcut_registered"] = String(recorder.hasShortcut)
                 metrics["microphone_authorization"] = String(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
                 switch phase {
+                case "automaticSeed", "automaticReopen", "automaticCheck":
+                    guard let store = s.qaMemoryStore, let path = env["HUSHMIND_QA_REVIEW_WAV"] else { throw Failure("automation setup") }
+                    let note = "I felt calm. Remind me tomorrow at 5 PM to call Maya."
+                    if phase == "automaticSeed" {
+                        s.setProcessingPaused(true)
+                        guard await s.saveText(note), try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
+                              try store.nextAnalysis()?.entry.text == note else { throw Failure("pending work lost") }
+                        metrics["typed_and_voice_queued"] = "passed"
+                    } else {
+                        s.setProcessingPaused(false)
+                        try await until({
+                            s.entries.contains { $0.kind == "voice" && $0.status == "done" && !$0.original.isEmpty } &&
+                            s.reminders.tasks.contains { $0.automatic && $0.source.contains("Maya") && $0.alert }
+                        }, seconds: 90)
+                        try await until { (try? store.nextAnalysis()) == nil }
+                        await s.reminders.refresh()
+                        let inferred = try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)
+                        guard let typed = s.entries.first(where: { $0.original == note }),
+                              let voice = s.entries.first(where: { $0.kind == "voice" && $0.status == "done" }),
+                              s.reminders.tasks.filter({ $0.entryID == typed.id }).count == 1,
+                              inferred.contains(where: { $0.entryID == typed.id && $0.isInferred }) else { throw Failure("typed analysis lost") }
+                        let voiceTasks = s.reminders.tasks.filter { $0.entryID == voice.id }
+                        metrics["voice_inferred_moods"] = String(inferred.filter { $0.entryID == voice.id && $0.isInferred }.count)
+                        metrics["voice_tasks"] = String(voiceTasks.count)
+                        metrics["voice_explicit_alerts"] = String(voiceTasks.filter(\.alert).count)
+                        guard voiceTasks.count == 1 && voiceTasks.allSatisfy({ voice.original.contains($0.source) && $0.alert })
+                            else { throw Failure("synthetic speech reminder") }
+                        metrics["durable_automatic_processing"] = "passed"
+                    }
                 case "memory", "memoryReopen":
                     guard !recorder.hasShortcut, Bundle.main.bundleIdentifier == "app.hushmind.lab.qa",
                           !ScheduledReminder.owns("hushmind.journal.daily"),

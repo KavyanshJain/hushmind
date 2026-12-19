@@ -249,7 +249,7 @@ struct MoodEntryRow: View {
 }
 
 func moodEntryPreview(_ entry: JournalEntry) -> String {
-    if !entry.text.isEmpty { return String(entry.text.prefix(180)) }
+    if !entry.reading.isEmpty { return String(entry.reading.prefix(180)) }
     if entry.kind == "voice" { return "Voice entry" }
     return "Written entry"
 }

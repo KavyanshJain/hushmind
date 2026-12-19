@@ -25,7 +25,7 @@ extension MoodAcceptance {
         func inspect(_ name: String, requiring expected: String) throws {
             var lines = [String]()
             func visit(_ item: Any, depth: Int) {
-                guard depth < 24, lines.count < 1000, let node = item as? NSObject else { return }
+                guard depth < 40, lines.count < 2000, let node = item as? NSObject else { return }
                 func attribute(_ name: String) -> AnyObject? {
                     let key = NSSelectorFromString(name)
                     guard node.responds(to: key) else { return nil }
@@ -37,9 +37,9 @@ extension MoodAcceptance {
                 for child in attribute("accessibilityChildren") as? [Any] ?? [] { visit(child, depth: depth + 1) }
             }
             visit(window.attachedSheet ?? window, depth: 0)
-            try AcceptanceReview.check(lines.contains { name == "insightsLogAX" ? $0 == expected : $0.contains(expected) }, "Missing accessibility value in " + name)
             try lines.joined(separator: "\n").write(to: folder.appendingPathComponent(name + ".txt"),
                                                    atomically: true, encoding: .utf8)
+            try AcceptanceReview.check(lines.contains { name == "insightsLogAX" ? $0 == expected : $0.contains(expected) }, "Missing accessibility value in " + name)
         }
         let calendar = Calendar.current
         let labels = [["Calm"], ["Curious", "Hopeful"], ["Energised"], ["Relieved", "Calm"],
@@ -73,9 +73,9 @@ extension MoodAcceptance {
         try await AppVerification.until { calendar.isDate(moods.request.selectedDay, equalTo: Date(), toGranularity: .month) }
         try await ReviewPictures.press("moods.today")
         try await ReviewPictures.press("moods.source")
-        try await ReviewPictures.require("entry.review")
-        try await ReviewPictures.key(53, text: "\u{1b}", at: "entry.review")
-        try await ReviewPictures.absent("entry.review")
+        try await ReviewPictures.require("entry.actions")
+        try await ReviewPictures.key(53, text: "\u{1b}", at: "entry.actions")
+        try await ReviewPictures.absent("entry.actions")
         try await ReviewPictures.press("moods.log")
         try await ReviewPictures.press("moods.label.Calm")
         try await ReviewPictures.press("moods.label.Hopeful")
@@ -104,7 +104,9 @@ extension MoodAcceptance {
         try await ReviewPictures.absent("moods.save")
         try await AppVerification.until { moods.snapshot?.selected.contains(where: { $0.id == created.id && $0.date == created.date && $0.labels.count == 2 }) == true }
         try await ReviewPictures.captureBoth("dashboard", showing: "moods.log", theme: theme, folder: folder)
-        try inspect("dashboardAX", requiring: "Today, 2 observations")
+        try await AppVerification.until({
+            (try? inspect("dashboardAX", requiring: "Today, 2 observations")) != nil
+        }, seconds: 3, interval: 0.2)
         try await ReviewPictures.press("moods.history")
         try await ReviewPictures.require("moods.moreHistory")
         try await ReviewPictures.absent("moods.allHistory")

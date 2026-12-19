@@ -64,7 +64,7 @@ enum MemoryAcceptance {
             }
             try await ReviewPictures.press("memory.source.\(entryID)")
             try await ReviewPictures.require("entry.evidence")
-            try await ReviewPictures.key(53, text: "\u{1b}", at: "entry.review")
+            try await ReviewPictures.key(53, text: "\u{1b}", at: "entry.actions")
             try await ReviewPictures.absent("entry.evidence")
 
             try await ReviewPictures.press("memory.edit")

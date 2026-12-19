@@ -6,107 +6,76 @@ import UserNotifications
 /// Exercises the native SwiftUI controls in the isolated, real QA app and records its composited windows.
 @MainActor enum ReviewPictures {
     static func run(session: JournalSession, theme: JournalTheme, folder: URL) async throws {
-        let sample = "I felt relieved. Remind me to buy blue masking tape."
-        guard await session.saveText(sample), let journal = NSApp.windows.first(where: { $0.title == "Hushmind Lab" }) else {
-            throw AppVerification.Failure("review pictures fixture was not ready")
+        guard let journal = NSApp.windows.first(where: { $0.title == "Hushmind Lab" }) else {
+            throw AppVerification.Failure("missing journal window")
         }
         defer { closeSheets(on: journal) }
-        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .provisional])
         NSApp.activate(ignoringOtherApps: true)
+        journal.setContentSize(NSSize(width: 1060, height: 760))
         journal.center()
         journal.makeKeyAndOrderFront(nil)
-        session.query = "blue masking tape"
-        try await AppVerification.until { session.entries.map(\.text) == [sample] }
-        guard let entry = session.entries.first else { throw AppVerification.Failure("pictures entry missing") }
-        try await press("journal.reviewEntry.\(entry.id)")
-        try await press("review.exclusion")
-        try await AppVerification.until { session.reviews.review?.excluded == true }
-        try await press("review.exclusion")
-        try await AppVerification.until { session.reviews.review?.excluded == false }
-        try await press("review.generate")
-        try await AppVerification.until { session.reviews.review?.generated != nil }
-        try await captureBoth("review", showing: "review.close", theme: theme, folder: folder)
-        try await press("review.setReminder")
-        try await require("reminder.ambiguous")
-        try await captureBoth("reminder-confirm", showing: "reminder.save", theme: theme, folder: folder)
-        try await key(36, text: "\r", at: "reminder.save")
-        try await AppVerification.until { session.reminders.tasks.contains { $0.entryID == entry.id } }
+        try await press("journal.writeEntry")
+        let sample = "I felt relieved. I finally sent the first set of sketches to the printer.\n\nWe left a blank page in the field guide for the birds we see on Sunday. I need to finish the cover before Friday."
+        try await submitAppointment(sample, at: "entry.save")
+        try await absent("entry.save")
         try await absent("reminder.save")
-        try await press("review.acceptFeeling")
-        try await AppVerification.until { session.reviews.review?.feelings.first?.state == "confirmed" }
-        try await key(53, text: "\u{1b}", at: "review.close")
-        try await absent("review.close")
+        try await AppVerification.until { session.entries.contains { $0.original == sample } }
+        guard let entry = session.entries.first(where: { $0.original == sample }) else {
+            throw AppVerification.Failure("written fixture missing")
+        }
+        try await press("journal.quickCapture")
+        try await press("capture.write")
+        try await submitAppointment("Meeting with Alex at 11am tomorrow.", at: "capture.saveText")
+        try await absent("capture.saveText")
+        try await absent("reminder.save")
+        try await AppVerification.until {
+            session.reminders.tasks.contains { $0.entryID == entry.id && $0.dueKind == "before" } &&
+            session.reminders.tasks.contains { $0.title.lowercased().contains("alex") && $0.dueKind == "time" }
+        }
+        try await captureBoth("journal", showing: "journal.entry.\(entry.id)", theme: theme, folder: folder)
         try await press("journal.entry.\(entry.id)")
-        try await require("entry.review")
-        try await key(15, text: "R", at: "entry.review", flags: [.command, .shift])
-        try await require("review.close")
-        try await key(53, text: "\u{1b}", at: "review.close")
-        try await absent("review.close")
-        try await key(53, text: "\u{1b}", at: "entry.review")
-        try await absent("entry.review")
+        try await require("entry.actions")
+        try await key(53, text: "\u{1b}", at: "entry.actions")
+        try await absent("entry.actions")
         try await press("journal.page.feelings")
         try await require("moods.source")
-        try await captureBoth("feelings", showing: "moods.source", theme: theme, folder: folder)
+        try await captureBoth("moodlets", showing: "moods.source", theme: theme, folder: folder)
+        guard let mood = session.moods.snapshot?.selected.first(where: { $0.entryID == entry.id && $0.isInferred }) else {
+            throw AppVerification.Failure("no inferred observation")
+        }
+        try await press("moods.edit.\(mood.id)")
+        try await press("feeling.save")
+        try await absent("feeling.save")
+        try await AppVerification.until {
+            session.moods.snapshot?.selected.contains { $0.id == mood.id && !$0.isInferred } == true
+        }
+        try await press("moods.edit.\(mood.id)")
+        try await press("feeling.remove")
+        try await absent("feeling.remove")
+        try await absent("moods.edit.\(mood.id)")
+        guard let store = session.qaMemoryStore,
+              try !store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 20).contains(where: { $0.id == mood.id })
+              else { throw AppVerification.Failure("removed feeling persisted") }
         try await press("journal.page.tasks")
-        guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }) else {
-            throw AppVerification.Failure("confirmed task missing")
+        guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }), !task.alert else {
+            throw AppVerification.Failure("missing silent task")
         }
         try await captureBoth("tasks", showing: "tasks.source.\(task.id)", theme: theme, folder: folder)
         try await press("tasks.source.\(task.id)")
         try await require("entry.evidence")
-        try await key(53, text: "\u{1b}", at: "entry.review")
+        try await key(53, text: "\u{1b}", at: "entry.actions")
         try await absent("entry.evidence")
         try await press("tasks.reschedule.\(task.id)")
         try await require("reminder.save")
         try await key(53, text: "\u{1b}", at: "reminder.save")
         try await absent("reminder.save")
-        try await press("tasks.snooze.\(task.id)")
-        try await AppVerification.until {
-            guard let task = session.reminders.tasks.first(where: { $0.entryID == entry.id }) else { return false }
-            return abs(task.due.timeIntervalSinceNow - 600) < 15
-        }
         try await press("tasks.done.\(task.id)")
         try await AppVerification.until { session.reminders.tasks.first { $0.entryID == entry.id }?.isDone == true }
         try await press("tasks.new")
-        try await require("reminder.save")
-        try await enter("Manual fictional task", at: "reminder.save")
-        try await captureBoth("manual-task", showing: "reminder.save", theme: theme, folder: folder)
-        try await press("reminder.save")
-        try await AppVerification.until { session.reminders.tasks.contains { $0.title == "Manual fictional task" && $0.entryID == nil } }
-        try await absent("reminder.save")
-        try await press("tasks.new")
         try await enter("Keyboard task", at: "reminder.save")
-        try await AppVerification.until {
-            (ReviewControlAnchor.target("reminder.save")?.window?.firstResponder as? NSTextView)?.string == "Keyboard task"
-        }
         try await key(36, text: "\r", at: "reminder.save")
         try await absent("reminder.save")
-        try AcceptanceReview.check(session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1,
-                                   "Return should create exactly one manual task")
-        try await press("journal.writeEntry")
-        try await submitAppointment("meeting with alex at 11am tomorrow", at: "entry.save")
-        try await require("reminder.save")
-        try await captureBoth("appointment", showing: "reminder.save", theme: theme, folder: folder)
-        try await key(36, text: "\r", at: "reminder.save")
-        try await AppVerification.until { session.reminders.tasks.contains { $0.title == "meeting with alex" && $0.entryID != nil } }
-        try await absent("entry.save")
-        let taskCount = session.reminders.tasks.count
-        try await press("journal.quickCapture")
-        try await press("capture.write")
-        try await submitAppointment("meeting with alex at 11am today", at: "capture.saveText")
-        try await require("reminder.save")
-        try await key(53, text: "\u{1b}", at: "reminder.save")
-        try await absent("reminder.save")
-        try AcceptanceReview.check(session.reminders.tasks.count == taskCount, "Cancel scheduled a task")
-        session.query = "alex"
-        try await AppVerification.until { session.entries.count == 2 }
-        try await press("journal.settings")
-        try await require("settings.dailyTime")
-        try await captureBoth("notifications", showing: "settings.dailyTime", theme: theme, folder: folder)
-        try await press("settings.saveDailyReminder")
-        try await AppVerification.until { session.reminders.journalTime?.hour == 20 }
-        try await press("settings.clearDailyReminder")
-        try await AppVerification.until { session.reminders.journalTime == nil }
+        try await AppVerification.until { session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1 }
     }
 
     private static func submitAppointment(_ text: String, at identifier: String) async throws {

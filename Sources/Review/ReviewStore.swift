@@ -120,7 +120,7 @@ extension JournalStore {
         return try lock.withLock {
             try run("""
                 UPDATE review_feelings SET label=?,state=? WHERE entry_id=? AND id=?
-                  AND state<>'dismissed' AND EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=? AND excluded=0)
+                  AND EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=? AND excluded=0)
                   AND (?='dismissed' OR NOT EXISTS(
                     SELECT 1 FROM review_feelings WHERE entry_id=? AND id<>? AND (state='confirmed' OR (state='suggested' AND inferred=1))
                     AND mood_label_key(label)=mood_label_key(?)))
