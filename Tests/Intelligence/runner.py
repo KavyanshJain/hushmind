@@ -27,8 +27,9 @@ def thermal_level():
 
 def require_capacity():
     pressure=subprocess.check_output(["/usr/sbin/sysctl","-n","kern.memorystatus_vm_pressure_level"]).strip()
-    if pressure!=b"1" or thermal_level() not in (0,1):
-        raise RuntimeError("deferred for pressure or thermal state")
+    level=thermal_level()
+    if pressure!=b"1" or level not in (0,1):
+        raise RuntimeError(f"deferred for pressure={pressure!r} thermal={level}")
 
 def snapshot():
     def read(*args):
@@ -136,6 +137,10 @@ def batch(stage,name,entries,modes):
         if p.poll() is None:
             p.kill()
             p.wait()
+            if session.exists():
+                meta["interrupted"]=True
+                meta["after"]=snapshot()
+                write(session,meta)
 
 if __name__=="__main__":
     stage,split,n,modes,*names=sys.argv[1:]

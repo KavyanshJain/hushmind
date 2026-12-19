@@ -2,6 +2,8 @@
 
 Open **Moodlets** from the journal sidebar. **Log Mood** (Shift–Command–M) opens a short form. Pick one or more words, or type a custom label. You can also add a note, an intensity from 1 to 5, and a link to a journal entry. The date and time are editable. In Calendar, select a past day to start a log for that date. The editor heading shows the date when backdating. Insights always starts a new log at the current local time. A future selection also defaults to now. The picker and store reject future timestamps. Editing starts with the saved timestamp. Returning to Moodlets, crossing midnight or changing system time zones resets Calendar to today and keeps the Insights range. Choose the pencil on a manual log to change it or delete it.
 
+**Detected in your own words** marks an automatically detected explicit feeling. Legacy inferred labels are separate. Neither counts as confirmed until you choose to confirm or edit it. [Source details](consent-3.2b.2.md) cover dismissal and history.
+
 ## Screenshots
 
 These are Mac window captures from the isolated app with fictional entries.

@@ -1,0 +1,48 @@
+{
+  "dev-004": {
+    "language": "en",
+    "errors": 1,
+    "reference_words": 22,
+    "wer": 0.045454545454545456
+  },
+  "dev-007": {
+    "language": "hi-Latn",
+    "errors": 21,
+    "reference_words": 26,
+    "wer": 0.8076923076923077
+  },
+  "dev-013": {
+    "language": "en",
+    "errors": 2,
+    "reference_words": 23,
+    "wer": 0.08695652173913043
+  },
+  "dev-014": {
+    "language": "en",
+    "errors": 3,
+    "reference_words": 27,
+    "wer": 0.1111111111111111
+  },
+  "dev-020": {
+    "language": "hi-Latn",
+    "errors": 19,
+    "reference_words": 22,
+    "wer": 0.8636363636363636
+  },
+  "dev-024": {
+    "language": "en",
+    "errors": 0,
+    "reference_words": 23,
+    "wer": 0.0
+  },
+  "en": {
+    "language": "en",
+    "errors": 6,
+    "reference_words": 95
+  },
+  "hi-Latn": {
+    "language": "hi-Latn",
+    "errors": 40,
+    "reference_words": 48
+  }
+}

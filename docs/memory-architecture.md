@@ -2,6 +2,8 @@
 
 The journal is the historical record. A memory is a user's selection or interpretation that can be withdrawn without editing the journal. The [v7 grant rules](consent-3.2b.1.md) extend the [previous suppression controls](consent-3.2a.1.md). New [entry analysis](review-analysis.md) runs independently. It never creates long-term memories. Memory remains visible for development until 3.5. This design runs on one Mac without an inference service. The stable app does not read this schema.
 
+[Schema 8](consent-3.2b.2.md) leaves grants and suppression intact. Automatic feelings, task proposals, completions and progress candidates give no authority to write personal memories. The offline evaluation worker has no role in Memory.
+
 ## Layers and trust
 
 | Layer | Current owner and boundary |

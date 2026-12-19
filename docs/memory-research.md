@@ -1,5 +1,7 @@
 # Personal memory research register
 
+[3.2B.2](milestone-3.2b.2.md) compares isolated structured extraction and three organisation strategies using official Q4 checkpoints, executable baselines and deterministic validation. Preserve the rejected configurations and their failure counts. Generative suggestions have no personal memory or action authority. See [sources and methods](benchmarks/3.2b.2/protocol.md).
+
 Reviewed primary abstracts for 3.2A. These are simplified adaptations, inspired tests or proposed experiments. None reproduces a paper's entire system, dataset, evaluator or result. All numbers below come from Hushmind's own fictional tests. Compare [definitions](memory-evaluation.md), [results](benchmarks/memory-3.2a.md) and [architecture](memory-architecture.md) when changing a decision.
 
 The table uses **V** for validation (1741, 3,000 entries) and **H** for held-out seed 5843 at 3,000. When an algorithm uses a supplied dictionary, facts, links or a date field, that input is an assumption. Editable user decisions and privacy checks are independent of the ranking score.

@@ -2,7 +2,11 @@
 
 Hushmind opens one SQLite connection after its encrypted APFS vault is mounted. The database, its WAL and shared-memory sidecar, the `Staging` directory, and committed `Audio` files live inside that mount. SQLite uses in-memory temporary storage for queries. The timeline and search read SQLite without opening recordings or loading the speech model. The protection of journal files at rest depends on the encrypted vault being sealed.
 
-## Lab schema 7
+## Lab schema 8
+
+[Observation provenance and pending alert validation](consent-3.2b.2.md) preserve v7 grants, manual decisions and hidden suggestions. The migration uses a single transaction including the version write. After upgrade, older applications cannot reopen the database. Keep prior signed applications and keys. A previous binary alone cannot roll back data.
+
+## Earlier schema 7
 
 The migration adds capture-time history grants, a transactional queue, reading copies, completion counts, inference provenance, task scheduling metadata and per-entry cancellation keys. No live capture flag is assigned to a pre-existing entry. [Workflow](review-analysis.md) and [permissions](consent-3.2b.1.md) describe independent boundaries.
 

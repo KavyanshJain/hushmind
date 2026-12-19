@@ -8,6 +8,10 @@ While the app is open, the volume is mounted and readable to processes with suff
 
 Journal editors and the search field disable system Writing Tools and automatic correction. The bundled speech helper runs in a separate process with network operations denied by a macOS sandbox profile. A missing helper or a failed inference leaves the recording available for retry. A model is opened only by an active job and the process exits after that job. User preferences contain appearance, retention, processing settings and the chosen model path. There is no account, remote inference client, journal-content telemetry, or runtime model downloader. Hushmind discards speech-engine diagnostic output and captures transcripts over a private pipe.
 
+## Local model experiments
+
+Build 9 uses Swift rules for entry processing. [Isolated inference](benchmarks/3.2b.2/protocol.md) is a development-only command processing fictional fixtures. The only model used for real capture remains local Whisper. [Schema 8](consent-3.2b.2.md) adds provenance and rechecks untouched pending alerts without new memory grants.
+
 ## Lab memory and older entries
 
 Personal memory permission is separate from routine journal processing. A history grant covers entries already saved. Later paused or disabled inputs stay protected until a fresh grant. Enabling history is a separate choice, including after a reset or upgrade. You can link an individual older entry without turning on history. Revoking history hides records that rely on it. Explicit links remain available to manage, while protected sources remain outside analysis. Turning history back on cannot override an exclusion or erase a previous suppression decision.

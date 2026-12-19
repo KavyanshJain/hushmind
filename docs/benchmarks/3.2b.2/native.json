@@ -1,0 +1,220 @@
+{
+  "automatic": [
+    {
+      "durable_automatic_processing": "passed",
+      "first_rows_ms": "592.7",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "612.3",
+      "phase": "automaticCheck",
+      "result": "passed",
+      "vault_ready_ms": "528.3",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1"
+    },
+    {
+      "durable_automatic_processing": "passed",
+      "first_rows_ms": "541.7",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "560.7",
+      "phase": "automaticReopen",
+      "result": "passed",
+      "vault_ready_ms": "495.5",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1"
+    },
+    {
+      "first_rows_ms": "2220.5",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "2249.4",
+      "phase": "automaticSeed",
+      "result": "passed",
+      "typed_and_voice_queued": "passed",
+      "vault_ready_ms": "2184.7"
+    }
+  ],
+  "launch": [
+    {
+      "first_rows_ms": "1939.1",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1957.4",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "1893.4"
+    },
+    {
+      "first_rows_ms": "633.1",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "657.2",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "589.0"
+    },
+    {
+      "first_rows_ms": "611.6",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "629.7",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "567.2"
+    },
+    {
+      "first_rows_ms": "634.6",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "653.4",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "587.4"
+    },
+    {
+      "first_rows_ms": "656.5",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "678.4",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "604.1"
+    },
+    {
+      "first_rows_ms": "589.0",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "605.3",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "543.4"
+    }
+  ],
+  "load": [
+    {
+      "first_rows_ms": "1936.8",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1952.1",
+      "load_completion_observed_s": "16.137",
+      "load_filtered_search_verified": "true",
+      "load_fixture_entries": "50000",
+      "load_idle_cpu_pct_one_core": "0.527",
+      "load_idle_seconds": "15.535",
+      "load_index_rebuilds": "0",
+      "load_job_status_observed": "processing,done",
+      "load_main_wake_ms_max": "34.354",
+      "load_main_wake_ms_p95": "11.469",
+      "load_memory_write_search_cycles": "0",
+      "load_native_scroll_count": "55",
+      "load_native_scroll_ms_p95": "0.504",
+      "load_search_count": "25",
+      "load_search_ms_p95_including_debounce": "75.299",
+      "load_seed_memories": "0",
+      "load_settled_cpu_pct_one_core": "0.445",
+      "load_settled_seconds": "15.798",
+      "load_transcript_bytes": "17175",
+      "load_typed_insert_count": "30",
+      "load_typed_insert_ms_p95": "0.938",
+      "load_typed_save_ms_to_panel_closed": "88.026",
+      "load_typed_save_verified": "true",
+      "load_voice_save_with_copy_ms": "582.476",
+      "phase": "load",
+      "result": "passed",
+      "vault_ready_ms": "1891.9"
+    },
+    {
+      "first_rows_ms": "574.3",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "595.3",
+      "load_filtered_search_verified": "true",
+      "phase": "loadReopen",
+      "result": "passed",
+      "vault_ready_ms": "529.0"
+    }
+  ],
+  "log_screen": {
+    "files": 46,
+    "full_fixture_occurrences": 0,
+    "limitation": "Exact case-insensitive substrings only. Excludes partial text, OS-wide diagnostics, predictions and ASR fixtures."
+  },
+  "memory": [
+    {
+      "first_rows_ms": "1957.9",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "1972.1",
+      "memory_ui": "passed",
+      "phase": "memory",
+      "result": "passed",
+      "vault_ready_ms": "1906.8"
+    },
+    {
+      "first_rows_ms": "588.5",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "603.0",
+      "memory_ui": "passed",
+      "phase": "memoryReopen",
+      "result": "passed",
+      "vault_ready_ms": "539.0"
+    }
+  ],
+  "moodLoad": [
+    {
+      "first_rows_ms": "1710.7",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1724.7",
+      "moodlets_idle_cpu_percent": "0.384",
+      "moodlets_initial_ms": "72.13",
+      "moodlets_month_p95_ms": "42.02",
+      "moodlets_months": "48",
+      "moodlets_observations": "4080",
+      "phase": "moodLoad",
+      "result": "passed",
+      "vault_ready_ms": "1674.8"
+    }
+  ],
+  "pictures": [
+    {
+      "first_rows_ms": "1819.5",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1841.8",
+      "phase": "reviewPictures",
+      "result": "passed",
+      "vault_ready_ms": "1797.5"
+    }
+  ],
+  "reduced": [
+    {
+      "first_rows_ms": "1697.7",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1713.4",
+      "phase": "reviewPictures",
+      "result": "passed",
+      "vault_ready_ms": "1678.3"
+    }
+  ],
+  "retry": [
+    {
+      "failed_retry_search_edit": "passed",
+      "first_rows_ms": "640.3",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "654.9",
+      "phase": "resume",
+      "result": "passed",
+      "retention_source_preserved": "true",
+      "typed_entry_survived": "true",
+      "vault_ready_ms": "591.5"
+    },
+    {
+      "first_rows_ms": "1903.2",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1921.3",
+      "phase": "seed",
+      "result": "passed",
+      "saved_while_paused": "true",
+      "vault_ready_ms": "1857.6",
+      "voice_save_ms_including_fixture_copy": "47.45"
+    }
+  ]
+}
