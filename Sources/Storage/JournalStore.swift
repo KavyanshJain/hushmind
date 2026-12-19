@@ -384,7 +384,7 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 4, 5, 6, 7:
+        case 4, 5, 6, 7, 8:
             return
         case 3:
             try migrateMoods()

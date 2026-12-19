@@ -40,7 +40,7 @@ import UserNotifications
         try await press("journal.page.feelings")
         try await require("moods.source")
         try await captureBoth("moodlets", showing: "moods.source", theme: theme, folder: folder)
-        guard let mood = session.moods.snapshot?.selected.first(where: { $0.entryID == entry.id && $0.isInferred }) else {
+        guard let mood = session.moods.snapshot?.selected.first(where: { $0.entryID == entry.id && $0.provenance == .selfReported }) else {
             throw AppVerification.Failure("no inferred observation")
         }
         // Capture the ordinary pages before any child sheets animate.

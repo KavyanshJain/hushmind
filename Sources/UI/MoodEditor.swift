@@ -373,7 +373,7 @@ struct JournalFeelingEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(record.isInferred ? "Inferred from your journal" : "Your confirmed feeling")
+            Text(record.sourceDescription)
                 .font(.title2)
             ScrollView { SourceQuote(text: record.note, palette: palette) }.frame(maxHeight: 100)
             TextField("Feeling", text: $label)

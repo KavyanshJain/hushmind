@@ -220,7 +220,15 @@ extension JournalStore: PersonalMemoryStore {
                             history=coalesce(?,history),consent_revision=consent_revision+1
                         """, [flag(enabled), flag(paused), flag(history), flag(history)])
                 case .reset:
+                    #if LAB_RESET_PROFILE
+                    for table in ["memory_jobs", "memory_records", "memory_preserved"] {
+                        let start = DispatchTime.now().uptimeNanoseconds
+                        try execute("DELETE FROM \(table);")
+                        print("Reset segment", table, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6, "ms")
+                    }
+                    #else
                     try execute("DELETE FROM memory_jobs; DELETE FROM memory_records; DELETE FROM memory_preserved;")
+                    #endif
                     try run("UPDATE memory_policy SET epoch=epoch+1,history=0,legacy_links=0,consent_revision=consent_revision+1,reset_at=?", [.date(Date())])
                 }
             }

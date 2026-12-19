@@ -29,6 +29,17 @@ struct PreferencesView: View {
                 settingsSection("Local Speech", symbol: "waveform") { speechControls }
                 settingsSection("Notifications", symbol: "bell") { DailyReminderSettings() }
                 settingsSection("Recording Retention", symbol: "externaldrive") { retentionControls }
+                #if HUSHMIND_LAB
+                settingsSection("Local analysis", symbol: "text.magnifyingglass") {
+                    DisclosureGroup("How this build reads entries") {
+                        Text("Built-in rules organise entries and find tasks and feelings on this Mac. Whisper handles voice notes. The experimental Gemma and Granite files are separate research assets. This app never loads them.")
+                            .font(.callout)
+                            .foregroundStyle(palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 5)
+                    }
+                }
+                #endif
 
                 if let message = session.message, !message.isEmpty {
                     Label(message, systemImage: "info.circle")

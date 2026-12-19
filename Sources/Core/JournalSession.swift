@@ -206,6 +206,7 @@ final class JournalSession: ObservableObject {
         defer { pendingStoreOperations -= 1 }
         do {
             try await Task.detached(priority: .userInitiated) { try store.update(id: entry.id, text: text, capture: capture) }.value
+            analyzing?.cancel()
             memory.invalidate()
             refresh()
             moods.reload()
@@ -236,7 +237,11 @@ final class JournalSession: ObservableObject {
         pendingStoreOperations += 1
         Task {
             defer { pendingStoreOperations -= 1 }
-            do { try await Task.detached { try store.delete(id: entry.id) }.value }
+            do {
+                try await Task.detached { try store.delete(id: entry.id) }.value
+                analyzing?.cancel()
+                processEntries()
+            }
             catch { report(error) }
             memory.invalidate()
             refresh()
@@ -341,7 +346,8 @@ final class JournalSession: ObservableObject {
             memory.invalidate()
             moods.reload()
             refresh()
-            if !excluded { processEntries() }
+            if excluded { analyzing?.cancel() }
+            processEntries()
             await reminders.refresh()
             return true
         } catch { report(error); return false }
@@ -367,7 +373,7 @@ final class JournalSession: ObservableObject {
                         for _ in 0..<8 {
                             try Task.checkCancellation()
                             guard let job = try store.nextAnalysis() else { return true }
-                            try store.commitAnalysis(job, job.run())
+                            try store.processAnalysis(job)
                         }
                         return false
                     }

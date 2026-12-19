@@ -108,6 +108,15 @@ extension JournalStore {
         }
     }
 
+    // v7 did not distinguish explicit reports from inference. Preserve that
+    // uncertainty on upgrade instead of reinterpreting earlier journal text.
+    func migrateObservationSources() throws {
+        try execute("""
+            ALTER TABLE review_feelings ADD COLUMN self_reported INTEGER NOT NULL DEFAULT 0
+                CHECK (self_reported IN (0, 1));
+            """)
+    }
+
     func saveMood(_ record: MoodRecord) throws {
         var keys = Set<String>()
         let labels = record.labels.compactMap { input -> String? in
@@ -225,7 +234,7 @@ extension JournalStore {
                 ORDER BY created DESC, id DESC, is_manual DESC LIMIT ? OFFSET ?
             )
             SELECT p.id, p.created, p.is_manual, m.labels, m.intensity, m.note, m.entry_id,
-                f.label, f.quote, f.entry_id, f.state
+                f.label, f.quote, f.entry_id, f.state, f.self_reported, f.suggestion
             FROM page AS p
             LEFT JOIN mood_logs AS m ON p.is_manual = 1 AND m.id = p.id
             LEFT JOIN review_feelings AS f ON p.is_manual = 0 AND f.id = p.id
@@ -241,8 +250,18 @@ extension JournalStore {
                     return MoodRecord(id: id, date: date, labels: try decodeMoodLabels(string(row, 3)),
                                       intensity: intensity, note: string(row, 5), entryID: UUID(uuidString: string(row, 6)))
                 }
-                return MoodRecord(id: id, date: date, labels: [string(row, 7)], note: string(row, 8),
-                                  entryID: UUID(uuidString: string(row, 9)), isManual: false, isInferred: string(row, 10) == "suggested")
+                let label = string(row, 7)
+                let origin: MoodRecord.Provenance
+                switch string(row, 10) {
+                case "suggested":
+                    origin = sqlite3_column_int(row, 11) == 1 ? .selfReported : .inferred
+                case "confirmed":
+                    origin = moodLabelKey(label) == moodLabelKey(string(row, 12)) ? .confirmed : .corrected
+                default:
+                    throw JournalStoreError.database(SQLITE_CORRUPT)
+                }
+                return MoodRecord(id: id, date: date, labels: [label], note: string(row, 8),
+                                  entryID: UUID(uuidString: string(row, 9)), provenance: origin)
             }
     }
 

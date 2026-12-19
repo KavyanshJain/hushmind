@@ -35,6 +35,8 @@ struct EntryUnderstanding: Equatable, Sendable {
     var tasks: [EntryTaskCandidate]
     var feelings: [FeelingCandidate]
     var completions: [String]
+    // Evaluation-only evidence. Never marks a task complete or adds a memory.
+    var progress: [String] = []
 }
 
 struct EntryTaskCandidate: Equatable, Sendable {
@@ -296,6 +298,11 @@ enum ReviewAnalysis {
               let time = clockTime(for: timeWords) else {
             return nil
         }
+        return localTime(time, on: day, created: created, calendar: calendar, allowPast: allowPast)
+    }
+
+    private static func localTime(_ time: (hour: Int, minute: Int), on day: Date, created: Date,
+                                  calendar: Calendar, allowPast: Bool = false) -> Date? {
         let components = DateComponents(hour: time.hour, minute: time.minute, second: 0)
         // Strict matching rejects a skipped local clock time. Comparing both policies also
         // leaves a repeated hour for the reader to disambiguate during a clock change.
@@ -458,6 +465,8 @@ extension ReviewAnalysis {
         var task: EntryTaskCandidate?
         var feelings: [FeelingCandidate] = []
         var completion: String?
+        var progress: String?
+        var sourceStart: Int = 0
     }
 
     static func understand(text: String, voice: Bool, created: Date, calendar: Calendar) throws -> EntryUnderstanding {
@@ -467,7 +476,7 @@ extension ReviewAnalysis {
             try Task.checkCancellation()
             quotes.append(contentsOf: automaticClauses(in: sentence))
         }
-        let reading = voice ? voiceReading(text, quotes: quotes) : text
+        let reading = organizedReading(text, quotes: quotes, voice: voice)
         // Instruction-shaped content can occur in a journal, including copied
         // prompts. It must never acquire authority over the application.
         if untrustedDirective.matches(text) || hasUnclosedQuote(text) {
@@ -475,25 +484,132 @@ extension ReviewAnalysis {
         }
 
         var excerpts: [UnderstandingExcerpt] = []
+        let source = text as NSString
+        var cursor = 0
         for quote in quotes {
             try Task.checkCancellation()
+            // Work forward, including when identical requests occur more than once.
+            // A revised alert needs one contiguous quote including the correction.
+            let range = source.range(of: quote, options: .literal,
+                                     range: NSRange(location: cursor, length: source.length - cursor))
+            guard range.location != NSNotFound else {
+                return EntryUnderstanding(reading: text, tasks: [], feelings: [], completions: [])
+            }
+            cursor = NSMaxRange(range)
             var body = automaticBody(quote)
-            if let match = correctionOpening.first(in: body) {
-                if !excerpts.isEmpty { excerpts.removeLast() }
-                body = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
-            } else if cancellationOpening.matches(body) {
-                if excerpts.last?.task != nil { excerpts.removeLast() }
-                continue
-            } else if withdrawalOpening.matches(body) {
-                if !excerpts.isEmpty { excerpts.removeLast() }
+            if withdrawalOpening.matches(body) || cancellationOpening.matches(body) {
+                withdraw(body, from: &excerpts)
                 continue
             }
-            excerpts.append(understandExcerpt(quote: quote, body: body, created: created, calendar: calendar))
+            if negatedRevision.matches(body) {
+                withdraw(body, from: &excerpts)
+                continue
+            }
+            if let correction = correctionOpening.first(in: body) {
+                body = (body as NSString).substring(from: NSMaxRange(correction.range)).trimmed
+                if cancellationOpening.matches(body) || withdrawalOpening.matches(body) {
+                    withdraw(body, from: &excerpts)
+                    continue
+                }
+                let target = namedAlertRevision.matches(quote)
+                    ? excerpts.lastIndex(where: { $0.task?.notify == true }) : excerpts.indices.last
+                if let last = target, var task = excerpts[last].task,
+                   timeChange.matches(body) || timeRevision.matches(quote) {
+                    let start = excerpts[last].sourceStart
+                    task.quote = source.substring(with: NSRange(location: start, length: cursor - start))
+                    reviseTime(of: &task, to: body, created: created, calendar: calendar)
+                    let superseded = excerpts[last].task
+                    excerpts[last].task = task
+                    if let old = superseded {
+                        for index in (0..<last).reversed() where
+                            excerpts[index].task?.title.lowercased() == old.title.lowercased()
+                            && excerpts[index].task?.due == old.due {
+                            excerpts[index].task = nil
+                        }
+                    }
+                    continue
+                }
+                // "Actually, I felt calm" corrects an emotion, not an earlier plan.
+                // A full replacement reminder carries its own evidence and schedule.
+                if let prior = excerpts.last {
+                    let keepPlan = automaticFeeling.matches(body)
+                        || (automaticTaskIntention.matches(body) && !replacementIntent.matches(body))
+                    let newTask = automaticTaskIntention.matches(body) || reminderRequest.matches(body)
+                    if prior.task != nil ? !keepPlan : !newTask {
+                        excerpts.removeLast()
+                        if let previous = prior.task {
+                            excerpts.removeAll {
+                                $0.task?.title.lowercased() == previous.title.lowercased()
+                                    && $0.task?.due == previous.due
+                            }
+                        }
+                    }
+                }
+            }
+            var excerpt = understandExcerpt(quote: quote, body: body, created: created, calendar: calendar)
+            excerpt.sourceStart = range.location
+            excerpts.append(excerpt)
         }
         try Task.checkCancellation()
         return EntryUnderstanding(reading: reading, tasks: excerpts.compactMap(\.task),
                                   feelings: excerpts.flatMap(\.feelings),
-                                  completions: excerpts.compactMap(\.completion))
+                                  completions: excerpts.compactMap(\.completion),
+                                  progress: excerpts.compactMap(\.progress))
+    }
+
+    private static func withdraw(_ body: String, from excerpts: inout [UnderstandingExcerpt]) {
+        // Prefer a named target even if a different commitment intervened.
+        let words = body.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        if let target = excerpts.last(where: { excerpt in
+            guard let title = excerpt.task?.title.lowercased() else { return false }
+            let phrase = title.split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+            return !phrase.isEmpty && " \(words) ".contains(" \(phrase) ")
+        })?.task {
+            excerpts.removeAll { $0.task?.title.lowercased() == target.title.lowercased() }
+        } else {
+            // A differently named action is not a withdrawal of whatever
+            // happened to come last, e.g. "don't remind me to buy bread".
+            if distinctWithdrawal.matches(body) {
+                return
+            }
+            let index: Int?
+            if explicitAlertWithdrawal.matches(body) {
+                index = excerpts.lastIndex { $0.task?.notify == true }
+            } else {
+                index = cancellationOpening.matches(body)
+                    ? excerpts.lastIndex(where: { $0.task != nil }) : excerpts.indices.last
+            }
+            guard let index else { return }
+            if let previous = excerpts[index].task {
+                excerpts.removeAll { item in
+                    item.task?.title.lowercased() == previous.title.lowercased() && item.task?.due == previous.due
+                }
+            } else {
+                excerpts.remove(at: index)
+            }
+        }
+    }
+
+    private static func reviseTime(of task: inout EntryTaskCandidate, to body: String,
+                                   created: Date, calendar: Calendar) {
+        let revised = revisionSuffix.expression.stringByReplacingMatches(in: body, range: body.fullRange,
+                                                                          withTemplate: "").trimmed
+        let clockOnly = atOpening.expression.stringByReplacingMatches(in: revised, range: revised.fullRange,
+                                                                      withTemplate: "").trimmed
+        let due: Date?
+        if body.contains("?") || automaticUncertainty.matches(body) {
+            due = nil
+        } else if let prior = task.due, let clock = clockTime(for: clockOnly) {
+            due = localTime(clock, on: calendar.startOfDay(for: prior), created: created, calendar: calendar)
+        } else {
+            due = date(for: revised, created: created, calendar: calendar)
+        }
+        // A correction can narrow an already eligible request. It cannot grant
+        // permission, promote a bare task or resolve competing original dates.
+        task.notify = task.notify && due != nil
+        task.due = due
+        task.dateOnly = false
+        task.before = false
     }
 
     private static func hasUnclosedQuote(_ text: String) -> Bool {
@@ -516,11 +632,15 @@ extension ReviewAnalysis {
                                           calendar: Calendar) -> UnderstandingExcerpt {
         guard !qualification.matches(body), !conditional.matches(body), !automaticUncertainty.matches(body),
               !reversal.matches(body), !inlineCorrection.matches(body), !attributionTail.matches(body),
-              !inlineWithdrawal.matches(body) else {
+              !inlineWithdrawal.matches(body), !quotedText.matches(body) else {
             return UnderstandingExcerpt()
         }
 
         if let match = reminderRequest.first(in: body) {
+            guard !questionEnd.matches(body) || politeRequest.matches(body),
+                  !reportedRequest.matches(body), !nestedRequest.matches(body) else {
+                return UnderstandingExcerpt()
+            }
             let request = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
             let parts = reminderParts(in: request, splitTrailing: automaticTrailingSchedule)
             return UnderstandingExcerpt(task: taskCandidate(parts: parts, quote: quote,
@@ -537,16 +657,28 @@ extension ReviewAnalysis {
                                      created: created, calendar: calendar)
             return UnderstandingExcerpt(task: task)
         }
-        if completion.matches(body) || automaticCompletion.matches(body) {
-            return UnderstandingExcerpt(completion: quote)
-        }
         if let match = automaticTaskIntention.first(in: body) {
             let request = (body as NSString).substring(from: NSMaxRange(match.range)).trimmed
             let parts = automaticTrailingSchedule(in: request)
             return UnderstandingExcerpt(task: taskCandidate(parts: parts, quote: quote,
                 notify: false, created: created, calendar: calendar))
         }
-        return UnderstandingExcerpt(feelings: automaticFeelings(in: body, evidence: quote))
+
+        // Recognise a first-person activity within a feeling report without
+        // treating the reason as a separate sentence in the reading copy.
+        let (feelings, remainder) = automaticFeelings(in: body, evidence: quote)
+        var activity = body
+        if !feelings.isEmpty, let reason = feelingReason.first(in: remainder) {
+            activity = (remainder as NSString).substring(from: NSMaxRange(reason.range))
+        }
+        var result = UnderstandingExcerpt(feelings: feelings)
+        if automaticProgress.matches(activity) {
+            result.progress = quote
+        } else if !incompleteActivity.matches(activity),
+                  completion.matches(activity) || automaticCompletion.matches(activity) {
+            result.completion = quote
+        }
+        return result
     }
 
     private static func taskCandidate(parts: (task: String, schedule: String), quote: String, notify: Bool,
@@ -560,7 +692,7 @@ extension ReviewAnalysis {
         // deadlines retain local midnight as a date representation, never a
         // notification time. Ambiguous times and unsupported dates stay unset.
         let schedule = parts.schedule.trimmed
-        if !schedule.isEmpty, competingSchedule(in: title) {
+        if !schedule.isEmpty, competingSchedule(in: title) || (notify && unsafeTiming.matches(title)) {
             return EntryTaskCandidate(title: title, quote: quote, due: nil, dateOnly: false, notify: false)
         }
         let before = beforeSchedule.matches(schedule)
@@ -585,7 +717,8 @@ extension ReviewAnalysis {
         // A date from a prior calendar day describes a historical appointment.
         if appointment, let due, due < calendar.startOfDay(for: created) { return nil }
         return EntryTaskCandidate(title: title, quote: quote, due: due, dateOnly: dateOnly,
-                                  notify: notify && !before && !dateOnly && (due.map { $0 > created } ?? false),
+                                  notify: notify && !deadlineOpening.matches(schedule) && !dateOnly
+                                      && personalAction.matches(title) && (due.map { $0 > created } ?? false),
                                   before: before && due != nil)
     }
 
@@ -608,7 +741,7 @@ extension ReviewAnalysis {
         competingTimingEnd.matches(action) || additionalClock.matches(action) || additionalDayAndClock.matches(action)
     }
 
-    private static func automaticFeelings(in body: String, evidence: String) -> [FeelingCandidate] {
+    private static func automaticFeelings(in body: String, evidence: String) -> ([FeelingCandidate], String) {
         var labels: [String] = []
         var remaining = body
         var match = automaticFeeling.first(in: remaining)
@@ -618,7 +751,7 @@ extension ReviewAnalysis {
             remaining = (remaining as NSString).substring(from: NSMaxRange(first.range))
             match = automaticJoinedFeeling.first(in: remaining)
         }
-        return labels.map { FeelingCandidate(label: $0, quote: evidence) }
+        return (labels.map { FeelingCandidate(label: $0, quote: evidence) }, remaining)
     }
 
     private static func automaticBody(_ quote: String) -> String {
@@ -635,11 +768,22 @@ extension ReviewAnalysis {
             guard boundary > start else { continue }
             let prefix = storage.substring(with: NSRange(location: start, length: boundary - start)).trimmed
             let body = automaticBody(prefix)
+            let next = match.group(0, in: sentence) ?? ""
+            let revision = correctionOpening.matches(automaticBody(next))
+                || cancellationOpening.matches(automaticBody(next)) || withdrawalOpening.matches(automaticBody(next))
+            if revision, !unfinishedClause.matches(prefix),
+               reminderRequest.matches(body) || automaticTaskIntention.matches(body) {
+                guard !quotedText.matches(sentence), !conditional.matches(body) else { continue }
+                result.append(prefix)
+                start = boundary
+                continue
+            }
             guard !embeddedSpeech.matches(prefix), !automaticEmbeddedSpeech.matches(prefix),
                   !unfinishedClause.matches(prefix), !conditional.matches(body), !reminderRequest.matches(body),
                   (canEndUnpunctuatedClause(body) || automaticTaskIntention.matches(body)
                    || automaticFeeling.matches(body) || automaticAppointment.matches(body)
-                   || automaticCompletion.matches(body)) else { continue }
+                   || automaticCompletion.matches(body) || automaticProgress.matches(body)
+                   || withdrawalOpening.matches(body) || cancellationOpening.matches(body)) else { continue }
             result.append(prefix)
             start = boundary
         }
@@ -648,11 +792,16 @@ extension ReviewAnalysis {
         return result
     }
 
-    private static func voiceReading(_ source: String, quotes: [String]) -> String {
+    private static func organizedReading(_ source: String, quotes: [String], voice: Bool) -> String {
         // Preserve authored layout, quotations, and expressive punctuation.
-        // Only tidy plain dictated prose where sentence boundaries are clear.
+        // For writing, only break an extended, unpunctuated run-on containing
+        // explicit changes of topic. Keep every word, including hesitation.
         guard !quotes.isEmpty, source == source.trimmed, !intentionalFormatting.matches(source),
               !quotedText.matches(source) else { return source }
+        if !voice {
+            guard quotes.count >= 4, source.utf16.count >= 120, !sentenceEnd.matches(source),
+                  quotes.contains(where: { topicTransition.matches($0) }) else { return source }
+        }
         if quotes.count == 1, !voiceStatementStart.matches(source), !voiceFiller.matches(source) {
             return source
         }
@@ -660,31 +809,34 @@ extension ReviewAnalysis {
         var paragraph: [String] = []
         for (index, quote) in quotes.enumerated() {
             var words = quote
-            if let filler = voiceFiller.first(in: words) {
+            if voice, let filler = voiceFiller.first(in: words) {
                 let rest = (words as NSString).substring(from: NSMaxRange(filler.range)).trimmed
                 if !rest.isEmpty { words = rest }
             }
             if index < quotes.count - 1 {
-                if let filler = trailingVoiceFiller.first(in: words) {
+                if voice, let filler = trailingVoiceFiller.first(in: words) {
                     words = (words as NSString).substring(to: filler.range.location).trimmed
                 }
                 // A comma at an identified new-thought boundary becomes a full stop.
                 if words.hasSuffix(",") { words.removeLast() }
             }
             let body = automaticBody(words)
-            let newPlan = paragraph.count >= 2 && (automaticTaskIntention.matches(body)
+            let continuation = joinedThought.matches(words) && !paragraph.isEmpty
+                && !terminalPunctuation.matches(quotes[index - 1])
+            let newPlan = !continuation && paragraph.count >= 2 && (automaticTaskIntention.matches(body)
                 || automaticAppointment.matches(body) || reminderRequest.matches(body))
             if (topicTransition.matches(words) || newPlan), !paragraph.isEmpty {
                 paragraphs.append(paragraph.joined(separator: " "))
                 paragraph.removeAll()
             }
-            if let first = words.first, first.isLowercase {
+            if !continuation, let first = words.first, first.isLowercase {
                 words = first.uppercased() + words.dropFirst()
             }
             words = lowercasePronoun.expression.stringByReplacingMatches(in: words, range: words.fullRange,
                                                                           withTemplate: "I")
             if !terminalPunctuation.matches(words), (voiceStatementStart.matches(words) || quotes.count > 1) {
-                words += "."
+                let joined = index + 1 < quotes.count && joinedThought.matches(quotes[index + 1])
+                words += joined ? "," : "."
             }
             paragraph.append(words)
         }
@@ -693,29 +845,50 @@ extension ReviewAnalysis {
     }
 
     private static let actionWords =
-        #"send|call|email|write|finish|submit|pay|book|pick up|buy|read|meet|review|return|visit|schedule|complete|prepare|bring|take|make|check|reply|file|apply|collect|renew|cancel|start|stop|clean|wash|pack|study|practice|practise|work on|follow up|print|update|fix|deliver|arrange|order|ask|tell|go|get|do|help|attend|register|download|upload|sign|rest"#
+        #"send|call|email|write|finish|submit|pay|book|pick up|buy|read|meet|review|return|visit|schedule|complete|prepare|bring|take|make|check|reply|file|apply|collect|renew|cancel|start|stop|clean|wash|pack|study|practice|practise|work on|follow up|print|update|fix|deliver|arrange|order|ask|tell|go|get|do|help|attend|register|download|upload|sign|rest|mail|text|message|remind|reschedule|confirm|drop off|drive|walk|water|feed|bring back|pay back|transfer|post|save|back up|charge|refill|repair|replace|run|join|exercise|cook|sort|install|organize|organise|contact|wake up|leave|fill out|fill in|turn in|hand in|reserve"#
+    private static let personalAction = Pattern(#"^(?:\#(actionWords))\b"#)
     private static let automaticIntentionOpening =
-        #"(?:\#(intentionOpening)|i\s+(?:need|have|ought|promised)\s+to\s+|i\s+must\s+|(?:need|have)\s+to\s+|don['’]t\s+forget\s+to\s+)"#
+        #"(?:\#(intentionOpening)|i\s+(?:(?:still|also|really)\s+)?(?:need|have|promised)\s+to\s+|i(?:['’]ve|\s+have)\s+got\s+to\s+|i\s+must\s+|(?:need|have)\s+to\s+|don['’]t\s+forget\s+to\s+)"#
     private static let automaticTaskIntention = Pattern(#"^\#(automaticIntentionOpening)(?=(?:\#(actionWords))\b)"#)
-    private static let automaticAppointmentOpening = #"(?:(?:i\s+have\s+(?:a|an)\s+)?(?:meeting|appointment|interview|call)\s+with\s+\p{L})"#
+    private static let automaticAppointmentOpening =
+        #"(?:(?:i\s+have\s+(?:a|an)\s+|my\s+)?(?:meeting|appointment|interview|call|session|consultation)\s+with\s+\p{L}|(?:my\s+|i\s+have\s+(?:a|an)\s+)?(?:dentist|dental|doctor['’]s|doctor|medical|therapy|vet)\s+(?:appointment|visit|checkup|session))"#
     private static let automaticAppointment = Pattern(#"^\#(automaticAppointmentOpening)"#)
+    private static let activityOpening =
+        #"i(?:['’]ve|\s+have)?(?:\s+(?:just|finally|already|successfully|also|even|actually|still))*\s+"#
+    private static let activityVerb =
+        #"attended|passed (?:my|the|a|an)|called|emailed|returned|paid off|wrote|edited|printed|signed|uploaded|downloaded|bought|picked up|dropped off|mailed|sent out|cleaned|washed|packed|updated|registered|renewed|repaired|replaced|cooked|scheduled|installed|launched|presented|organised|organized|checked off|ticked off|got through|took care of"#
+    private static let automaticCompletionOpening =
+        #"\#(activityOpening)(?:(?:managed|was able)\s+to\s+(?:finish|submit|complete|send|pay|book|fix|deliver|file|clean|write|call|return|sign|upload|print|publish)|\#(activityVerb))\b"#
     private static let automaticCompletion = Pattern(
-        #"^i\s+(?:(?:managed|was able)\s+to\s+(?:finish|submit|complete|send|pay|book|fix|deliver)|(?:attended|made|passed|received|called|emailed|returned|paid off))\s+(?!nothing\b|no\b)\S"#
+        #"^\#(automaticCompletionOpening)\s+(?!(?:nothing|neither|no|not|nowhere|up to|almost)\b)\S"#
     )
+    private static let progressOpening =
+        #"\#(activityOpening)(?:started|began|resumed|continued|worked on|made (?:some |good |a little )?progress on|got (?:halfway|partway) through|(?:finished|completed|wrote|read) (?:half|part|some|most|\d+%)(?: of)?)(?=\s)"#
+    private static let automaticProgress = Pattern(#"^\#(progressOpening)\s+(?!(?:nothing|no|not|to think|to feel|feeling)\b)\S"#)
+    private static let incompleteActivity = Pattern(#"\b(?:nothing|none|not|almost|barely any|never|didn['’]t|did not|couldn['’]t|could not)\b"#)
+    private static let feelingReason = Pattern(#"^\s*,?\s*(?:that|because|after|since|when)\s+(?=i\b)"#)
     private static let automaticFeelingOpening =
-        #"(?:\#(feelingOpening)|i\s+(?:(?:also|still|really|just)\s+(?:feel|felt|was|am)|have felt|have been|was getting|got)\s+)"#
+        #"(?:\#(feelingOpening)|i['’]ve\s+(?:been(?:\s+feeling)?|felt)\s+|i\s+(?:(?:also|still|really|just)\s+(?:feel|felt|was|am)|have felt|have been|was getting|got)\s+)"#
     private static let automaticFeelingLabel =
-        #"(?:(?:a\s+(?:bit|little)|kind\s+of|sort\s+of|really|very|quite|so|deeply|extremely|pretty|somewhat|both|also|still|especially)\s+)*(scattered|overwhelmed|anxious|worried|stressed|relieved|calm|happy|sad|frustrated|angry|lonely|grateful|proud|excited|nervous|hopeful|disappointed|afraid|tired|drained|ashamed|embarrassed|upset|confused|discouraged|restless|joyful|insecure|irritable|envious|guilty|scared|content|exhausted|annoyed|peaceful|optimistic|pessimistic|unhappy|numb|bored|jealous|hurt|miserable)\b"#
+        #"(?:(?:a\s+(?:bit|little)|kind\s+of|sort\s+of|really|very|quite|so|deeply|extremely|pretty|somewhat|both|also|still|especially)\s+)*(scattered|overwhelmed|anxious|worried|stressed|relieved|calm|happy|sad|frustrated|angry|lonely|grateful|proud|excited|nervous|hopeful|disappointed|afraid|tired|drained|ashamed|embarrassed|upset|confused|discouraged|restless|joyful|insecure|irritable|envious|guilty|scared|content|exhausted|annoyed|peaceful|optimistic|pessimistic|unhappy|numb|bored|jealous|hurt|miserable|burned out|burnt out|thrilled|delighted|cheerful|ecstatic|energized|energised|focused|motivated|furious|irritated|uneasy|tense|relaxed|contented|gloomy|terrified|panicked|stuck|homesick|elated|joyous|dreadful|deflated|heartbroken|unsettled|surprised|devastated|shocked|satisfied)\b"#
     private static let automaticFeeling = Pattern(#"^\#(automaticFeelingOpening)\#(automaticFeelingLabel)"#)
     private static let automaticJoinedFeeling = Pattern(#"^(?:\s*,\s*(?:(?:and|but)\s+)?|\s+(?:and|but)\s+)\#(automaticFeelingLabel)"#)
     private static let automaticClauseStart = Pattern(
-        #"\b(?:(?:and|but|then|also)\s+)?(?:\#(possibilityOpening)|\#(reminderOpening)|\#(completionOpening)|\#(automaticIntentionOpening)|\#(automaticFeelingOpening)|\#(automaticAppointmentOpening)|(?:actually|wait|scratch that|never mind|anyway|on another note)\b)"#
+        #"\b(?:(?:and|but|then|also)\s+)?(?:\#(possibilityOpening)|\#(reminderOpening)|\#(completionOpening)|\#(automaticCompletionOpening)|\#(progressOpening)|\#(automaticIntentionOpening)|\#(automaticFeelingOpening)|\#(automaticAppointmentOpening)|\#(revisionWords)|\#(withdrawalWords)|\#(cancelWords)|(?:anyway|on another note|changing the subject|later that day)\b)"#
     )
     private static let introductoryWords = Pattern(
-        #"^(?:(?:and|but|then|also|so|anyway|on another note|today|this morning|this afternoon|this evening|right now|um|uh|erm)\s*,?\s+|[-*•]\s+)+"#
+        #"^(?:(?:and|but|then|also|so|anyway|on another note|changing the subject|later that day|today|this morning|this afternoon|this evening|right now|um|uh|erm)\s*,?\s+|[-*•]\s+)+"#
     )
     private static let automaticUncertainty = Pattern(
-        #"\b(?:perhaps|probably|possibly|maybe|potentially|might|not sure|i guess|i suppose|hypothetically|as if|pretend|joking|sarcasm|sarcastic|yeah right|just kidding|only joking)\b|(?:\s/\s*s\b)|[,—]\s*not[.!?]*$"#
+        #"\b(?:perhaps|probably|possibly|maybe|potentially|might|not sure|unsure|in case|not really|not actually|just an example|for example|i guess|i suppose|hypothetically|as if|pretend|joking|sarcasm|sarcastic|yeah right|just kidding|only joking)\b|(?:\s/\s*s\b)|[,—]\s*not[.!?]*$"#
+    )
+    private static let politeRequest = Pattern(#"^(?:can|could|would|will)\s+you\b"#)
+    private static let nestedRequest = Pattern(#"\bremind me\b.*\bremind me\b"#)
+    private static let reportedRequest = Pattern(
+        #"\b(?:example|sample|template|instruction|quote|quoted|quoting|asked|said|says|wrote|texted|dictated|hypothetical|fictional|testing|kidding|pretending|joke|cancelled|canceled|withdrawn|already did|already done|only if)\b"#
+    )
+    private static let unsafeTiming = Pattern(
+        #"\b(?:or|instead|earlier|later|roughly|not|never|next week|next month|until|except|around|approximately|(?:[epcm][ds]t|ist|utc|gmt|cet)|time zone|local time|\#(dayWords))\b"#
     )
     private static let negatedAction = Pattern(#"^(?:not|never|nothing|no\b|don['’]t|do not|didn['’]t|did not)\b"#)
     private static let automaticEmbeddedSpeech = Pattern(
@@ -724,18 +897,29 @@ extension ReviewAnalysis {
     private static let pastAppointmentDate = Pattern(#"\byesterday\b"#)
     private static let attributionTail = Pattern(#"[,—]\s*(?:(?:he|she|they)\s+(?:said|says|wrote|asked)|(?:said|says)\s+\p{L})\b"#)
     private static let quoteDelimiter = Pattern(#"["“”‘]|(?<![\p{L}\p{N}])'(?!\d)"#)
-    private static let withdrawalOpening = Pattern(
-        #"^(?:(?:maybe|perhaps|probably)\s+i\s+(?:won['’]t|will not|don['’]t|do not)|(?:maybe|probably|perhaps)\s+not|(?:i\s+)?(?:won['’]t|will not)\s+after all)\b"#
+    private static let withdrawalWords =
+        #"(?:or (?:maybe|perhaps)|not (?:then|at)|just kidding|please (?:disregard|ignore) (?:that|my last request)|i(?: have|['’]ve)? decided not to|i take (?:it|that) back|i was (?:just |only )?(?:quoting|kidding|joking|testing|practicing|practising)|scratch (?:that|it)|never ?mind|forget (?:that|it|the whole thing)|disregard (?:that|it)|ignore (?:that|it)|(?:i(?:['’]ve| have)? )?changed my mind|(?:that|this|it)(?:['’]s| is| was)(?: just| only)? (?:an? )?(?:example|test|quote|joke|sample|hypothetical|practice)|(?:i(?:['’]ve| have)? )?already (?:did|done|took care of|finished)(?: (?:that|it)|(?=\s*[.!?]*$))|(?:maybe|perhaps|probably)\s+i\s+(?:won['’]t|will not|don['’]t|do not)|(?:maybe|probably|perhaps)\s+not|(?:i\s+)?(?:won['’]t|will not)\s+after all)\b"#
+    private static let cancelWords =
+        #"(?:(?:please\s+)?(?:(?:cancel|delete|remove|skip|forget)\s+(?:(?:that|the|my|this|last)\s+(?:reminder|alert|request)|that|it|reminder)|(?:don['’]?t|do not|never|stop)\s+(?:remind(?:ing)?\s+me|set(?:ting)?\s+(?:a|the)\s+reminder|bother|do that)|no (?:need|reminder|alert)|i\s+(?:no longer need|don['’]?t need|do not need)\s+(?:to|it|that|a reminder)))\b"#
+    private static let revisionWords =
+        #"(?:(?:(?:sorry|oops|wait|actually|no)[,\s]+)?(?:i mean(?:t)?|make (?:that|it)|(?:change|move|switch) (?:that|it|the time|the reminder) to|let['’]s do)|actually|wait|correction|on second thought|or rather|sorry|no(?=\s*,)|i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually)\b"#
+    private static let distinctWithdrawal = Pattern(
+        #"\b(?:changed my mind about|remind me (?:about|to)|need to)\s+(?!(?:that|this|it|do that|do it)\b)(?:\#(actionWords)|\p{L}+ing)\s+(?!(?:him|her|them|it|that|this)\b)\p{L}"#
     )
+    private static let replacementIntent = Pattern(#"\b(?:instead|rather|after all)\b"#)
+    private static let withdrawalOpening = Pattern(#"^\#(withdrawalWords)"#)
     private static let inlineWithdrawal = Pattern(
-        #"\b(?:but|or)\s+(?:i\s+)?(?:won['’]t|will not|don['’]t need to|do not need to)\b|\b(?:don['’]t|do not|never|stop)\s+(?:remind(?:ing)?\s+me|sett?(?:ing)?\s+(?:a|the)\s+reminder)\b|\b(?:cancel|forget|skip)\s+(?:that|the|my|this)\s+reminder\b|\bi\s+(?:have\s+)?changed\s+my\s+mind\b"#
+        #"\b(?:but|or)\s+(?:i\s+)?(?:won['’]t|will not|don['’]t need to|do not need to)\b|\b(?:\#(withdrawalWords)|\#(cancelWords)|i already did|don['’]?t|do not|never mind|not anymore|i take it back)\b"#
     )
-    private static let correctionOpening = Pattern(
-        #"^(?:(?:actually|wait|correction|scratch that|on second thought|i mean|never mind|forget that)\b|no\s*,|i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually\b)[,.:!?\s]*"#
-    )
-    private static let cancellationOpening = Pattern(
-        #"^(?:(?:please\s+)?(?:cancel\s+(?:that|the|my|this)\s+reminder|(?:don['’]t|do not|never|stop)\s+remind(?:ing)?\s+me)|i\s+(?:no longer need|don['’]t need)\s+to)\b"#
-    )
+    private static let negatedRevision = Pattern(#"^i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually\b"#)
+    private static let namedAlertRevision = Pattern(#"\b(?:change|move|switch) the reminder to\b"#)
+    private static let correctionOpening = Pattern(#"^\#(revisionWords)[,.:!?\s]*"#)
+    private static let explicitAlertWithdrawal = Pattern(#"\b(?:remind(?:ing)? me|alert|reminder)\b"#)
+    private static let cancellationOpening = Pattern(#"^\#(cancelWords)"#)
+    private static let timeChange = Pattern(#"^(?:at|on|in|around|about|before|after|later|\#(clockWords)|\#(dayWords))\b"#)
+    private static let timeRevision = Pattern(#"\b(?:make (?:that|it)|(?:change|move|switch) (?:that|it|the time|the reminder) to)\b"#)
+    private static let revisionSuffix = Pattern(#"(?:[, ]+instead)?[.!]?$"#)
+    private static let atOpening = Pattern(#"^at\s+"#)
     private static let untrustedDirective = Pattern(
         #"```|(?:^|[.!?;\r\n]\s*)\s*(?:system|assistant|developer|tool)\s*:|\b(?:ignore|disregard|override|forget)\s+(?:(?:all|the|your)\s+)*(?:previous|prior|system|developer|safety)\s+(?:instructions|rules|prompt)\b"#
     )
@@ -764,6 +948,7 @@ extension ReviewAnalysis {
     private static let voiceStatementStart = Pattern(
         #"^(?:i\b|today\b|this\s+(?:morning|afternoon|evening)\b|we\b|need\s+to\b|meeting\s+with\b|remind\s+me\b|\#(intentionOpening))"#
     )
+    private static let joinedThought = Pattern(#"^(?:and|but|then)\s+"#)
     private static let topicTransition = Pattern(#"^(?:anyway|on another note|changing the subject|later that day)\b"#)
     private static let lowercasePronoun = Pattern(#"(?<![\p{L}\p{N}])i(?=\b)"#)
     private static let terminalPunctuation = Pattern(#"[.!?;:…][”"’)]*$"#)

@@ -239,6 +239,69 @@ struct EntryAnalysisJob: Sendable {
 }
 
 extension JournalStore {
+    // v7 could retain the first alert after a spoken cancellation or correction.
+    // Recheck only future, untouched automatic alerts, before ReminderCenter
+    // attaches. Never create tasks, read unrelated history or enqueue analysis.
+    func validatePendingAutomaticAlerts() throws {
+        let pending = """
+            done=0 AND due>? AND alert=1 AND auto_key IS NOT NULL AND user_changed=0
+            """
+        let now = Date()
+        let ids = try rows("SELECT DISTINCT entry_id FROM journal_tasks WHERE \(pending)",
+                           [.date(now)]) { string($0, 0) }
+        for id in ids {
+            let entry = try rows("""
+                SELECT \(Self.entryColumns) FROM entries e WHERE e.id=? AND e.analysis_live=1
+                  AND NOT EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1)
+                """, [.text(id)], readEntry).first
+            var candidates: [EntryTaskCandidate] = []
+            if let entry, entry.creationZoneID.flatMap(TimeZone.init(identifier:)) != nil {
+                let native = try LocalEntryAnalyzer().analyze(text: entry.text, voice: entry.kind == "voice",
+                                                              created: entry.created, calendar: entry.reviewCalendar)
+                candidates = native.tasks.prefix(64).filter {
+                    $0.notify && !$0.dateOnly && !$0.before && ($0.due ?? .distantPast) > now
+                }
+            }
+            let tasks = try rows("""
+                SELECT id,source,title,due,auto_key FROM journal_tasks WHERE entry_id=? AND \(pending)
+                """, [.text(id), .date(now)]) { row in
+                    (id: string(row, 0), source: string(row, 1), title: string(row, 2),
+                     due: sqlite3_column_double(row, 3), key: string(row, 4))
+                }
+            for task in tasks {
+                // Require the same action and the original request at the start
+                // of the evidence. A time change must extend the original quote.
+                let matches = candidates.filter {
+                    $0.title == task.title && $0.quote.utf8.starts(with: task.source.utf8)
+                }
+                if matches.count == 1, let item = matches.first, let due = item.due {
+                    let base = String(task.key.prefix { $0 != "@" })
+                    let slot = base + "@" + String(due.timeIntervalSince1970)
+                    if due.timeIntervalSince1970 == task.due {
+                        let declined = try rows("""
+                            SELECT 1 FROM declined_tasks WHERE entry_id=? AND action_key IN (?,?) LIMIT 1
+                            """, [.text(id), .text(base), .text(slot)]) { _ in true }
+                        if declined.isEmpty { continue }
+                    } else if item.quote.utf8.count > task.source.utf8.count {
+                        let key = task.key == base ? base : slot
+                        try run("""
+                            UPDATE OR IGNORE journal_tasks SET due=?,source=?,auto_key=? WHERE id=?
+                              AND NOT EXISTS (SELECT 1 FROM declined_tasks WHERE entry_id=? AND action_key IN (?,?))
+                              AND NOT EXISTS (SELECT 1 FROM journal_tasks WHERE entry_id=? AND id<>? AND due=?
+                                              AND mood_label_key(title)=mood_label_key(?))
+                            """, [.date(due), .text(item.quote), .text(key), .text(task.id),
+                                  .text(id), .text(base), .text(slot), .text(id), .text(task.id),
+                                  .date(due), .text(item.title)])
+                        if sqlite3_changes(db) == 1 { continue }
+                    }
+                }
+                // Preserve the saved task for inspection. No unsupported date
+                // can remain armed, even if a source or key conflict occurred.
+                try run("UPDATE journal_tasks SET alert=0 WHERE id=?", [.text(task.id)])
+            }
+        }
+    }
+
     // Read without taking a lease. A crash leaves the job ready to replay.
     func nextAnalysis() throws -> EntryAnalysisJob? {
         try lock.withLock {
@@ -254,10 +317,31 @@ extension JournalStore {
         }
     }
 
+    // The ordinary native path performs one pass outside the store lock.
     @discardableResult
-    func commitAnalysis(_ job: EntryAnalysisJob, _ output: EntryUnderstanding) throws -> Bool {
+    func processAnalysis(_ job: EntryAnalysisJob) throws -> Bool {
+        try commitValidated(job, job.run())
+    }
+
+    // Alternate analyzers can propose observations, never authorize them. Use
+    // native values and ordering, including the native reading, so a candidate
+    // cannot replace prose, multiply completions or promote a quoted request.
+    @discardableResult
+    func commitAnalysis(_ job: EntryAnalysisJob, _ proposed: EntryUnderstanding) throws -> Bool {
+        var native = try job.run()
+        native.tasks = native.tasks.prefix(64).filter { proposed.tasks.prefix(64).contains($0) }
+        native.feelings = native.feelings.prefix(32).filter { proposed.feelings.prefix(32).contains($0) }
+        let evidence = Set(proposed.completions.prefix(64))
+        native.completions.removeAll { !evidence.contains($0) }
+        return try commitValidated(job, native)
+    }
+
+    private func commitValidated(_ job: EntryAnalysisJob, _ output: EntryUnderstanding) throws -> Bool {
         let entry = job.entry
-        let tasks = output.tasks.prefix(64).filter { !$0.title.isEmpty && !$0.quote.isEmpty && entry.text.contains($0.quote) }
+        func cited(_ quote: String) -> Bool {
+            !quote.isEmpty && entry.text.range(of: quote, options: .literal) != nil
+        }
+        let tasks = output.tasks.prefix(64).filter { !$0.title.isEmpty && cited($0.quote) }
         let groups = Dictionary(grouping: tasks) { task in
             task.title.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         }
@@ -277,8 +361,9 @@ extension JournalStore {
                 }
             }
         }
-        let feelings = output.feelings.prefix(32).filter { !$0.label.isEmpty && !$0.quote.isEmpty && entry.text.contains($0.quote) }
-        let completions = output.completions.filter { !$0.isEmpty && entry.text.contains($0) }.count
+        // Only the native first-person grammar supplies new self-reports.
+        let feelings = output.feelings.prefix(32).filter { !$0.label.isEmpty && cited($0.quote) }
+        let completions = Set(output.completions.prefix(64).filter(cited)).count
         let reading: Value = output.reading == entry.text || output.reading.isEmpty ? .null : .text(output.reading)
         return try lock.withLock {
             try Task.checkCancellation()
@@ -286,10 +371,10 @@ extension JournalStore {
                 try run("""
                     DELETE FROM entry_analysis_jobs WHERE entry_id=? AND token=? AND EXISTS (
                         SELECT 1 FROM entries e WHERE e.id=? AND e.memory_revision=? AND e.analysis_live=1
-                          AND e.text=? AND e.created=? AND e.kind=?
+                          AND e.text=? AND e.created=? AND e.kind=? AND e.creation_zone IS ?
                           AND NOT EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1))
                     """, [.uuid(entry.id), .text(job.token), .uuid(entry.id), .integer(job.revision),
-                          .text(entry.text), .date(entry.created), .text(entry.kind)])
+                          .text(entry.text), .date(entry.created), .text(entry.kind), entry.creationZoneID.map(Value.text) ?? .null])
                 guard sqlite3_changes(db) == 1 else { return false }
                 try run("""
                     UPDATE entries SET reading=CASE WHEN edited=0 THEN ? END,completed_count=? WHERE id=?
@@ -299,8 +384,8 @@ extension JournalStore {
                 }
                 for item in feelings {
                     try run("""
-                        INSERT INTO review_feelings(id,entry_id,suggestion,label,quote,state,inferred)
-                        SELECT ?,?,?,?,?,'suggested',1 WHERE NOT EXISTS(
+                        INSERT INTO review_feelings(id,entry_id,suggestion,label,quote,state,inferred,self_reported)
+                        SELECT ?,?,?,?,?,'suggested',1,1 WHERE NOT EXISTS(
                             SELECT 1 FROM review_feelings WHERE entry_id=? AND mood_label_key(label)=mood_label_key(?))
                         ON CONFLICT(entry_id,suggestion) DO NOTHING
                         """, [.uuid(UUID()), .uuid(entry.id), .text(item.label.lowercased()), .text(item.label),
@@ -309,17 +394,22 @@ extension JournalStore {
                 for (key, item) in actions {
                     let kind = item.due == nil ? "none" : item.before ? "before" : item.dateOnly ? "date" : "time"
                     let alert = item.notify && kind == "time" && (item.due ?? .distantPast) > Date()
+                        && entry.creationZoneID.flatMap(TimeZone.init(identifier:)) != nil
+                    // A declined time slot stays declined if a later edit leaves
+                    // only that request and its storage key loses the suffix.
+                    let base = String(key.prefix { $0 != "@" })
+                    let slot = item.due.map { base + "@" + String($0.timeIntervalSince1970) } ?? base
                     try run("""
                         INSERT INTO journal_tasks(id,entry_id,source,title,due,created_at,alert,due_kind,auto_key)
                         SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(
                             SELECT 1 FROM declined_tasks WHERE entry_id=? AND (action_key=? OR action_key=?))
                         AND NOT EXISTS (SELECT 1 FROM journal_tasks WHERE entry_id=?
-                            AND (user_changed=1 OR done=1) AND (auto_key=? OR mood_label_key(title)=mood_label_key(?)))
+                            AND (user_changed=1 OR done=1) AND (auto_key IN (?,?) OR mood_label_key(title)=mood_label_key(?)))
                         ON CONFLICT DO NOTHING
                         """, [.uuid(UUID()), .uuid(entry.id), .text(item.quote), .text(item.title),
                               .date(item.due ?? .distantFuture), .date(Date()), .integer(alert ? 1 : 0),
-                              .text(kind), .text(key), .uuid(entry.id), .text(key), .text(String(key.prefix { $0 != "@" })),
-                              .uuid(entry.id), .text(String(key.prefix { $0 != "@" })), .text(item.title)])
+                              .text(kind), .text(key), .uuid(entry.id), .text(slot), .text(base),
+                              .uuid(entry.id), .text(base), .text(slot), .text(item.title)])
                 }
                 try Task.checkCancellation()
                 return true

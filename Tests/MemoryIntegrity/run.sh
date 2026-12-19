@@ -15,7 +15,7 @@ compiler=(xcrun swiftc -swift-version 6 -module-cache-path "$PWD/.build/integrit
 "${compiler[@]}" "$scratch"/v4/*.swift Tests/MemoryIntegrity/SeedV4.swift -o "$scratch/seed"
 "$scratch/seed" "$scratch/vault"
 "${compiler[@]}" "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift \
-    -D MEMORY_INTEGRITY_TEST Tests/MemoryIntegrity/{Checks,HistoryGrants}.swift -o "$scratch/checks"
+    -D MEMORY_INTEGRITY_TEST Tests/MemoryIntegrity/{Checks,HistoryGrants,ObservationUpgrade}.swift -o "$scratch/checks"
 check_v4() {
   local result
   result="$(sqlite3 "$scratch/vault/Journal.sqlite3" "
@@ -92,3 +92,29 @@ check_v6
 echo "PASS v6 atomicity after failure and process death"
 "$scratch/checks" "$scratch/previous" v6
 "$scratch/checks" "$scratch/grants" grants
+
+mkdir "$scratch/v7" "$scratch/automatic"
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+  git show "ef7037bbf0abbf57b2d4134d2018ae381084c48f:$name" > "$scratch/v7/$(basename "$name")"
+done
+"${compiler[@]}" "$scratch"/v7/*.swift Tests/MemoryIntegrity/SeedV7.swift -o "$scratch/seed7"
+"$scratch/seed7" "$scratch/automatic"
+snapshot_v7() {
+  sqlite3 "$scratch/automatic/Journal.sqlite3" "
+      PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;
+      SELECT count(*) FROM pragma_table_info('review_feelings') WHERE name='self_reported';
+      SELECT history,history_grant,barrier,consent_revision FROM memory_policy;
+      SELECT count(*) FROM memory_suppressions; SELECT count(token) FROM memory_jobs;
+      SELECT count(*) FROM entry_analysis_jobs; SELECT count(*) FROM task_lifecycle;
+      SELECT id,due,alert,done,user_changed,auto_key FROM journal_tasks ORDER BY id;"
+}
+before="$(snapshot_v7)"
+[[ "$before" == $'7\nok\n0\n'* ]]
+"$scratch/checks" "$scratch/automatic" denied
+[[ "$(snapshot_v7)" == "$before" ]]
+status=0
+"$scratch/checks" "$scratch/automatic" interrupt || status=$?
+[[ "$status" == 84 ]]
+[[ "$(snapshot_v7)" == "$before" ]]
+echo "PASS v7 atomicity after failure and process death"
+"$scratch/checks" "$scratch/automatic" v7

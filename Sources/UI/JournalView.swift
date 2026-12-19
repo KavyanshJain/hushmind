@@ -606,7 +606,17 @@ private struct EntryEditor: View {
                 .tracking(-1.1)
                 .accessibilityAddTraits(.isHeader)
             if showingOriginal {
-                Button("Back to reading") { showingOriginal = false }
+                HStack {
+                    Button("Back to reading") { showingOriginal = false }
+                    if let current, current.original != current.reading, draft == current.reading {
+                        Button("Use original in editor") {
+                            draft = current.original
+                            showingOriginal = false
+                            editing = true
+                        }
+                        .disabled(saving)
+                    }
+                }
             } else if let current, current.excluded {
                 Label("Private · excluded from analysis", systemImage: "lock")
                     .font(.callout).foregroundStyle(palette.muted)

@@ -33,26 +33,33 @@ extension JournalStore {
 
     func migrateMemory() throws {
         let version = try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first
-        guard let version, (4...6).contains(version) else { return }
+        guard let version, (4...7).contains(version) else { return }
         try transaction {
-            if version == 4 { try createMemoryTables() }
-            if version == 5 {
-                try execute("DROP VIEW memory_visible; DROP VIEW memory_allowed;")
-            }
-            if version < 6 {
-                try createConsentBoundary()
-            } else {
-                try execute("""
-                    DROP VIEW memory_visible;
-                    DROP VIEW memory_linked;
-                    DROP VIEW memory_allowed;
-                    DROP VIEW memory_selectable;
-                    """)
-            }
-            try createHistoryGrants()
-            try migrateEntryProcessing()
-            try execute("PRAGMA user_version = 7")
+            // A vault already on v7 must retain its grants and suppression barriers.
+            if version < 7 { try upgradeThroughV7(from: version) }
+            try migrateObservationSources()
+            if version == 7 { try validatePendingAutomaticAlerts() }
+            try execute("PRAGMA user_version = 8")
         }
+    }
+
+    private func upgradeThroughV7(from version: Int32) throws {
+        if version == 4 { try createMemoryTables() }
+        if version == 5 {
+            try execute("DROP VIEW memory_visible; DROP VIEW memory_allowed;")
+        }
+        if version < 6 {
+            try createConsentBoundary()
+        } else {
+            try execute("""
+                DROP VIEW memory_visible;
+                DROP VIEW memory_linked;
+                DROP VIEW memory_allowed;
+                DROP VIEW memory_selectable;
+                """)
+        }
+        try createHistoryGrants()
+        try migrateEntryProcessing()
     }
 
     private func createMemoryTables() throws {

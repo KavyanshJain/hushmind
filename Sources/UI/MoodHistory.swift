@@ -1,5 +1,17 @@
 import SwiftUI
 
+extension MoodRecord {
+    var sourceDescription: String {
+        switch provenance {
+        case .manual: "Manual log"
+        case .inferred: "Inferred from journal"
+        case .selfReported: "Detected in your own words"
+        case .confirmed: "Confirmed feeling"
+        case .corrected: "Edited feeling"
+        }
+    }
+}
+
 enum MoodHistoryQuery: Equatable, Hashable {
     case all
     case period(DateInterval, String?)
@@ -155,7 +167,7 @@ struct MoodObservationRow: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundStyle(palette.muted)
                 Text("·").accessibilityHidden(true).foregroundStyle(palette.muted)
-                Text(record.isManual ? "Manual log" : record.isInferred ? "Inferred from journal" : "Confirmed feeling")
+                Text(record.sourceDescription)
                     .font(.caption)
                     .foregroundStyle(palette.muted)
                 Spacer(minLength: 0)

@@ -60,7 +60,7 @@ enum AppVerification {
                 switch phase {
                 case "automaticSeed", "automaticReopen", "automaticCheck":
                     guard let store = s.qaMemoryStore, let path = env["HUSHMIND_QA_REVIEW_WAV"] else { throw Failure("automation setup") }
-                    let note = "I felt calm. Remind me tomorrow at 5 PM to call Maya."
+                    let note = "I felt calm. Remind me tomorrow at 5 PM to call Maya. Make that 4 PM instead."
                     if phase == "automaticSeed" {
                         s.setProcessingPaused(true)
                         guard await s.saveText(note), try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
@@ -78,7 +78,10 @@ enum AppVerification {
                         guard let typed = s.entries.first(where: { $0.original == note }),
                               let voice = s.entries.first(where: { $0.kind == "voice" && $0.status == "done" }),
                               s.reminders.tasks.filter({ $0.entryID == typed.id }).count == 1,
-                              inferred.contains(where: { $0.entryID == typed.id && $0.isInferred }) else { throw Failure("typed analysis lost") }
+                              inferred.contains(where: { $0.entryID == typed.id && $0.provenance == .selfReported }),
+                              let alert = s.reminders.tasks.first(where: { $0.entryID == typed.id }),
+                              alert.alert, typed.reviewCalendar.component(.hour, from: alert.due) == 16,
+                              alert.source.contains("4 PM") else { throw Failure("typed analysis lost") }
                         let voiceTasks = s.reminders.tasks.filter { $0.entryID == voice.id }
                         metrics["voice_inferred_moods"] = String(inferred.filter { $0.entryID == voice.id && $0.isInferred }.count)
                         metrics["voice_tasks"] = String(voiceTasks.count)

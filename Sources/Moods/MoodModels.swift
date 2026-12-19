@@ -9,8 +9,15 @@ struct MoodRecord: Identifiable, Sendable, Equatable {
     var intensity: Int?
     var note = ""
     var entryID: UUID?
-    var isManual = true
-    var isInferred = false
+    enum Provenance: Sendable {
+        case manual, selfReported, inferred, confirmed, corrected
+    }
+
+    var provenance: Provenance = .manual
+    var isManual: Bool { provenance == .manual }
+    // Existing editors and QA use this flag to identify all automatic,
+    // unconfirmed records. Use provenance to describe the source to the user.
+    var isInferred: Bool { provenance == .inferred || provenance == .selfReported }
 }
 
 struct MoodDay: Sendable {
