@@ -1,0 +1,29 @@
+[
+  {
+    "id": "e2",
+    "repository": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+    "revision": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+    "file": "gemma-4-E2B_q4_0-it.gguf",
+    "bytes": 3349516256,
+    "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "ibm",
+    "repository": "ibm-granite/granite-4.1-3b-GGUF",
+    "revision": "ab4701481089b58a082ef63cc1cee738887293ff",
+    "file": "granite-4.1-3b-Q4_K_M.gguf",
+    "bytes": 2099501664,
+    "sha256": "662b0626cd58f443baea23559b469df6576a81d349649c59413b36a9fb32eb29",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "e4",
+    "repository": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+    "revision": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+    "file": "gemma-4-E4B_q4_0-it.gguf",
+    "bytes": 5154941280,
+    "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+    "license": "Apache-2.0"
+  }
+]
