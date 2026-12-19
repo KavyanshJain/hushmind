@@ -10,19 +10,19 @@ Journal editors and the search field disable system Writing Tools and automatic 
 
 ## Lab memory and older entries
 
-Automatic processing of new entries leaves earlier entries protected. Enabling history is a separate choice, including after a reset or upgrade. You can link an individual older entry without turning on history. Revoking history hides records that rely on it. Explicit links remain available to manage, while protected sources remain outside analysis. Turning history back on cannot override an exclusion or erase a previous suppression decision.
+Personal memory permission is separate from routine journal processing. A history grant covers entries already saved. Later paused or disabled inputs stay protected until a fresh grant. Enabling history is a separate choice, including after a reset or upgrade. You can link an individual older entry without turning on history. Revoking history hides records that rely on it. Explicit links remain available to manage, while protected sources remain outside analysis. Turning history back on cannot override an exclusion or erase a previous suppression decision.
 
-On correction, deletion, rejection or forgetting, older automatic suggestions are restricted. Only explicitly reviewed, unrelated pending work can be kept at that decision. A new paraphrase can still evade wording filters. There is no automatic scanner in this Lab. A reset deletes saved personal memories and links while keeping journal content and restrictions. Read the [eligibility matrix](consent-3.2a.1.md) before switching history on.
+On correction, deletion, rejection or forgetting, older automatic suggestions are restricted. Only explicitly reviewed, unrelated pending work can be kept at that decision. A new paraphrase can still evade wording filters. There is no automatic scanner in this Lab. A reset deletes saved personal memories and links while keeping journal content and restrictions. Read the [grant rules](consent-3.2b.1.md) before switching history on.
 
-## Optional review and notifications
+## Automatic entry processing and notifications
 
-Review uses the entry’s saved text only when you request generation. Source quotations, suggested and confirmed feelings, edits to the organisation, task wording and reminder times are stored inside the same vault. Excluding an entry omits it from tracked feelings and disables new suggestions. Confirmed tasks can still be managed. Deleting the entry cascades to its associated review and tasks.
+Local rules run on new journal text after save or transcription. Quotes, readings, inferred labels, tasks and the analysis queue stay in the vault. Exclusion cancels queued analysis, removes linked memories, inferred labels and untouched automatic tasks, and hides confirmed feelings. Manually changed tasks remain under user control. Deleting the source cascades to linked tasks. Transcripts and written text survive audio removal.
 
-After confirmation, macOS Notification Center receives a generic message, an opaque identifier and timing information so it can deliver while the vault is closed. The alert omits names, journal passages, feeling labels and task wording. Notification permission is independent of saving the task.
+For an authorised reminder, macOS Notification Center receives a generic message, an opaque identifier and timing information so it can deliver while the vault is closed. The alert omits names, journal passages, feeling labels and task wording. Notification permission is independent of saving the task.
 
 ## Moodlets
 
-The same mounted encrypted volume holds manual mood logs, label indexes and the timeline of confirmed feelings. The dashboard uses SQLite and calendar calculations. It never sends notes or labels to a model or notification service. Only confirmed feelings on included entries enter this timeline. Excluding an entry removes those feelings from the timeline. Including it restores the confirmed choices. Dismissed suggestions stay dismissed.
+The same mounted encrypted volume holds manual mood logs, label indexes and the timeline of inferred and confirmed feelings. The dashboard uses SQLite and calendar calculations. It never sends notes or labels to a model or notification service. New inferences keep distinct provenance. Excluding an entry removes those feelings from the timeline. Including it restores the confirmed choices. Dismissed suggestions stay dismissed.
 
 Manual moods are independent records. An optional link provides navigation. Exclusion of a linked entry preserves the manual record, and deleting the entry clears the link while preserving the independently written note and labels. Deleting a manual log removes its label index rows and preserves the journal. Recording expiry has no effect on moods.
 

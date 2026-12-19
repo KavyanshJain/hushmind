@@ -2,14 +2,18 @@
 
 Hushmind opens one SQLite connection after its encrypted APFS vault is mounted. The database, its WAL and shared-memory sidecar, the `Staging` directory, and committed `Audio` files live inside that mount. SQLite uses in-memory temporary storage for queries. The timeline and search read SQLite without opening recordings or loading the speech model. The protection of journal files at rest depends on the encrypted vault being sealed.
 
-## Lab schema 6
+## Lab schema 7
+
+The migration adds capture-time history grants, a transactional queue, reading copies, completion counts, inference provenance, task scheduling metadata and per-entry cancellation keys. No live capture flag is assigned to a pre-existing entry. [Workflow](review-analysis.md) and [permissions](consent-3.2b.1.md) describe independent boundaries.
+
+## Earlier schema 6
 
 The v4 and v5 paths converge inside the memory migration transaction. Existing entries remain historical regardless of timestamp. Existing Lab decisions, prior restrictions and the separate task timeline survive. Never stamp an import with the current capture epoch. Draft recovery without provenance also stays historical. Memory management has a distinct manual picker. Its explicit links grant access for the selected record only. See [consent and suppression](consent-3.2a.1.md) and [the store diagram](memory-architecture.md).
 
 ## Saves, search, and jobs
 
 - Schema version 1 is installed in one transaction. SQLite uses WAL logging, synchronous commits and full filesystem synchronization. The entry UUID makes saves idempotent and remains stable through edits, transcription and audio expiry.
-- The newest-first timeline has a pagination index. FTS5 indexes both the displayed text and the original. Triggers update the changed entry after a save, edit, transcription or deletion. Search treats user input as literal terms, supports diacritic-insensitive matching and uses a prefix match for the last word.
+- The newest-first timeline has a pagination index. FTS5 indexes current saved text and the original. The disposable reading projection uses source tokens. Triggers update the changed entry after a save, edit, transcription or deletion. Search treats user input as literal terms, supports diacritic-insensitive matching and uses a prefix match for the last word.
 - Recording save synchronizes the staged WAV, gives it a second name in the vault, and commits the entry and its transcription state together. The original staging name is removed after commit. A crash before commit leaves the staging file available for draft recovery. An interrupted post-commit file removal is retried after reopening.
 - A pending recording gets one active lease. On reopen, interrupted leases return to pending. A failed job retains its audio so it can be retried. Pausing releases the lease, and a stale completion cannot change a reclaimed entry. The first completed transcript is stored as the original and preserves a displayed-text edit made while transcription was pending.
 - Age-based retention removes completed and audio-only recordings by recording date. Immediate expiry applies after successful transcription. The app’s 30-day, custom, immediate and forever settings determine when it runs. Clear All Recordings removes committed audio explicitly, including failed and pending recordings, and preserves their entries. Deleting an entry removes its search results and schedules removal of its audio.

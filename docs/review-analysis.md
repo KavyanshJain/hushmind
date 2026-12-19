@@ -1,24 +1,23 @@
-# Offline entry review analysis
+# Local entry analysis in Lab build 8
 
-Hushmind uses rules checked into [ReviewAnalysis.swift](../Sources/Review/ReviewAnalysis.swift) to analyze English journal entries. The implementation uses Swift and Foundation regular expressions and calendar arithmetic on the Mac. It adds zero model bytes, requires no download, and makes no network calls. Wi-Fi can remain off throughout analysis. The analyzer receives the entry text, its creation date, and a calendar. It returns suggested passages, feelings, and reminders for the app to present for review.
+Writing and completed speech share [EntryAnalyzing](../Sources/Review/ReviewAnalysis.swift). The foreground saves without waiting for the analyzer. A short-lived utility task reads up to eight jobs per batch, refreshes the journal, Moodlets and reminders and drains any additional requests. The worker exits when empty. A save racing that exit schedules another pass. No resident inference service is required.
 
-Passages keep their original wording, case, punctuation, and order. A small set of first-person expressions helps identify separate clauses in unpunctuated transcripts. Direct accounts of completed actions can appear under Accomplishment. Explicit plans are Intentions, hedged actions are Possibilities, and other text stays under Note. Directly expressed English feeling words can produce suggestions with their supporting quotes. Negated, uncertain, conditional, quoted, and corrected statements are handled conservatively. Clear self-corrections can withdraw a suggestion from the preceding passage. The supported wording is deliberately limited and some genuine feelings and actions will stay under Note. Paraphrases and feelings that require inference are outside this analyzer's scope.
+[Schema 7](../Sources/Review/ReviewStore.swift) enqueues live input in the same transaction as its text. Old entries, bulk imports and recovered audio without a live ticket stay outside this queue. A job has an entry ID and random token. The worker snapshots the revision and analyzes outside the database lock. The transaction consumes a matching token only for a live, included entry with matching text, time, kind and revision. On failure or cancellation the transaction rolls back. Reopening replays unfinished work. An edit rotates the token and clears stale automatic outputs. Deletion and exclusion invalidate outstanding work. Long-term memory permissions and reset remain separate.
 
-An explicit action such as “I plan to call Sam” can also suggest a reminder with a time to choose. An explicit request such as “Remind me tomorrow at eleven AM to send Maya the draft.” keeps the full request as evidence and extracts “send Maya the draft” as the title. A proposed date uses the entry's creation date and the supplied calendar. Supported time phrases include today or tomorrow with an explicit clock time, the day after tomorrow, a bare weekday, a date written as YYYY-MM-DD, and some offsets in minutes or hours. English number words are supported in clock times. Noon means 12:00 and midnight means 00:00 on the named day. A missing AM or PM on a clock hour from 1 through 12, a vague time, a date that has passed by entry creation, a skipped or repeated local hour, or unsupported wording leaves the date for the user to choose. The app handles approval and scheduling separately.
+## Reading
 
-## Standalone verification
+Preserve intentional written layout. On dictation the rules can split high-confidence clauses, remove some leading or trailing hesitations, capitalise the first letter and pronoun, and add punctuation and paragraph breaks around explicit topic changes. Otherwise they retain the original. They do not summarise, translate or manufacture headings. Long run-ons, sarcasm, unclear speakers and multilingual speech remain difficult.
 
-```sh
-Tests/ReviewAnalysis/run.sh --measure
-```
+Original text, current user text and a disposable reading copy have distinct roles. Source evidence uses saved text. Automatic work cannot overwrite a manual edit. The reader and Moodlets use the reading copy if available. Entry Actions exposes the original and any previously saved legacy organisation. Prefix search indexes both the current text and original. Case, punctuation and removed fillers in the rule-based reading do not require a new search document. Legacy archived organisation is viewable separately and has no independent search index. A model introducing new terms will need its own revision-bound search representation.
 
-The optimized checks use fictional text and exercise the same analyzer compiled into the app. They cover typed and unpunctuated written fixtures, exact source quotes, review classifications, ambiguous and past reminder times, quoted requests, corrections, and daylight-saving changes. The dictated fixture is supplied as text.
+## Actions and feelings
 
-Measurements came from one warm run on an Apple M5 MacBook Air with 16 GB of memory and macOS 27.2.1.
+The rules recognise a limited set of personal commitments, events, completed activities and affirmative first-person feelings. Completion counts are local entry metadata. They do not close other tasks or create personal memories. Automatic notification intent requires a supported future time and explicit request. Use the capture time zone, preserve exclusive deadlines and abstain on competing times, DST gaps or folds. The OS sees generic alert text and an opaque identifier. See [Tasks](reminders.md).
 
-| Fictional workload | Runs | Median | p95 |
-| --- | ---: | ---: | ---: |
-| 141-byte acceptance entry | 500 | 0.048 ms | 0.051 ms |
-| 18,175-byte repeated entry fixture | 50 | 5.645 ms | 5.865 ms |
+Task identity uses source entry and a normalised action title, with separate slots for distinct exact times. A specific reminder wins over a bare plan. Saved user changes, completion and cancellation constrain replay. Lexical matching can miss paraphrases. The store accepts at most 64 task and 32 feeling candidates per output and requires matching source text.
 
-The standalone executable including the test harness was 295,584 bytes. Its process peaked at 21.73 MiB RSS and reached 15.38 MiB sampled physical footprint. The process measurements include Foundation, the test harness, and its fixtures. Timings cover analysis and calendar resolution with warmed rules. App launch, storage, SwiftUI rendering, and speech transcription have separate verification.
+New inferred observations share the existing timeline under a unique ID. Old pending suggestions stay hidden. Explicit corrections save the label as confirmed while retaining the original suggestion key. Dismissed records block recurrence. Manual logs keep their own source and date. Editing an entry invalidates transient inference, while human decisions survive. Calendar, charts and history read the same index. Missing days stay empty.
+
+## Reproduction
+
+Run `Tests/ReviewAnalysis/run.sh --automatic`, `Tests/EntryUnderstanding/run.sh check` and `Tests/Reminders/run.sh`. The [report](milestone-3.2b.1.md) describes the independent histories, comparison and native checks. The old on-demand APIs remain for historical compatibility tests. The ordinary review interface has been retired.

@@ -51,21 +51,16 @@ import UserNotifications
         try await captureBoth("tasks", showing: "tasks.source.\(task.id)", theme: theme, folder: folder)
         try await press("journal.page.feelings")
         try await press("moods.edit.\(mood.id)")
-        try await press("feeling.save")
-        try await AppVerification.until { journal.attachedSheet == nil }
+        try await pressFeelingControl("feeling.save", in: journal)
         try await AppVerification.until {
             session.moods.snapshot?.selected.contains { $0.id == mood.id && !$0.isInferred } == true
         }
-        // Dismissal detaches the first sheet before SwiftUI finishes
-        // the transition. Restore focus to the host before clicking again.
-        journal.makeKeyAndOrderFront(nil)
-        try await AppVerification.until { journal.isKeyWindow && journal.attachedSheet == nil }
+        try await AppVerification.until { journal.attachedSheet == nil }
         try await Task.sleep(for: .milliseconds(500))
         try await press("moods.edit.\(mood.id)")
-        try await AppVerification.until { journal.attachedSheet?.isKeyWindow == true }
-        try await press("feeling.remove")
-        try await AppVerification.until({ journal.attachedSheet == nil }, seconds: 6)
+        try await pressFeelingControl("feeling.remove", in: journal)
         try await AppVerification.until { session.moods.snapshot?.selected.contains(where: { $0.id == mood.id }) == false }
+        try await AppVerification.until { journal.attachedSheet == nil }
         guard let store = session.qaMemoryStore,
               try !store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 20).contains(where: { $0.id == mood.id })
               else { throw AppVerification.Failure("removed feeling persisted") }
@@ -85,6 +80,37 @@ import UserNotifications
         try await key(36, text: "\r", at: "reminder.save")
         try await absent("reminder.save")
         try await AppVerification.until { session.reminders.tasks.filter { $0.title == "Keyboard task" }.count == 1 }
+    }
+
+    // NSApp.postEvent can lose an activating click between two sheets.
+    // Invoke the real button through this QA window's accessibility tree.
+    private static func pressFeelingControl(_ identifier: String, in journal: NSWindow) async throws {
+        try await require(identifier)
+        func find(_ item: Any, depth: Int) -> NSObject? {
+            guard depth < 40, let node = item as? NSObject else { return nil }
+            func attribute(_ name: String) -> AnyObject? {
+                let key = NSSelectorFromString(name)
+                guard node.responds(to: key) else { return nil }
+                return node.perform(key)?.takeUnretainedValue()
+            }
+            if attribute("accessibilityIdentifier") as? String == identifier,
+               node.responds(to: NSSelectorFromString("accessibilityPerformPress")) { return node }
+            for child in attribute("accessibilityChildren") as? [Any] ?? [] {
+                if let button = find(child, depth: depth + 1) { return button }
+            }
+            return nil
+        }
+        var target: NSObject?
+        try await AppVerification.until({
+            guard let sheet = journal.attachedSheet else { return false }
+            target = find(sheet, depth: 0)
+            return target != nil
+        }, seconds: 4, interval: 0.1)
+        guard let button = target else { throw AppVerification.Failure("missing feeling action") }
+        let selector = NSSelectorFromString("accessibilityPerformPress")
+        typealias Press = @convention(c) (AnyObject, Selector) -> Bool
+        let invoke = unsafeBitCast(button.method(for: selector), to: Press.self)
+        guard invoke(button, selector) else { throw AppVerification.Failure("feeling button unavailable") }
     }
 
     private static func submitAppointment(_ text: String, at identifier: String) async throws {

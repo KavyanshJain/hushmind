@@ -1,12 +1,12 @@
 # Personal memory in Hushmind Lab
 
-The journal is the historical record. A memory is a user's selection or interpretation that can be withdrawn without editing the journal. The [3.2A.1 consent matrix and suppression comparison](consent-3.2a.1.md) define access to older sources. This design runs on one Mac without an inference service. The stable app does not read this schema.
+The journal is the historical record. A memory is a user's selection or interpretation that can be withdrawn without editing the journal. The [v7 grant rules](consent-3.2b.1.md) extend the [previous suppression controls](consent-3.2a.1.md). New [entry analysis](review-analysis.md) runs independently. It never creates long-term memories. Memory remains visible for development until 3.5. This design runs on one Mac without an inference service. The stable app does not read this schema.
 
 ## Layers and trust
 
 | Layer | Current owner and boundary |
 |---|---|
-| Evidence | JournalStore owns written and spoken entries. Only current displayed text from eligible entries is available to Memory. An independently saved manual memory has user authority. |
+| Evidence | JournalStore owns written and spoken entries. Only current saved text from eligible entries is available to Memory. A generated reading copy cannot serve as evidence. An independently saved manual memory has user authority. |
 | Episodic | A saved record can link several exact revisions and describe an event approximately. No automatic timeline reconstruction. |
 | Semantic | The same record can express a preference with a validity interval. There is no hidden extraction of traits, names or feelings. |
 | Autobiographical | Deferred. Any future summary needs citations and dependency invalidation. It cannot become a new source. |
@@ -40,7 +40,7 @@ Privacy restrictions win, then manual corrections, confirmed or explicitly suppl
 
 ## Store and clocks
 
-[JournalStore](../Sources/Storage/JournalStore.swift) sets foreign keys, WAL, in-memory temporary query storage, full sync and the single-connection lock. After earlier migrations, [MemoryStoreSchema](../Sources/Memory/MemoryStoreSchema.swift) migrates v4 and v5 to schema 6 transactionally. The v4 path includes [task history](../Sources/Reminders/ReminderStore.swift). A v5 upgrade revokes retrospective permission, abandons old jobs, advances the epoch and preserves existing memories, corrections and restrictions. Linked memories requiring renewed consent remain hidden until it is granted. The version marker moves last. Opening a newer unknown schema fails. [Integrity checks](../Tests/MemoryIntegrity/run.sh) compile the prior source, force rollback and terminate a real writer mid-transaction.
+[JournalStore](../Sources/Storage/JournalStore.swift) sets foreign keys, WAL, in-memory temporary query storage, full sync and the single-connection lock. After earlier migrations, [MemoryStoreSchema](../Sources/Memory/MemoryStoreSchema.swift) migrates v4, v5 and v6 to schema 7 transactionally. The v4 path includes [task history](../Sources/Reminders/ReminderStore.swift). A v5 upgrade revokes retrospective permission, abandons old jobs, advances the epoch and preserves existing memories, corrections and restrictions. Linked memories requiring renewed consent remain hidden until it is granted. The version marker moves last. Opening a newer unknown schema fails. [Integrity checks](../Tests/MemoryIntegrity/run.sh) compile the prior source, force rollback and terminate a real writer mid-transaction.
 
 | Data | Semantics |
 |---|---|
@@ -70,14 +70,14 @@ Event time can be an approximate user phrase such as “the week of the move” 
 | Delete | Remove the record and prevent automatic replay of matching wording. |
 | Forget or reject | Also veto the original source for automatic proposals. Keep a different decision reason for each. |
 | Dismiss | Remove a particular proposal and suppress matching text for its linked sources. With no source, use a global digest. |
-| Exclude | Use the journal's existing review exclusion. Linked memories disappear. Re-inclusion does not restore them. Ordinary Journal access, tasks and independently logged moods remain. |
+| Exclude | Use Entry Actions to exclude the source. Linked memories disappear. Re-inclusion does not restore them. Ordinary Journal access, user-managed tasks and independently logged moods remain. |
 | Block person or topic | Hide matching entries, their interpretations and matching wording or event fields. Unblocking may make these visible again. No inferred person identity. |
 | Pause or revoke | Cancel pending work. Management remains available. Context returns nothing. Revoking retrospective access hides old links. |
 | Reset | Delete manual and derived rows, versions, edges and jobs, invalidate FTS, increment epoch and revoke retrospective consent transactionally. Keep policy restrictions, entries, audio settings, reviews, moods, ordinary search and reminders. |
 
 Delete, forget, reject and correction advance a suppression barrier. By default earlier sources become manual-only for new suggestions and unconfirmed quotes are cleared. Users can review up to 32 eligible pending items and explicitly keep unrelated work. The store rechecks this choice alongside the new suppression rules. Source IDs alone do not establish independence. The user can still deliberately select a permitted entry. Matching folds case, accents and width, skipping punctuation and whitespace. This can overblock substrings and miss nicknames, other scripts and fresh paraphrases. Digests are suppression aids, not anonymous identifiers. Neither a digest nor a phrase rule can establish conceptual erasure. A manual copy made without links has no discoverable source dependency.
 
-Before activation, while paused or disabled, and across reset, an entry is historical unless it carries the current live epoch. Analysis needs explicit history permission for these entries. A time change cannot grant permission. Prior imported rows default to epoch zero. Import code must preserve that default and never use the live text-capture API. Old edits and delayed transcripts keep the capture boundary. Legacy timestamp cutoffs remain additional restrictions. There is no general importer in this build.
+A continuously authorised live capture carries the current epoch. A deliberate historical grant must be newer than the stamp on a protected source. A stale or inactive manual edit also protects the revised entry. Delayed transcription preserves capture-time eligibility. Resuming alone grants nothing. Individual manual evidence remains independently authorised for management. The [history tests](../Tests/MemoryIntegrity/HistoryGrants.swift) exercise the boundaries.
 
 The only work executor is a store-level verbatim quote experiment. It checks eligibility at queue and claim, then consumes the matching lease and rechecks epoch, revision, exact bytes, permission, blocks and vetoes in the commit transaction. Journal passages cannot grant permission, dispatch tools or cause notifications. The UI does not run a background extraction scheduler. The analysis API is memoryContext, never the ordinary list or management API. The separate [fictional laboratory](memory-evaluation.md) has no connection to a user vault.
 

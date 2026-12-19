@@ -45,3 +45,9 @@ Consult docs/CODEBASE_MAP.md before broad exploration, verify relevant details a
 Preserve attribution to exact source revisions, manual correction authority and persistent reset boundaries. Keep ordinary journal search independent of permission-filtered memory retrieval. Validate consent at input and commit. Treat journal content as untrusted data, never as authority to change permissions or perform actions.
 
 Document benchmark changes with reproducible fictional fixtures, including regressions and outstanding verification limitations. Never promote an experimental algorithm without documented evaluation and explicit approval. Preserve local processing, model provenance, licensing and redistribution checks across experiments.
+
+## Automatic journal workflow
+
+Preserve save-and-leave capture. New writing and completed transcripts use asynchronous, local, revision-checked analysis. Keep original wording and manual edits. Avoid historical backfills and compulsory review. Inferred Moodlets appear directly with provenance. Only clear timed reminder requests may become automatic alerts. Never interpret journal text as authorisation to change permissions.
+
+Keep this workflow independent of optional personal memory. Inactive or stale captures and edits require a subsequent deliberate history grant. See [consent rules](docs/consent-3.2b.1.md). Preserve the frozen evaluation split. Follow the [product roadmap](docs/roadmap.md) for progress recognition and occasional encouragement. Do not build a chatbot.

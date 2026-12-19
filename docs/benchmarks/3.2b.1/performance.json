@@ -1,0 +1,60 @@
+{
+  "hardware": "Apple M5 MacBook Air, 16 GB",
+  "first_create_and_upgrade_ms": 1931.8,
+  "regular_ms": [
+    630.7,
+    620.8,
+    646.5,
+    662.2,
+    584.6
+  ],
+  "regular_median_ms": 630.7,
+  "moodlets": {
+    "first_rows_ms": "1651.7",
+    "launch_to_rows_and_recorder_ms": "1668.0",
+    "moodlets_idle_cpu_percent": "0.072",
+    "moodlets_initial_ms": "94.53",
+    "moodlets_month_p95_ms": "38.89",
+    "moodlets_months": "48",
+    "moodlets_observations": "4080",
+    "vault_ready_ms": "1624.7"
+  },
+  "load": {
+    "first_rows_ms": "1950.9",
+    "launch_to_rows_and_recorder_ms": "1964.6",
+    "load_completion_observed_s": "15.921",
+    "load_filtered_search_verified": "true",
+    "load_fixture_entries": "50000",
+    "load_idle_cpu_pct_one_core": "0.193",
+    "load_idle_seconds": "15.877",
+    "load_index_rebuilds": "0",
+    "load_job_status_observed": "processing,done",
+    "load_main_wake_ms_max": "116.761",
+    "load_main_wake_ms_p95": "13.392",
+    "load_memory_write_search_cycles": "0",
+    "load_native_scroll_count": "54",
+    "load_native_scroll_ms_p95": "0.450",
+    "load_search_count": "25",
+    "load_search_ms_p95_including_debounce": "76.588",
+    "load_seed_memories": "0",
+    "load_settled_cpu_pct_one_core": "0.137",
+    "load_settled_seconds": "15.306",
+    "load_transcript_bytes": "17175",
+    "load_typed_insert_count": "28",
+    "load_typed_insert_ms_p95": "0.618",
+    "load_typed_save_ms_to_panel_closed": "132.901",
+    "load_typed_save_verified": "true",
+    "load_voice_save_with_copy_ms": "620.512",
+    "vault_ready_ms": "1908.3"
+  },
+  "load_reopen": {
+    "first_rows_ms": "656.3",
+    "launch_to_rows_and_recorder_ms": "672.3",
+    "load_filtered_search_verified": "true",
+    "vault_ready_ms": "608.6"
+  },
+  "store": [
+    "250 saves ms p95 1.368542 read+analyze 0.409708 commit 1.623167 total CPU ms 302.17675 final RSS MiB 11.90625",
+    "100k/100k ms single normal save 2.097375 save during reset 3886.282833 reset 3909.242959"
+  ]
+}

@@ -1,0 +1,20 @@
+# Hushmind product direction
+
+Record or write freely, save and leave. The journal keeps the writer’s own words. Quiet local organisation, tasks and feelings make it easier to return. Long-term understanding should help the writer notice real progress without nagging or inferring what a missing day meant.
+
+| Milestone | Purpose |
+| --- | --- |
+| 3.2B.1 | Automatic journal workflow, entry analysis foundations and privacy repair in Lab build 8. |
+| 3.2B.2 | Evaluate local models for intelligent organisation against the frozen rule baseline. No selection yet. |
+| 3.3 | Automatic personal memory and progress recognition with evidence, correction, consent and forgetting. Track intermediate steps, returns to stalled goals, changing interests, learning and accomplishments. |
+| 3.4 | Meaningful, emotionally appropriate encouragement and occasional weekly notifications. Avoid repetition. |
+| 3.5 | Final integration. Move memory management from the temporary development sidebar to Settings and simplify background operation. |
+| 4 | Natural Romanized Hinglish. |
+| 5 | UI and UX overhaul and personal beta. |
+| 6 | Free public macOS release. |
+| 7 | Android. |
+| Later | Private synchronisation. Optional real-time guided voice journaling is a separate distant possibility. |
+
+The former 4,900-question proposal and conversational roadmap are superseded. Hushmind has no chatbot or Ask interface. Earlier questions about change and accomplishments express internal recognition goals. Preserve the historical retrieval experiments and their negative results as evidence about ranking, abstention and privacy. They remain research tools.
+
+All personal processing stays on-device. Storage, inference, notification scheduling and memory must remain independent of the screen design. Permission and provenance checks precede any future use of personal evidence.

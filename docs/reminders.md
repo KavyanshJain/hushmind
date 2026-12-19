@@ -2,11 +2,11 @@
 
 Choose **Tasks → New Task** to create a reminder directly. Enter a title, select a future date and time, and choose **Add Task**. Manual tasks live in the encrypted journal and have no source entry.
 
-Saving a short written appointment such as “meeting with Alex at 11am today” offers an editable reminder. Confirm to add it to Tasks or cancel to keep just the entry. If the time has passed, choose a future time. For an existing entry, use **Review entry → Organise Entry**. Older reviews can use **Review Current Text** to pick up new suggestions.
+A clear personal commitment or appointment enters Tasks automatically. “Meeting with Alex at 11am today” uses the entry’s local day without creating an alert. “Before Friday” is an exclusive boundary. An ambiguous clock never becomes an automatic alert. You can choose **Set Reminder** later. Only an explicit, supported request with a future time can schedule an automatic notification.
 
 The Tasks view shows pending and completed tasks. Mark a task Done, snooze it for 10 minutes, or reschedule it with an optional title edit. Tasks created from journal entries link back to the source. Settings contains a separate daily journal reminder with a manually chosen local time.
 
-Hushmind requests notification permission after you confirm a task or set the daily reminder. Tasks and the daily setting remain saved if notifications are denied. Enable banners in macOS Notifications settings to receive visible alerts. Hushmind checks saved reminders again when the journal opens or the app becomes active.
+Automatic processing never requests macOS permission. Use **Enable Notifications** in Tasks when available, create a manual reminder or set the daily reminder. Tasks remain saved on denial. Enable banners in macOS Notifications settings for visible alerts. Hushmind checks saved reminders again when the journal opens or the app becomes active.
 
 macOS receives a generic message, an opaque task identifier, and the scheduled time. The original quote and edited title stay in the protected journal. Opening a notification shows the linked entry or, for a manual task, the task editor. Reschedule opens the task editor. Done and Snooze apply to the saved task. Actions received during launch wait for the journal to open. Hushmind removes alerts from Notification Center when a task is completed, moved, or its source entry is deleted. Overdue tasks stay visible in Tasks. The daily schedule uses macOS’s repeating local-calendar trigger.
 
