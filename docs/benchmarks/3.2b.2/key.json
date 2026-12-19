@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "seed": 3202,
+  "validation_sha256": "22eb30eeb7061ae8f6e180e1935fc98aafcbd544cdb59dc5e429ef1378280776",
+  "configurations": [
+    "native",
+    "ibm:O2x",
+    "ibm:O3"
+  ],
+  "examples": [
+    {
+      "example": 1,
+      "fixture_id": "val-001",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "native",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 2,
+      "fixture_id": "val-002",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O3",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 3,
+      "fixture_id": "val-003",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 4,
+      "fixture_id": "val-004",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "native",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 5,
+      "fixture_id": "val-005",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 6,
+      "fixture_id": "val-006",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "ibm:O2x",
+        "C": "native"
+      }
+    },
+    {
+      "example": 7,
+      "fixture_id": "val-007",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "native",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 8,
+      "fixture_id": "val-008",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "ibm:O2x",
+        "C": "native"
+      }
+    },
+    {
+      "example": 9,
+      "fixture_id": "val-009",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "ibm:O3",
+        "C": "native"
+      }
+    },
+    {
+      "example": 10,
+      "fixture_id": "val-010",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 11,
+      "fixture_id": "val-011",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 12,
+      "fixture_id": "val-012",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "ibm:O3",
+        "C": "native"
+      }
+    },
+    {
+      "example": 13,
+      "fixture_id": "val-013",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 14,
+      "fixture_id": "val-014",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O3",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 15,
+      "fixture_id": "val-015",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "ibm:O3",
+        "C": "native"
+      }
+    },
+    {
+      "example": 16,
+      "fixture_id": "val-016",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "native",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 17,
+      "fixture_id": "val-017",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "native",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 18,
+      "fixture_id": "val-018",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 19,
+      "fixture_id": "val-019",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O3",
+        "C": "ibm:O2x"
+      }
+    },
+    {
+      "example": 20,
+      "fixture_id": "val-020",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "native",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 21,
+      "fixture_id": "val-021",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "ibm:O2x",
+        "C": "native"
+      }
+    },
+    {
+      "example": 22,
+      "fixture_id": "val-022",
+      "columns": {
+        "A": "native",
+        "B": "ibm:O2x",
+        "C": "ibm:O3"
+      }
+    },
+    {
+      "example": 23,
+      "fixture_id": "val-023",
+      "columns": {
+        "A": "ibm:O2x",
+        "B": "ibm:O3",
+        "C": "native"
+      }
+    },
+    {
+      "example": 24,
+      "fixture_id": "val-024",
+      "columns": {
+        "A": "ibm:O3",
+        "B": "ibm:O2x",
+        "C": "native"
+      }
+    }
+  ]
+}

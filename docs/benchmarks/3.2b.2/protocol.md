@@ -50,3 +50,30 @@ The new fixed corpus has 24 development, 24 validation and 72 evaluation entries
 [Scoring](../../../Tests/Intelligence/score.py) is deterministic. One-to-one matches require literal source evidence and lexical anchors or a mood label. Also inspect the stricter title anchors. Exact due and explicit notification scores require a matched task. Failures cost recall. Precision with no predictions is undefined. Wilson intervals describe each ratio under an independence assumption that repeated labels within entries can violate. A quote does not establish intent. The scorer cannot adjudicate attribution, idiom, voice, sarcasm or a semantic change caused by punctuation. Reading metrics compare word order, added and dropped words, digits, time, negation and other protected tokens, exact alternatives and nearest-reference similarity by kind. Treat lexical risk as a review signal. Human ratings are pending. No automatic metric establishes 99% preservation.
 
 Durations use monotonic clocks. Warm samples exclude each process's first request. Short means at most 40 whitespace-separated words, medium 41–139 and long at least 140. p95 uses nearest rank. Cold means process start with ordinary filesystem caches, no forced cache eviction. Report mapped RSS separately from kernel physical footprint. Neither is a complete attribution of shared GPU memory. OS task energy counters are estimates in nanojoules. Battery percentages, swap and pressure are whole-machine endpoint observations. No direct power meter or GPU utilization sampling. Do not equate offload support with a percentage of GPU use.
+
+## Reproduce the expansion
+
+Run these in order after the pilot and scripted speech steps. If pressure interrupts a model, stop and retain its results. After the E4 pressure deferral the examples report used Granite alone. E4 prompts with zero completed examples are excluded. The initial sessions for the two failed loads have no endpoint sample. The diagnostic retry recorded level 2 pressure and level 1 thermal state. The pilot predates the per-entry guard.
+
+~~~sh
+t=Tests/Intelligence
+d=docs/benchmarks/3.2b.2
+python3 -B "$t/report.py" pilot development e2:O2 e2:O1 e2:O3 ibm:O2 ibm:O1 ibm:O3 e4:O2 e4:O1 e4:O3
+python3 -B "$t/report.py" examples development ibm:O2x
+python3 -B "$t/runner.py" validate validation 24 O2x ibm
+python3 -B "$t/runner.py" validate validation 24 O3 ibm
+python3 -B "$t/report.py" validate validation ibm:O2x ibm:O3
+python3 -B "$t/blind.py" "$d/review.md" "$d/key.json" ibm:O2x ibm:O3
+for split in script speech; do
+  python3 -B "$t/runner.py" "$split" "$split" 6 O2x ibm
+  python3 -B "$t/report.py" "$split" "$split" ibm:O2x
+done
+bash "$t/preserve.sh"
+python3 -B "$t/runner.py" final evaluation 72 O2x ibm
+python3 -B "$t/report.py" final evaluation ibm:O2x
+python3 -B "$t/lifecycle.py" ibm
+python3 -B "$t/tables.py"
+python3 -B "$t/medium.py"
+~~~
+
+The 120 entries contain no 41–139 word samples. The [additional latency probe](medium.json) concatenates unrelated short development texts to span that range. These 21 inputs are timing-only. They do not increase the independent quality sample. The [blinded packet](review.md) uses only validation results. Open [the key](key.json) after recording preferences. The app's no-weight check requires a signed QA build and the existing fictional scale fixture. Use bash Tests/Intelligence/no-weights.sh. The local qa.py and inventory.py utilities use this run's ignored log names and dependency metadata. The inventory includes nested rows, so do not sum all rows.

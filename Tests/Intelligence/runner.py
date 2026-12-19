@@ -12,6 +12,14 @@ results = base / "results"
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def compatible_sources():
+    # This one change only frees the llama objects during exception unwinding.
+    # Preserve pre-fix successful predictions. All other changes invalidate the cache.
+    current=digest((here/"worker.cpp").read_bytes())
+    if current=="0c602de5364a127d3cf5d06f65f134f5b60b6dbf07683218da5aac28304f38e2":
+        return [current,"7c6962c1629a3f9746b5de9b7cf99f0d041953a43fc68771ce6449e7bb47ba93"]
+    return [current]
+
 def thermal_level():
     import ctypes as c
     objc=c.CDLL("/usr/lib/libobjc.A.dylib")
@@ -103,10 +111,11 @@ def batch(stage,name,entries,modes):
     for e in entries:
         for mode in modes:
             q=request(e["text"],mode)
-            key=digest(json.dumps([model["sha256"],digest((here/"worker.cpp").read_bytes()),q],sort_keys=True).encode())
+            keys=[digest(json.dumps([model["sha256"],src,q],sort_keys=True).encode()) for src in compatible_sources()]
+            key=keys[0]
             path=folder/(e["id"]+"-"+mode+".json")
             if path.exists():
-                if json.loads(path.read_text())["fingerprint"]!=key: raise ValueError("changed input, start another run")
+                if json.loads(path.read_text())["fingerprint"] not in keys: raise ValueError("changed input, start another run")
             else: jobs.append((e["id"],mode,path,q,key))
     if not jobs: return
     require_capacity()

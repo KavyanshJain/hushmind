@@ -1,0 +1,357 @@
+{
+  "cancel": {
+    "after": {
+      "battery": "50%",
+      "pressure": "1",
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "thermal_level": 1,
+      "no_warning": true
+    },
+    "before": {
+      "battery": "50%",
+      "pressure": "1",
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "thermal_level": 1,
+      "no_warning": true
+    },
+    "cancel_ms": 22.67158299999994,
+    "fingerprint": "8a7aaa35d1f3ac25a0d1631c98afeab2b305a4aadfe49944b51a1b4484f29444",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 216.226541,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 237.2985,
+        "energy_nj": 978271186,
+        "max_physical": 450038256,
+        "max_rss": 2577121280,
+        "physical": 450038256,
+        "rss": 2577121280
+      }
+    },
+    "load_to_ready_ms": 227.503667,
+    "no_prediction": true
+  },
+  "malformed": {
+    "before": {
+      "thermal_level": 1,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    },
+    "fingerprint": "f3eaf3bff4c22fa3a27fe35a8c44850374aa4908b2e72fe5f41ebadcd7c2e5f9",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 340.54475,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 256.98875,
+        "energy_nj": 1037067340,
+        "max_physical": 451037704,
+        "max_rss": 2578104320,
+        "physical": 451037704,
+        "rss": 2578104320
+      }
+    },
+    "load_to_ready_ms": 761.077542,
+    "rejected": true,
+    "after": {
+      "thermal_level": 1,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    }
+  },
+  "0": {
+    "before": {
+      "thermal_level": 1,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    },
+    "fingerprint": "f3eaf3bff4c22fa3a27fe35a8c44850374aa4908b2e72fe5f41ebadcd7c2e5f9",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 202.495208,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 198.15716666666665,
+        "energy_nj": 889793712,
+        "max_physical": 448809480,
+        "max_rss": 2575876096,
+        "physical": 448809480,
+        "rss": 2575876096
+      }
+    },
+    "load_to_ready_ms": 213.4032079999999,
+    "process": {
+      "elapsed_ms": 782.83075,
+      "first_ms": 349.852166,
+      "input_tokens": 277,
+      "ok": true,
+      "output_tokens": 18,
+      "prefill_ms": 341.093375,
+      "usage": {
+        "cpu_ms": 295.1527916666667,
+        "energy_nj": 1402938757,
+        "max_physical": 482691640,
+        "max_rss": 2605334528,
+        "physical": 482658872,
+        "rss": 2605318144
+      }
+    },
+    "idle_end": {
+      "cpu_ms": 295.19416666666666,
+      "energy_nj": 1417901059,
+      "max_physical": 482691640,
+      "max_rss": 2605334528,
+      "physical": 482658872,
+      "rss": 2605318144
+    },
+    "idle_ms": 0.032083000000238115,
+    "unload": {
+      "unloaded": true,
+      "usage": {
+        "cpu_ms": 306.373125,
+        "energy_nj": 1455337679,
+        "max_physical": 482691640,
+        "max_rss": 2605334528,
+        "physical": 88277808,
+        "rss": 146784256
+      }
+    },
+    "quit_ms": 29.936082999999947,
+    "after": {
+      "thermal_level": 1,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    }
+  },
+  "15": {
+    "before": {
+      "thermal_level": 1,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    },
+    "fingerprint": "f3eaf3bff4c22fa3a27fe35a8c44850374aa4908b2e72fe5f41ebadcd7c2e5f9",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 208.91,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 206.13441666666665,
+        "energy_nj": 901699409,
+        "max_physical": 448170480,
+        "max_rss": 2575253504,
+        "physical": 448170480,
+        "rss": 2575253504
+      }
+    },
+    "load_to_ready_ms": 219.45195900000013,
+    "process": {
+      "elapsed_ms": 771.263625,
+      "first_ms": 339.1865,
+      "input_tokens": 277,
+      "ok": true,
+      "output_tokens": 18,
+      "prefill_ms": 331.446667,
+      "usage": {
+        "cpu_ms": 301.41125,
+        "energy_nj": 1415445809,
+        "max_physical": 482003536,
+        "max_rss": 2604630016,
+        "physical": 481970768,
+        "rss": 2604613632
+      }
+    },
+    "idle_end": {
+      "cpu_ms": 333.47925,
+      "energy_nj": 1439524859,
+      "max_physical": 482003536,
+      "max_rss": 2604630016,
+      "physical": 448809552,
+      "rss": 2604154880
+    },
+    "idle_ms": 15010.718707999999,
+    "unload": {
+      "unloaded": true,
+      "usage": {
+        "cpu_ms": 373.0046666666667,
+        "energy_nj": 1447922569,
+        "max_physical": 482003536,
+        "max_rss": 2604630016,
+        "physical": 55018288,
+        "rss": 145620992
+      }
+    },
+    "quit_ms": 85.04699999999943,
+    "after": {
+      "thermal_level": 0,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    }
+  },
+  "30": {
+    "before": {
+      "thermal_level": 0,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    },
+    "fingerprint": "f3eaf3bff4c22fa3a27fe35a8c44850374aa4908b2e72fe5f41ebadcd7c2e5f9",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 192.55825,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 195.52820833333334,
+        "energy_nj": 854249426,
+        "max_physical": 449481200,
+        "max_rss": 2576564224,
+        "physical": 449481200,
+        "rss": 2576564224
+      }
+    },
+    "load_to_ready_ms": 203.80949999999842,
+    "process": {
+      "elapsed_ms": 723.018166,
+      "first_ms": 323.677875,
+      "input_tokens": 277,
+      "ok": true,
+      "output_tokens": 18,
+      "prefill_ms": 315.919375,
+      "usage": {
+        "cpu_ms": 285.009125,
+        "energy_nj": 1358171205,
+        "max_physical": 483347000,
+        "max_rss": 2605989888,
+        "physical": 483314232,
+        "rss": 2605973504
+      }
+    },
+    "idle_end": {
+      "cpu_ms": 342.956625,
+      "energy_nj": 1384551238,
+      "max_physical": 483347000,
+      "max_rss": 2605989888,
+      "physical": 450169400,
+      "rss": 2605531136
+    },
+    "idle_ms": 30010.867791999997,
+    "unload": {
+      "unloaded": true,
+      "usage": {
+        "cpu_ms": 381.66795833333333,
+        "energy_nj": 1392642764,
+        "max_physical": 483347000,
+        "max_rss": 2605989888,
+        "physical": 55067464,
+        "rss": 146997248
+      }
+    },
+    "quit_ms": 64.79849999999487,
+    "after": {
+      "thermal_level": 0,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    }
+  },
+  "60": {
+    "before": {
+      "thermal_level": 0,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    },
+    "fingerprint": "f3eaf3bff4c22fa3a27fe35a8c44850374aa4908b2e72fe5f41ebadcd7c2e5f9",
+    "load": {
+      "architecture": "granite",
+      "canary_denied": true,
+      "load_ms": 193.729625,
+      "network_denied": true,
+      "offload_supported": true,
+      "ready": true,
+      "usage": {
+        "cpu_ms": 193.698625,
+        "energy_nj": 863854905,
+        "max_physical": 448907760,
+        "max_rss": 2575990784,
+        "physical": 448907760,
+        "rss": 2575990784
+      }
+    },
+    "load_to_ready_ms": 204.73820800000198,
+    "process": {
+      "elapsed_ms": 723.025125,
+      "first_ms": 323.520541,
+      "input_tokens": 277,
+      "ok": true,
+      "output_tokens": 18,
+      "prefill_ms": 316.065292,
+      "usage": {
+        "cpu_ms": 283.39525,
+        "energy_nj": 1373128362,
+        "max_physical": 482724408,
+        "max_rss": 2605367296,
+        "physical": 482691640,
+        "rss": 2605350912
+      }
+    },
+    "idle_end": {
+      "cpu_ms": 400.4432916666667,
+      "energy_nj": 1405331221,
+      "max_physical": 482724408,
+      "max_rss": 2605367296,
+      "physical": 449514040,
+      "rss": 2604875776
+    },
+    "idle_ms": 60010.371584,
+    "unload": {
+      "unloaded": true,
+      "usage": {
+        "cpu_ms": 430.87925,
+        "energy_nj": 1424633392,
+        "max_physical": 482724408,
+        "max_rss": 2605367296,
+        "physical": 54985544,
+        "rss": 146341888
+      }
+    },
+    "quit_ms": 77.19391700000244,
+    "after": {
+      "thermal_level": 0,
+      "swap": "total = 1024.00M  used = 231.00M  free = 793.00M  (encrypted)",
+      "pressure": "1",
+      "battery": "50%",
+      "no_warning": true
+    }
+  }
+}

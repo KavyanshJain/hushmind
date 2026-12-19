@@ -1,0 +1,102 @@
+{
+  "method": "Fictional development concatenations for timing only",
+  "metrics": {
+    "input_tokens": {
+      "n": 21,
+      "median": 443,
+      "p95": 481,
+      "maximum": 510
+    },
+    "output_tokens": {
+      "n": 21,
+      "median": 48,
+      "p95": 108,
+      "maximum": 163
+    },
+    "first_ms": {
+      "n": 21,
+      "median": 452.87,
+      "p95": 461.147,
+      "maximum": 461.37
+    },
+    "prefill_ms": {
+      "n": 21,
+      "median": 445.305,
+      "p95": 454.885,
+      "maximum": 455.056
+    },
+    "elapsed_ms": {
+      "n": 21,
+      "median": 1669.218,
+      "p95": 3333.59,
+      "maximum": 4835.689
+    },
+    "roundtrip_ms": {
+      "n": 21,
+      "median": 1669.464,
+      "p95": 3333.846,
+      "maximum": 4836.038
+    },
+    "short_warm_ms": {
+      "n": 0
+    },
+    "medium_warm_ms": {
+      "n": 20,
+      "median": 1671.738,
+      "p95": 3333.846,
+      "maximum": 4836.038
+    },
+    "long_warm_ms": {
+      "n": 0
+    },
+    "prompt_tps": 998.87,
+    "generation_tps": 39.34
+  },
+  "syntax_count": 21,
+  "sessions": [
+    {
+      "load": {
+        "architecture": "granite",
+        "canary_denied": true,
+        "load_ms": 189.86875,
+        "network_denied": true,
+        "offload_supported": true,
+        "ready": true,
+        "usage": {
+          "cpu_ms": 188.08804166666667,
+          "energy_nj": 864112140,
+          "max_physical": 449710576,
+          "max_rss": 2576793600,
+          "physical": 449710576,
+          "rss": 2576793600
+        }
+      },
+      "process_ms": 200.00625000000005,
+      "unload": {
+        "unloaded": true,
+        "usage": {
+          "cpu_ms": 7600.595125,
+          "energy_nj": 47000783338,
+          "max_physical": 492898896,
+          "max_rss": 2615574528,
+          "physical": 88343344,
+          "rss": 151699456
+        }
+      },
+      "before": {
+        "thermal_level": 0,
+        "pressure": "1",
+        "battery": "50%",
+        "swap_used": "231.00M",
+        "no_thermal_warning_reported": true
+      },
+      "after": {
+        "thermal_level": 0,
+        "pressure": "1",
+        "battery": "49%",
+        "swap_used": "231.00M",
+        "no_thermal_warning_reported": true
+      }
+    }
+  ]
+}

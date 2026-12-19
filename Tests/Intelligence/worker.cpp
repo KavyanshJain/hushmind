@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <iostream>
+#include <memory>
 #include <libproc.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -61,10 +62,12 @@ int main(int argc, char **argv) {
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 999;
         auto model = llama_model_load_from_file(argv[1],mp);
+        std::unique_ptr<llama_model, decltype(&llama_model_free)> model_owner(model, llama_model_free);
         require(model && llama_model_chat_template(model,nullptr));
         auto cp = llama_context_default_params();
         cp.n_ctx=4096; cp.n_batch=1024; cp.n_threads=4; cp.n_threads_batch=4;
         auto ctx=llama_init_from_model(model,cp);
+        std::unique_ptr<llama_context, decltype(&llama_free)> ctx_owner(ctx, llama_free);
         require(ctx);
         const auto vocab=llama_model_get_vocab(model);
         auto templates=common_chat_templates_init(model,"");
@@ -96,6 +99,7 @@ int main(int argc, char **argv) {
             require(!tokens.empty() && tokens.size()<=3000);
             llama_memory_clear(llama_get_memory(ctx),true);
             auto smpl=llama_sampler_chain_init(llama_sampler_chain_default_params());
+            std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler_owner(smpl, llama_sampler_free);
             auto constraint=llama_sampler_init_grammar(vocab,grammar.c_str(),"root");
             require(constraint);
             llama_sampler_chain_add(smpl,constraint);
@@ -117,7 +121,7 @@ int main(int argc, char **argv) {
                 result+=common_token_to_piece(vocab,tok,false);
                 require(llama_decode(ctx,llama_batch_get_one(&tok,1))==0);
             }
-            llama_sampler_free(smpl);
+            sampler_owner.reset();
             const double total=ms(started);
             auto obj=json::parse(result,nullptr,false);
             const bool valid=done && obj.is_object();
@@ -125,9 +129,15 @@ int main(int argc, char **argv) {
                  {"output_tokens",n},{"prefill_ms",prefill},{"first_ms",first},{"elapsed_ms",total},{"usage",stats()}});
         }
         templates.reset();
-        llama_free(ctx);
-        llama_model_free(model);
+        ctx_owner.reset();
+        model_owner.reset();
         llama_backend_free();
         send_json({{"unloaded",true},{"usage",stats()}});
-    } catch (...) { send_json({{"ok",false},{"failure","worker"}}); return 70; }
+    } catch (...) {
+        // Free contexts before Metal's static device registry is destroyed.
+        // No user input, decoded tokens or exception text enters diagnostics.
+        llama_backend_free();
+        send_json({{"ok",false},{"failure","worker"}});
+        return 70;
+    }
 }

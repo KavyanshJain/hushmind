@@ -1,7 +1,7 @@
 """Release timing and idle cost of one candidate. Run separately from speech."""
 import json, sys, time
 from runner import (results, here, launch, query, request, receive, approved, exclusive,
-                    write, snapshot, require_capacity, digest)
+                    write, snapshot, require_capacity, digest, compatible_sources)
 from report import destination
 
 def main(name):
@@ -10,13 +10,14 @@ def main(name):
     entries=json.loads((here/'Corpus/development.json').read_text())
     fixture=request(entries[1]['text'],'O2')
     model=approved(name)
-    fingerprint=digest(json.dumps([fixture,model['actual_sha256'],digest((here/'worker.cpp').read_bytes())]).encode())
+    fingerprints=[digest(json.dumps([fixture,model["actual_sha256"],src]).encode()) for src in compatible_sources()]
+    fingerprint=fingerprints[0]
     checks={}
     for test in ['cancel','malformed','0','15','30','60']:
         path=folder/(test+'.json')
         if path.exists():
             checks[test]=json.loads(path.read_text())
-            assert checks[test]['fingerprint']==fingerprint
+            assert checks[test]['fingerprint'] in (fingerprints if test=='cancel' else [fingerprint])
             continue
         require_capacity()
         result={'before':snapshot(),'fingerprint':fingerprint}

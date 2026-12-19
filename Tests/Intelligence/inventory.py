@@ -1,5 +1,6 @@
 """Read-only inventory of known project assets. Writes only the ignored manifest."""
 import json, subprocess
+from pathlib import Path
 from assets import root, base, digest, inventory
 
 manifest=base/'manifests'
@@ -59,11 +60,13 @@ def main():
     for log in (base/'logs').glob('*.log'):
         for line in log.read_text(errors='ignore').splitlines():
             if line.startswith('QA output '):
-                path=type(root)(line[10:])
+                path=Path(line[10:])
                 if path.parent==build and path.name.startswith('acceptance.') and not path.is_symlink():
                     qa.add(path)
     for path in sorted(qa):
         add(path,'New fictional integration test','After approval, only once unmounted and checks and captures archived.')
+    for name in ('b2/previews','b2/preserve'):
+        add(build/name,'Local verification','Rebuild or regenerate previews after approval.')
     add(base,'Aggregate. Contains other rows.','Retain pending review. Sizes before APFS sharing.')
     (manifest/'storage.json').write_text(json.dumps(rows,indent=2)+'\n')
     print('inventory items',len(rows),'new QA dirs',len(qa),'intelligence KiB',rows[-1]['allocated_kib'])

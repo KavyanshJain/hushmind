@@ -1,6 +1,6 @@
 """Readable summaries generated only from sanitized aggregate files."""
 from pathlib import Path
-import json, statistics
+import json
 from report import destination,distribution
 
 def pct(x):

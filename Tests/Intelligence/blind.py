@@ -155,7 +155,7 @@ def main():
             raise ValueError('review and key must have different paths')
         entries, native_rows, candidate_rows, corpus_sha = load_inputs(args.configurations)
         review, key = build_review(entries, native_rows, candidate_rows, args.seed, corpus_sha)
-        args.review.write_text(review + '\n', encoding='utf-8')
+        args.review.write_text(review.rstrip() + '\n', encoding='utf-8')
         args.key.write_text(json.dumps(key, indent=2, ensure_ascii=True) + '\n', encoding='utf-8')
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         print('Could not generate review. Verify output paths, configurations, and the complete validation prediction files.', file=sys.stderr)

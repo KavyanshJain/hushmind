@@ -1,5 +1,6 @@
 """Export allow-listed numeric QA metrics and pass flags, never raw logs."""
 import json, re
+from pathlib import Path
 from report import base, root, here, destination
 
 def main():
@@ -12,7 +13,7 @@ def main():
                       'Remind me tomorrow at eleven AM to send Maya the draft.'])
     for label in ('automatic','retry','pictures','launch','moodLoad','load','memory','reduced'):
         log=logs/(label+'.log')
-        folder=next(root.__class__(line[10:]) for line in log.read_text().splitlines() if line.startswith('QA output '))
+        folder=next(Path(line[10:]) for line in log.read_text().splitlines() if line.startswith('QA output '))
         assert folder.parent==root/'.build' and folder.name.startswith('acceptance.') and not folder.is_symlink()
         scans.append(folder/'runtime.log')
         metrics=[]

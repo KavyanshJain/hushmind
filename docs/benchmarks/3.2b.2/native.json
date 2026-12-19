@@ -133,7 +133,7 @@
     }
   ],
   "log_screen": {
-    "files": 46,
+    "files": 60,
     "full_fixture_occurrences": 0,
     "limitation": "Exact case-insensitive substrings only. Excludes partial text, OS-wide diagnostics, predictions and ASR fixtures."
   },
