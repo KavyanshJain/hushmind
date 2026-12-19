@@ -220,19 +220,43 @@ extension JournalStore: PersonalMemoryStore {
                             history=coalesce(?,history),consent_revision=consent_revision+1
                         """, [flag(enabled), flag(paused), flag(history), flag(history)])
                 case .reset:
-                    #if LAB_RESET_PROFILE
-                    for table in ["memory_jobs", "memory_records", "memory_preserved"] {
-                        let start = DispatchTime.now().uptimeNanoseconds
-                        try execute("DELETE FROM \(table);")
-                        print("Reset segment", table, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6, "ms")
-                    }
-                    #else
-                    try execute("DELETE FROM memory_jobs; DELETE FROM memory_records; DELETE FROM memory_preserved;")
-                    #endif
+                    try deleteAllMemories()
                     try run("UPDATE memory_policy SET epoch=epoch+1,history=0,legacy_links=0,consent_revision=consent_revision+1,reset_at=?", [.date(Date())])
                 }
             }
         }
+    }
+
+    /// Only called inside the locked reset transaction. Single-record deletes
+    /// still use the secure-delete trigger, including source invalidations.
+    private func deleteAllMemories() throws {
+        func segment(_ name: String, _ sql: String) throws {
+            #if LAB_RESET_PROFILE
+            let start = DispatchTime.now().uptimeNanoseconds
+            #endif
+            try execute(sql)
+            #if LAB_RESET_PROFILE
+            print("Reset segment", name, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6, "ms")
+            #endif
+        }
+
+        try segment("memory_jobs", "DELETE FROM memory_jobs")
+        do {
+            // SQLite has one authorizer slot. This store owns it exclusively
+            // during the DELETE. Skip only the per-row FTS command, retaining
+            // all foreign key cascades. execute finalizes the statement here.
+            let status = sqlite3_set_authorizer(db, { _, action, table, _, schema, trigger in
+                guard action == SQLITE_INSERT, let table, let schema, let trigger,
+                      String(cString: schema) == "main", String(cString: table) == "memory_search",
+                      String(cString: trigger) == "memory_index_delete" else { return SQLITE_OK }
+                return SQLITE_IGNORE
+            }, nil)
+            guard status == SQLITE_OK else { throw JournalStoreError.database(status) }
+            defer { sqlite3_set_authorizer(db, nil, nil) }
+            try segment("memory_records", "DELETE FROM memory_records")
+        }
+        try segment("memory_search", "INSERT INTO memory_search(memory_search) VALUES('delete-all')")
+        try segment("memory_preserved", "DELETE FROM memory_preserved")
     }
 
     func cancelMemoryWork() throws {

@@ -289,7 +289,29 @@ extension JournalStore {
         try check(completeMemoryJob(work))
         try check(queueMemoryJob(sourceID: capture("Active before reset")))
         let active = try beginMemoryJob()!
+        // Fail after both record and FTS removal. The index, epoch, evidence
+        // and leased job must survive together without an index rebuild.
+        try execute("""
+            CREATE TEMP TRIGGER fail_reset BEFORE UPDATE OF epoch ON main.memory_policy
+            BEGIN SELECT RAISE(ABORT,'reset fixture'); END;
+            """)
+        do {
+            try applyMemory(.reset)
+            fatalError("Expected reset rollback")
+        } catch JournalStoreError.database(SQLITE_CONSTRAINT) { }
+        try execute("DROP TRIGGER temp.fail_reset")
+        try check(memorySettings().epoch == before && items("Epoch").count == 1)
+        try check(scalar("SELECT count(*) FROM memory_jobs WHERE token IS NOT NULL") == "1")
+        try execute("INSERT INTO memory_search(memory_search,rank) VALUES('integrity-check',1)")
         try applyMemory(.reset)
+        try check(scalar("SELECT count(*) FROM memory_search WHERE memory_search MATCH 'Epoch'") == "0")
+        try check(scalar("SELECT v FROM memory_search_config WHERE k='secure-delete'") == "1")
+        try execute("INSERT INTO memory_search(memory_search,rank) VALUES('integrity-check',1)")
+        try create("Resetprobe")
+        try check(items("Resetprobe").count == 1)
+        try applyMemory(.remove(items("Resetprobe")[0], reason: .dismiss))
+        try check(scalar("SELECT count(*) FROM memory_search WHERE memory_search MATCH 'Resetprobe'") == "0")
+        print("PASS atomic reset rollback, FTS consistency and subsequent indexed deletion")
         try refused { try applyMemory(.permissions(allowHistory: true, epoch: before)) }
         try applyMemory(.permissions(paused: true, epoch: before + 1))
         try check(!memorySettings().allowHistory && memorySettings().enabled)
