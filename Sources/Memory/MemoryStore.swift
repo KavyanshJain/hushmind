@@ -582,6 +582,19 @@ extension JournalStore {
                   try rows("SELECT 1 FROM memory_suppressions WHERE digest IN (?,?) AND scope IN ('',?)",
                            [.text(try memoryDigest(item.quote)), .text(try memoryDigest("progress:" + item.identity)),
                             .uuid(source.id)], { _ in true }).isEmpty else { continue }
+            if let disputed = item.dispute {
+                // Never rewrite a user decision. Withhold only a unique earlier
+                // unconfirmed claim while this exact denial remains eligible.
+                let matches = try rows("""
+                    SELECT memory_id FROM progress_basis WHERE identity_key=? AND confirmed=0
+                    AND reported<? AND entry_id<>? LIMIT 2
+                    """, [.text(disputed), .date(source.created), .uuid(source.id)], { string($0, 0) })
+                if matches.count == 1 {
+                    try run("INSERT OR IGNORE INTO progress_disputes VALUES(?,?,?)",
+                            [.text(matches[0]), .uuid(source.id), .integer(Int64(source.revision))])
+                }
+                continue
+            }
             let date = calendar.date(byAdding: .day, value: item.timing == "yesterday" ? -1 : 0, to: source.created) ?? source.created
             let day = String(format: "%04d-%02d-%02d", calendar.component(.year, from: date),
                              calendar.component(.month, from: date), calendar.component(.day, from: date))
@@ -592,9 +605,14 @@ extension JournalStore {
                              args, { _ in true }).isEmpty { continue }
             }
             let id = try insertMemory(item.quote, sources: [source], epoch: epoch, automatic: true, algorithm: 2)
-            try run("INSERT INTO memory_progress VALUES(?,?,?,?,?,?,?,?)",
-                    [.uuid(id), .text(item.kind.rawValue), item.project.map(Value.text) ?? .null,
-                     .text(item.identity), .text(day), .text(item.timing), .date(source.created), .integer(Int64(ordinal))])
+            let introduced = item.introduction || item.project?.lowercased().hasPrefix("project ") == true
+            try run("""
+                INSERT INTO memory_progress(memory_id,kind,project,identity_key,event_day,timing,reported,ordinal,
+                    project_key,alias_key,introduced,scope) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                """, [.uuid(id), .text(item.kind == .paused ? "activity" : item.kind.rawValue),
+                      item.project.map(Value.text) ?? .null, .text(item.identity), .text(day), .text(item.timing),
+                      .date(source.created), .integer(Int64(ordinal)), item.project.map { .text(projectKey($0)) } ?? .null,
+                      item.alias.map { .text(projectKey($0)) } ?? .null, .integer(introduced ? 1 : 0), .text(item.scope)])
         }
     }
 }

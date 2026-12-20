@@ -6,7 +6,7 @@ func require(_ condition: @autoclosure () throws -> Bool, line: Int = #line) thr
 }
 
 func fixture(_ body: (URL, JournalStore) throws -> Void) throws {
-    let url = URL(fileURLWithPath: ".build/b12/fixture-" + UUID().uuidString)
+    let url = URL(fileURLWithPath: ".build/b13/fixture-" + UUID().uuidString)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
     try body(url, JournalStore(root: url))
     try FileManager.default.removeItem(at: url)
@@ -205,6 +205,9 @@ extension JournalStore {
             try store.score(structured: CommandLine.arguments[1] == "structured")
         }
         case "measure": try measure()
+        #if CONTEXT_TEST
+        case "context": try contextualChecks()
+        #endif
         default:
             try fixture { _, store in try store.structured() }
             try fixture { _, store in try store.races() }

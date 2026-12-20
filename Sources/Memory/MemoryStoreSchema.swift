@@ -33,15 +33,65 @@ extension JournalStore {
 
     func migrateMemory() throws {
         let version = try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first
-        guard let version, (4...8).contains(version) else { return }
+        guard let version, (4...9).contains(version) else { return }
         try transaction {
             // A vault already on v7 must retain its grants and suppression barriers.
             if version < 7 { try upgradeThroughV7(from: version) }
             if version < 8 { try migrateObservationSources() }
             if version == 7 { try validatePendingAutomaticAlerts() }
-            try migrateProgress()
-            try execute("PRAGMA user_version = 9")
+            if version < 9 { try migrateProgress() }
+            try migrateContext()
+            try execute("PRAGMA user_version = 10")
         }
+    }
+
+    private func migrateContext() throws {
+        // No rescanning or reclassification of earlier prose. Legacy rows
+        // retain their exact titles. New keys preserve punctuation and spaces.
+        try execute("""
+            ALTER TABLE memory_progress ADD COLUMN project_key TEXT;
+            ALTER TABLE memory_progress ADD COLUMN alias_key TEXT;
+            ALTER TABLE memory_progress ADD COLUMN introduced INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE memory_progress ADD COLUMN scope TEXT NOT NULL DEFAULT 'unknown';
+            CREATE INDEX progress_lookup ON memory_progress(project_key,event_day DESC,reported DESC,ordinal,memory_id);
+            CREATE INDEX progress_introductions ON memory_progress(project_key) WHERE introduced=1;
+            CREATE INDEX progress_alias ON memory_progress(alias_key) WHERE alias_key IS NOT NULL;
+
+            CREATE TABLE progress_disputes(
+                memory_id TEXT NOT NULL REFERENCES memory_progress(memory_id) ON DELETE CASCADE,
+                entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL,
+                PRIMARY KEY(memory_id,entry_id)
+            ) WITHOUT ROWID;
+            CREATE INDEX dispute_source ON progress_disputes(entry_id);
+            CREATE TRIGGER dispute_edit AFTER UPDATE OF memory_revision ON entries BEGIN
+                DELETE FROM progress_disputes WHERE entry_id=new.id;
+            END;
+            CREATE TRIGGER dispute_exclude AFTER INSERT ON entry_reviews WHEN new.excluded=1 BEGIN
+                DELETE FROM progress_disputes WHERE entry_id=new.entry_id;
+            END;
+            CREATE TRIGGER dispute_restrict AFTER UPDATE OF excluded ON entry_reviews WHEN new.excluded=1 BEGIN
+                DELETE FROM progress_disputes WHERE entry_id=new.entry_id;
+            END;
+
+            DROP VIEW permitted_progress;
+            DROP VIEW allowed_progress;
+            CREATE VIEW progress_basis AS
+                SELECT p.*,m.text,m.confirmed,x.entry_id,x.revision
+                FROM memory_progress p JOIN memory_visible m ON m.id=p.memory_id
+                JOIN memory_evidence x ON x.memory_id=p.memory_id
+                WHERE (SELECT enabled AND NOT paused FROM memory_policy);
+            CREATE VIEW allowed_progress AS
+                SELECT p.* FROM progress_basis p WHERE p.confirmed OR NOT EXISTS(
+                    SELECT 1 FROM progress_disputes d JOIN memory_allowed a ON a.id=d.entry_id
+                    WHERE d.memory_id=p.memory_id AND d.revision=a.memory_revision);
+            CREATE VIEW permitted_progress AS
+                SELECT a.*, CASE WHEN a.project_key IS NULL AND
+                    (a.project GLOB 'Project *' OR EXISTS(
+                       SELECT 1 FROM allowed_progress s WHERE s.kind='started' AND s.project=a.project
+                        AND s.project_key IS NULL)) THEN a.project END AS linked_project
+                FROM allowed_progress a;
+            """)
     }
 
     private func migrateProgress() throws {

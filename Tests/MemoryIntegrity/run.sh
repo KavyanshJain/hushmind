@@ -142,3 +142,27 @@ status=0
 [[ "$status" == 84 && "$(snapshot_v8)" == "$before" ]]
 echo "PASS v8 atomicity after failure and process death"
 "$scratch/checks" "$scratch/build11" v8
+
+mkdir "$scratch/v9" "$scratch/build12"
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store,StoreSchema,StoreProgress}.swift; do
+  git show "6303ffb3759147a21461feec0ade7d3901b45d7e:$name" > "$scratch/v9/$(basename "$name")"
+done
+"${compiler[@]}" "$scratch"/v9/*.swift Tests/MemoryIntegrity/SeedV9.swift -o "$scratch/seed9"
+"$scratch/seed9" "$scratch/build12"
+snapshot_v9() {
+  sqlite3 "$scratch/build12/Journal.sqlite3" "
+    PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;
+    SELECT count(*) FROM pragma_table_info('memory_progress') WHERE name='project_key';
+    SELECT count(*) FROM sqlite_master WHERE name='progress_disputes';
+    SELECT * FROM memory_policy; SELECT * FROM entry_analysis_jobs;
+    SELECT * FROM memory_progress; SELECT * FROM memory_records; SELECT * FROM journal_tasks; SELECT * FROM review_feelings;"
+}
+before="$(snapshot_v9)"
+[[ "$before" == $'9\nok\n0\n0\n'* ]]
+"$scratch/checks" "$scratch/build12" denied
+[[ "$(snapshot_v9)" == "$before" ]]
+status=0
+"$scratch/checks" "$scratch/build12" interrupt || status=$?
+[[ "$status" == 84 && "$(snapshot_v9)" == "$before" ]]
+echo "PASS v9 atomicity after failure and process death"
+"$scratch/checks" "$scratch/build12" v9

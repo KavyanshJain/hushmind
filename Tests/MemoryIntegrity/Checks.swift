@@ -9,7 +9,7 @@ extension JournalStore {
         try execute("PRAGMA cache_size=2")
         try check(sqlite3_set_authorizer(db, { _, operation, key, value, _, _ in
             if operation == SQLITE_PRAGMA, let key, let value, String(cString: key) == "user_version",
-               String(cString: value) == "9" {
+               String(cString: value) == "10" {
                 if CommandLine.arguments[2] == "denied" { return SQLITE_DENY }
                 if CommandLine.arguments[2] == "interrupt" { _exit(84) }
             }
@@ -48,9 +48,22 @@ private func refused(_ operation: () throws -> Void, _ line: Int = #line) throws
         case "fresh":
             try JournalStore(root: root).initialBoundary(root)
             try JournalStore(root: root).scopedDecisions()
+        case "v9":
+            let store = try JournalStore(root: root)
+            try check(store.scalar("PRAGMA user_version") == "10")
+            try check(store.memorySettings().enabled && store.memorySettings().blockedTerms == ["restricted"])
+            try check(store.items().count == 3 && store.progressEvents().count == 2)
+            let start = try store.progressEvents().first { $0.kind == .started }!
+            try check(store.progressEvents(relatedTo: start.id).count == 1)
+            try check(store.scalar("SELECT count(*) FROM memory_progress WHERE project_key IS NOT NULL") == "0")
+            try check(store.processAnalysis(store.nextAnalysis()!) && store.progressEvents().count == 3)
+            try check(store.scalar("PRAGMA integrity_check") == "ok" && store.scalar("PRAGMA foreign_key_check").isEmpty)
+            try store.applyMemory(.reset)
+            try check(store.progressEvents().isEmpty && store.list(query: "Dawn", offset: 0, limit: 5).count == 2)
+            print("PASS Build 12 migration, exact legacy links, manual memory, policy, pending job, reset and FKs")
         case "v8":
             let store = try JournalStore(root: root)
-            try check(store.scalar("PRAGMA user_version") == "9")
+            try check(store.scalar("PRAGMA user_version") == "10")
             try check(store.memorySettings().enabled && store.items().count == 1)
             try check(store.scalar("SELECT count(*) FROM journal_tasks") == "1")
             try check(store.scalar("SELECT count(*) FROM review_feelings") == "1")
@@ -136,7 +149,7 @@ extension JournalStore {
     }
 
     fileprivate func recovery() throws {
-        try check(scalar("PRAGMA user_version") == "9")
+        try check(scalar("PRAGMA user_version") == "10")
         try check(scalar("SELECT v FROM memory_search_config WHERE k='secure-delete'") == "1")
         try check(items("Persisted").first?.version == 1 && items("Interrupted").isEmpty)
         let work = try beginMemoryJob()!

@@ -530,7 +530,7 @@ extension ReviewAnalysis {
                 continue
             }
             if let command = conversationalWithdrawal(body) { body = command }
-            if retractsActivity.matches(body), let last = excerpts.indices.last {
+            if retractsReport(body), let last = excerpts.indices.last {
                 // Not having finished is compatible with real partial work.
                 if excerpts[last].progress != nil, unfinishedOnly.matches(body) { continue }
                 excerpts[last].completion = nil
@@ -890,7 +890,7 @@ extension ReviewAnalysis {
             if !activityContradiction.matches(activity) || unfinishedOnly.matches(activity) {
                 result.progress = quote
             }
-        } else if !incompleteActivity.matches(activity), !activityContradiction.matches(activity),
+        } else if !unsafeCompletion(activity), !incompleteActivity.matches(activity), !activityContradiction.matches(activity),
                   completion.matches(activity) || automaticCompletion.matches(activity) || milestone.matches(activity) {
             result.completion = quote
         }
@@ -1237,6 +1237,32 @@ extension ReviewAnalysis {
     )
     // A claim can be grammatically past tense and still unreal. Scope these
     // refusals to the activity, retaining any separately expressed feelings.
+    // Shared by journal counts and optional progress. These guards have no
+    // authority over reading, tasks, settings or notification scheduling.
+    private static let correctionCue = Pattern(
+        #"^(?:no[,\s]+|wait[,\s]+|actually[,\s]+|sorry[,\s]+|correction[:\s]+|scratch that|i meant\b|i was wrong\b|turns out\b|on second thought\b)"#)
+    private static let passage = Pattern(#"\bpassed\b"#)
+    private static let qualificationObject = Pattern(
+        #"\bpassed (?:my |the |a |an )?(?:(?!by |near |through |on |before |after |for |with |in |at |past |as |along |to |from )[\p{L}-]+ ){0,3}(?:exam(?:ination)?s?|tests?|assessment|inspection|interview|course|certification|class|audition|grade|semester|finals?|boards?|milestone|review|checks?|round|viva|defense|defence)\b"#)
+    private static let misleadingResult = Pattern(
+        #"\b(?:except|excluding|apart from)\b|\b(?:job|internship|promotion)\s+(?:interview|application|listing|advert|search|fair|lead|prospect|opening|posting|offer|opportunity|description|test)\b|\b(?:next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|spring|summer|autumn|fall|winter)|in (?:a|two|three|\d+) (?:days?|weeks?|months?)|later (?:today|this week)|if|unless|would|almost|nearly|partially|supposedly|perhaps|maybe|sort of|in a dream|in my head|in my dreams)\b"#)
+
+    static func unsafeCompletion(_ text: String) -> Bool {
+        unrealActivity.matches(text) || misleadingResult.matches(text)
+            || (passage.matches(text) && !qualificationObject.matches(text))
+            || activityContradiction.matches(text)
+    }
+
+    static func retractsReport(_ text: String) -> Bool {
+        retractsActivity.matches(text) || correctionCue.matches(text)
+    }
+
+    static func deniesOnlyCompletion(_ text: String) -> Bool {
+        unfinishedOnly.matches(text)
+    }
+
+    static func isLifeMilestone(_ text: String) -> Bool { milestone.matches(text) }
+
     private static let unrealActivity = Pattern(
         #"\b(?:in (?:my|our|a|the) (?:own )?(?:heads?|minds?|imagination|dreams?|daydream|fantasy|sleep)|in theory|on paper only|mentally|imaginary|imagined|hypothetical|hypothetically|as a joke|just joking|only kidding|i wish|or so i thought|not really|not yet|just pretend|had a dream|tomorrow|next (?:week|month|year|semester)|one day|someday|would have|could have|should have|i lied)\b|(?:^|\s)/s\b"#
     )
