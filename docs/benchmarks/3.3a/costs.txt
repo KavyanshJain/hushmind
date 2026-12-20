@@ -1,0 +1,14 @@
+Build 12, Apple M5, 16 GB. Sequential processes, 500 entries each.
+Each latency triple gives p50/p95/max in milliseconds. Footprint in bytes.
+enabled false, save ms 0.573/1.367/2.833, analysis ms 0.707/1.454/5.942, SQLite bytes 507904, peak sampled footprint 5784056
+related32 ms 0.469/0.526/0.621
+enabled true, save ms 0.609/0.888/1.882, analysis ms 1.132/1.492/8.686, SQLite bytes 1073152, peak sampled footprint 6586872
+
+Ordinary search at 50,000 entries, before the exposed rule and title-view changes
+Entries: 50000; text bytes: 580–591 per version; original and editable copies equal
+Seed: 3267.81 ms; search: backend | cafe cedar | aaj badiya | astron | fictional entry | river draft | journalcase043217 | zzmissing
+SQLite file: 145068032 bytes
+Open plus first timeline page, fresh SQLite connection, OS cache available: n=12, p50 0.69 ms, p95 0.85 ms, max 0.85 ms
+First search, fresh SQLite connection: n=12, p50 0.50 ms, p95 1.81 ms, max 1.81 ms
+Search, warm connection: n=960, p50 0.38 ms, p95 1.57 ms, max 1.69 ms
+Second timeline page, warm connection: n=120, p50 0.05 ms, p95 0.06 ms, max 0.08 ms

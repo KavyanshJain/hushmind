@@ -2,7 +2,11 @@
 
 Hushmind opens one SQLite connection after its encrypted APFS vault is mounted. The database, its WAL and shared-memory sidecar, the `Staging` directory, and committed `Audio` files live inside that mount. SQLite uses in-memory temporary storage for queries. The timeline and search read SQLite without opening recordings or loading the speech model. The protection of journal files at rest depends on the encrypted vault being sealed.
 
-## Lab schema 8
+## Lab schema 9
+
+[Build 12](milestone-3.3a.md) adds a protected progress consent stamp to entries, a child table of memory records, indexes for event day, project, introductions and identity, and permission-filtered views. No journal rewrite or history scan. The schema marker advances last in the same transaction as earlier upgrades. Existing queued analyses can finish ordinary work without generating progress. The populated Build 11 fixture is compiled from c33060e. Tests/MemoryIntegrity/run.sh checks authorization failure, abrupt writer exit and retry for v4 through v8. Earlier Lab binaries cannot open v9.
+
+## Earlier schema 8
 
 [Observation provenance and pending alert validation](consent-3.2b.2.md) preserve v7 grants, manual decisions and hidden suggestions. The migration uses a single transaction including the version write. After upgrade, older applications cannot reopen the database. Keep prior signed applications and keys. A previous binary alone cannot roll back data.
 

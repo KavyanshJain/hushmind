@@ -1,10 +1,10 @@
-# Hushmind Lab for Mac · 3.2B.3.1 experiment
+# Hushmind Lab for Mac · 3.3A experiment
 
 Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. Capture a thought without a title or category. Save and leave. Local rules prepare a reading copy, add clear tasks and show supported feelings in Moodlets. The release app in this workspace includes the multilingual speech model.
 
 ## Launch
 
-This checkout builds **Hushmind Lab 0.3.2 (11)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
+This checkout builds **Hushmind Lab 0.3.3 (12)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
 
 ```sh
 open ".build/Experiments/3.2A/Hushmind Lab.app"
@@ -32,7 +32,7 @@ The first launch creates an encrypted local journal and its login-keychain item.
 | Manage Memory | Open **Memory** to save a thought or link journal passages. Use **⇧⌘M** to create, **⌘F** to search, and the privacy controls to pause, block or reset. |
 | Personalize | Open **Settings** to choose warm light, graphite, an accent, audio retention, a local model, or pause processing. |
 
-Lab leaves the stable global recording shortcut alone. If microphone access is denied, use **Write** or enable Hushmind Lab in System Settings. Memory is manual in this experiment. Editing or excluding an entry removes its linked memories. A memory reset also removes manual memories and restricts older history. Selecting an older entry as evidence grants access for that memory alone. Earlier Lab links may be hidden after upgrading until you explicitly permit history. **Edit** updates wording. **Correct** records a correction while preserving the original journal entry. Read the [build 8 report](docs/milestone-3.2b.1.md) and [history rules](docs/consent-3.2b.1.md) before testing.
+Lab leaves the stable global recording shortcut alone. If microphone access is denied, use **Write** or enable Hushmind Lab in System Settings. Memory stays off by default. If enabled, it saves tentative activities and progress from new writing and transcripts. Nothing needs review before you leave. Editing or excluding an entry removes its linked memories. A memory reset also removes manual memories and restricts older history. Selecting an older entry as evidence grants access for that memory alone. Earlier Lab links may be hidden after upgrading until you explicitly permit history. **Edit** updates wording. **Correct** records a correction while preserving the original journal entry. Read the [build 8 report](docs/milestone-3.2b.1.md) and [history rules](docs/consent-3.2b.1.md) before testing.
 
 ## Rebuild
 
@@ -50,13 +50,13 @@ After adding or removing source files, regenerate the Xcode project with `xcodeg
 
 [Build 11 reliability report](docs/milestone-3.2b.3.1.md) · [Build 10 report](docs/milestone-3.2b.3.md) · [Reading samples](docs/benchmarks/3.2b.3/examples.md)
 
-Automatic tasks and moods can miss details in longer speech. Check important reminders in Tasks. Progress candidates remain temporary. This build adds no automatic personal memory.
+Automatic tasks and moods can miss details in longer speech. Check important reminders in Tasks. The [Build 12 report](docs/milestone-3.3a.md) explains missing events, tentative project links and broad suppression. Upgrading the Lab vault to schema 9 prevents reopening it with Build 11.
 
 [3.2B.1 delivery and native captures](docs/milestone-3.2b.1.md) · [Active roadmap](docs/roadmap.md) · [Entry analysis](docs/review-analysis.md)
 
 Ad-hoc rebuilds can change Keychain access. Retain the matching prior signed build for an existing Lab vault. If access is denied, preserve the vault and key. Do not recreate either. Use fresh isolated QA suites for cross-build tests.
 
-[Code map](docs/CODEBASE_MAP.md) · [Architecture](docs/memory-architecture.md) · [Research register](docs/memory-research.md) · [Evaluation](docs/memory-evaluation.md) · [Benchmarks](docs/benchmarks/memory-3.2a.md) · [Engineering log](docs/development/3.2b.3.1-progress.md)
+[Code map](docs/CODEBASE_MAP.md) · [Architecture](docs/memory-architecture.md) · [Research register](docs/memory-research.md) · [Evaluation](docs/memory-evaluation.md) · [Benchmarks](docs/benchmarks/memory-3.2a.md) · [Engineering log](docs/development/3.3a-progress.md)
 
 ## Guides and earlier stable records
 

@@ -1,0 +1,137 @@
+{
+  "automatic": [
+    {
+      "phase": "automaticSeed",
+      "result": "passed",
+      "first_rows_ms": "1949.5",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1963.9",
+      "typed_and_voice_queued": "passed",
+      "vault_ready_ms": "1904.0"
+    },
+    {
+      "phase": "automaticReopen",
+      "result": "passed",
+      "durable_automatic_processing": "passed",
+      "first_rows_ms": "546.3",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "560.5",
+      "silent_object_and_date_repair": "passed",
+      "two_related_written_and_one_voice_observation": "passed",
+      "vault_ready_ms": "525.3",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    {
+      "phase": "automaticCheck",
+      "result": "passed",
+      "durable_automatic_processing": "passed",
+      "exclusion_and_reset": "passed",
+      "first_rows_ms": "564.8",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "579.6",
+      "silent_object_and_date_repair": "passed",
+      "two_related_written_and_one_voice_observation": "passed",
+      "vault_ready_ms": "525.9",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    }
+  ],
+  "memoryControls": [
+    {
+      "phase": "memory",
+      "result": "passed",
+      "first_rows_ms": "1897.4",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "1912.9",
+      "memory_ui": "passed",
+      "vault_ready_ms": "1845.4"
+    },
+    {
+      "phase": "memoryReopen",
+      "result": "passed",
+      "first_rows_ms": "631.6",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "646.2",
+      "memory_ui": "passed",
+      "vault_ready_ms": "584.9"
+    }
+  ],
+  "launch": [
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "1882.1",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1904.0",
+      "vault_ready_ms": "1836.7"
+    },
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "594.4",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "611.7",
+      "vault_ready_ms": "548.5"
+    },
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "628.2",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "644.6",
+      "vault_ready_ms": "566.2"
+    },
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "634.5",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "649.1",
+      "vault_ready_ms": "590.4"
+    },
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "619.6",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "635.0",
+      "vault_ready_ms": "574.6"
+    },
+    {
+      "phase": "scale",
+      "result": "passed",
+      "first_rows_ms": "611.2",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "628.3",
+      "vault_ready_ms": "565.0"
+    }
+  ],
+  "moodLoad": [
+    {
+      "phase": "moodLoad",
+      "result": "passed",
+      "first_rows_ms": "1660.2",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1674.2",
+      "moodlets_idle_cpu_percent": "0.110",
+      "moodlets_initial_ms": "79.92",
+      "moodlets_month_p95_ms": "40.94",
+      "moodlets_months": "48",
+      "moodlets_observations": "4080",
+      "vault_ready_ms": "1626.1"
+    }
+  ]
+}

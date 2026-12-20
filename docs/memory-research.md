@@ -1,5 +1,9 @@
 # Personal memory research register
 
+## Build 12 decision
+
+[3.3A](milestone-3.3a.md) separates encoding from retrieval of linked records, following the operation-level and temporal evaluation principles below. The SQLite experiment limits relationships to exact, permission-checked project membership. Supplied labels gave 32/32 pairs. Free text gave 0/32 on first exposure and 3/32 after rule changes. Retain the indexed storage experiment. Reject any assumption that perfect supplied labels establish reliable extraction, person identity or encouragement readiness. No ranking boost, embeddings, new model or external service.
+
 [3.2B.3](milestone-3.2b.3.md) evaluates lightweight clause rules and lexical overlap independently of learning. Keep candidate progress local to analysis. Full reset uses [FTS5 delete-all](https://www.sqlite.org/fts5.html#the_delete_all_command) with a scoped [authorizer](https://www.sqlite.org/c3ref/set_authorizer.html). See [transaction boundaries](memory-architecture.md). The frozen and fresh results do not establish safe automatic learning.
 
 [3.2B.2](milestone-3.2b.2.md) compares isolated structured extraction and three organisation strategies using official Q4 checkpoints, executable baselines and deterministic validation. Preserve the rejected configurations and their failure counts. Generative suggestions have no personal memory or action authority. See [sources and methods](benchmarks/3.2b.2/protocol.md).
