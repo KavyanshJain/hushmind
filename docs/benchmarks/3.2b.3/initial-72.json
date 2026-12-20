@@ -1,0 +1,4031 @@
+{
+  "schema_version": 1,
+  "limitations": [
+    "Selected prediction IDs define the scoring subset. Failed or malformed outputs count as missing all gold observations and unusable readings. Unselected entries are disclosed by selection coverage and excluded from quality denominators.",
+    "Confidence intervals are descriptive Wilson 95% binomial intervals. Entries and observations are not independent random population samples; pilot selection and related cases limit inference. Empty denominators produce null estimates.",
+    "Task, completion and progress matches require exact contiguous source quotes and whole-word annotated anchors after case and punctuation normalization, with one-to-one matching. Task titles are required but primary extraction matches use evidence anchors. A separate strict title-anchor metric detects possible title mismatches and also penalizes legitimate paraphrases.",
+    "Mood gold contains labels rather than annotated evidence spans. Matching the label plus an exact source fragment cannot establish emotional attribution or validate semantic correctness of the fragment.",
+    "Dates and notifications are correct only for one-to-one matched tasks with the exact expected local date/time and, for notifications, an explicit annotated timed request. These are proposed notification candidates; the scorer cannot verify actual notification behavior or judge title paraphrases. The combined unsupported-or-title-anchor-unverified count is the more conservative risk proxy.",
+    "Structured validity checks worker success and the expected JSON field shape. Exact evidence checks only extraction quotes from usable output. Ambiguous or overlapping sparse edits are rejected against the original; evidence span and semantic validation in the app are separate checks.",
+    "Organization metrics use lexical order, marker changes, additions/removals, source equality and nearest-reference character similarity as transparent proxies. Protected-marker lists are incomplete; capitalization is unreliable for names, and token equivalence cannot establish factual or personal voice preservation. Sparse editing may omit meaningful interjections.",
+    "Reference similarity and changes from source are readability proxies that can reward superficial matching. They do not substitute for blinded human review, meaning-preservation judgments or multiple genuinely acceptable references.",
+    "Original source storage, privacy, manual corrections, native notification permissions and scheduling, resource usage and actual Whisper transcript errors require independent tests; these are outside this aggregate scorer."
+  ],
+  "all": {
+    "selection_coverage": {
+      "numerator": 72,
+      "denominator": 72,
+      "rate": 1.0,
+      "wilson95": [
+        0.9493488274035422,
+        1.0
+      ]
+    },
+    "worker_ok": {
+      "numerator": 72,
+      "denominator": 72,
+      "rate": 1.0,
+      "wilson95": [
+        0.9493488274035422,
+        1.0
+      ]
+    },
+    "structured_output_valid": {
+      "numerator": 72,
+      "denominator": 72,
+      "rate": 1.0,
+      "wilson95": [
+        0.9493488274035422,
+        1.0
+      ]
+    },
+    "exact_evidence": {
+      "numerator": 15,
+      "denominator": 15,
+      "rate": 1.0,
+      "wilson95": [
+        0.7961166989641515,
+        1.0
+      ]
+    },
+    "tasks": {
+      "matched": 10,
+      "predicted": 10,
+      "expected": 32,
+      "false_positives": 0,
+      "false_negatives": 22,
+      "precision": {
+        "numerator": 10,
+        "denominator": 10,
+        "rate": 1.0,
+        "wilson95": [
+          0.7224672001371107,
+          0.9999999999999999
+        ]
+      },
+      "recall": {
+        "numerator": 10,
+        "denominator": 32,
+        "rate": 0.3125,
+        "wilson95": [
+          0.17952541633609734,
+          0.4856667830095541
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 10,
+        "denominator": 10,
+        "rate": 1.0,
+        "wilson95": [
+          0.7224672001371107,
+          0.9999999999999999
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 9,
+        "denominator": 72,
+        "rate": 0.125,
+        "wilson95": [
+          0.06717784220573504,
+          0.22081053724160832
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 9,
+        "denominator": 24,
+        "rate": 0.375,
+        "wilson95": [
+          0.21159367559548778,
+          0.5729003755732572
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 8,
+        "denominator": 24,
+        "rate": 0.3333333333333333,
+        "wilson95": [
+          0.1797219032729775,
+          0.5329368316186824
+        ]
+      },
+      "strict_title_anchor_match": {
+        "matched": 10,
+        "predicted": 10,
+        "expected": 32,
+        "false_positives": 0,
+        "false_negatives": 22,
+        "precision": {
+          "numerator": 10,
+          "denominator": 10,
+          "rate": 1.0,
+          "wilson95": [
+            0.7224672001371107,
+            0.9999999999999999
+          ]
+        },
+        "recall": {
+          "numerator": 10,
+          "denominator": 32,
+          "rate": 0.3125,
+          "wilson95": [
+            0.17952541633609734,
+            0.4856667830095541
+          ]
+        }
+      }
+    },
+    "moods": {
+      "matched": 2,
+      "predicted": 2,
+      "expected": 23,
+      "false_positives": 0,
+      "false_negatives": 21,
+      "precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "recall": {
+        "numerator": 2,
+        "denominator": 23,
+        "rate": 0.08695652173913043,
+        "wilson95": [
+          0.024180004484220363,
+          0.26795981075743663
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 1,
+        "denominator": 72,
+        "rate": 0.013888888888888888,
+        "wilson95": [
+          0.002455951882905767,
+          0.07456602147476155
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 1,
+        "denominator": 16,
+        "rate": 0.0625,
+        "wilson95": [
+          0.01111934476464252,
+          0.28328737570298945
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 1,
+        "denominator": 16,
+        "rate": 0.0625,
+        "wilson95": [
+          0.01111934476464252,
+          0.28328737570298945
+        ]
+      }
+    },
+    "done": {
+      "matched": 1,
+      "predicted": 2,
+      "expected": 9,
+      "false_positives": 1,
+      "false_negatives": 8,
+      "precision": {
+        "numerator": 1,
+        "denominator": 2,
+        "rate": 0.5,
+        "wilson95": [
+          0.09453120573423074,
+          0.9054687942657693
+        ]
+      },
+      "recall": {
+        "numerator": 1,
+        "denominator": 9,
+        "rate": 0.1111111111111111,
+        "wilson95": [
+          0.019890887638544907,
+          0.434999705576656
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 2,
+        "denominator": 72,
+        "rate": 0.027777777777777776,
+        "wilson95": [
+          0.007651021904494577,
+          0.09574175221438225
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 1,
+        "denominator": 9,
+        "rate": 0.1111111111111111,
+        "wilson95": [
+          0.019890887638544907,
+          0.434999705576656
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 1,
+        "denominator": 9,
+        "rate": 0.1111111111111111,
+        "wilson95": [
+          0.019890887638544907,
+          0.434999705576656
+        ]
+      }
+    },
+    "progress": {
+      "matched": 0,
+      "predicted": 1,
+      "expected": 9,
+      "false_positives": 1,
+      "false_negatives": 9,
+      "precision": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7934506856227626
+        ]
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 9,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.2991450484195441
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 1,
+        "denominator": 72,
+        "rate": 0.013888888888888888,
+        "wilson95": [
+          0.002455951882905767,
+          0.07456602147476155
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 9,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.2991450484195441
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 9,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.2991450484195441
+        ]
+      }
+    },
+    "dates": {
+      "matched": 2,
+      "predicted": 2,
+      "expected": 23,
+      "false_positives": 0,
+      "false_negatives": 21,
+      "precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "recall": {
+        "numerator": 2,
+        "denominator": 23,
+        "rate": 0.08695652173913043,
+        "wilson95": [
+          0.024180004484220363,
+          0.26795981075743663
+        ]
+      },
+      "matched_tasks_exact_due_including_no_due": {
+        "numerator": 8,
+        "denominator": 10,
+        "rate": 0.8,
+        "wilson95": [
+          0.49016247153664183,
+          0.9433178485456247
+        ]
+      },
+      "valid_due_formats": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      }
+    },
+    "notifications": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 6,
+      "false_positives": 0,
+      "false_negatives": 6,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 6,
+        "rate": 0.0,
+        "wilson95": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ]
+      },
+      "unsupported_or_incorrect": 0,
+      "title_anchor_not_verified": 0,
+      "unsupported_or_title_anchor_unverified": 0
+    },
+    "organization": {
+      "yield": {
+        "numerator": 72,
+        "denominator": 72,
+        "rate": 1.0,
+        "wilson95": [
+          0.9493488274035422,
+          1.0
+        ]
+      },
+      "attempts": 72,
+      "unsafe_or_ambiguous_sparse_edits": 0,
+      "exact_source_reading": {
+        "numerator": 58,
+        "denominator": 72,
+        "rate": 0.8055555555555556,
+        "wilson95": [
+          0.6996724105411147,
+          0.8804852062054944
+        ]
+      },
+      "same_word_sequence": {
+        "numerator": 71,
+        "denominator": 72,
+        "rate": 0.9861111111111112,
+        "wilson95": [
+          0.9254339785252386,
+          0.9975440481170943
+        ]
+      },
+      "output_words_in_source_order": {
+        "numerator": 72,
+        "denominator": 72,
+        "rate": 1.0,
+        "wilson95": [
+          0.9493488274035422,
+          1.0
+        ]
+      },
+      "all_source_words_in_output_order": {
+        "numerator": 71,
+        "denominator": 72,
+        "rate": 0.9861111111111112,
+        "wilson95": [
+          0.9254339785252386,
+          0.9975440481170943
+        ]
+      },
+      "only_punctuation_case_whitespace_or_filler_change": {
+        "numerator": 72,
+        "denominator": 72,
+        "rate": 1.0,
+        "wilson95": [
+          0.9493488274035422,
+          1.0
+        ]
+      },
+      "entries_with_added_words": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "entries_with_removed_words": {
+        "numerator": 1,
+        "denominator": 72,
+        "rate": 0.013888888888888888,
+        "wilson95": [
+          0.002455951882905767,
+          0.07456602147476155
+        ]
+      },
+      "digit_expression_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "negation_uncertainty_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "time_quantity_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "first_person_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "profanity_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "capitalized_word_loss_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "critical_lexical_change_risk": {
+        "numerator": 0,
+        "denominator": 72,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "exact_any_reference": {
+        "numerator": 18,
+        "denominator": 72,
+        "rate": 0.25,
+        "wilson95": [
+          0.1643905122547895,
+          0.3609350740434394
+        ]
+      },
+      "closer_to_reference_than_source": {
+        "numerator": 13,
+        "denominator": 72,
+        "rate": 0.18055555555555555,
+        "wilson95": [
+          0.10866816510019897,
+          0.28480341739198245
+        ]
+      },
+      "equal_or_closer_to_reference_than_source": {
+        "numerator": 71,
+        "denominator": 72,
+        "rate": 0.9861111111111112,
+        "wilson95": [
+          0.9254339785252386,
+          0.9975440481170943
+        ]
+      },
+      "farther_from_reference_than_source": {
+        "numerator": 1,
+        "denominator": 72,
+        "rate": 0.013888888888888888,
+        "wilson95": [
+          0.002455951882905767,
+          0.07456602147476155
+        ]
+      },
+      "added_word_occurrences": 0,
+      "removed_word_occurrences": 1,
+      "source_word_occurrences": 2773,
+      "output_word_occurrences": 2772,
+      "word_sequence_similarity": {
+        "n": 72,
+        "mean": 0.9996770025839794
+      },
+      "best_reference_character_similarity": {
+        "n": 72,
+        "mean": 0.9757739146018769
+      },
+      "original_reference_character_similarity": {
+        "n": 72,
+        "mean": 0.9724531981158352
+      },
+      "reference_similarity_delta": {
+        "n": 72,
+        "mean": 0.003320716486041759
+      },
+      "by_kind": {
+        "clean": {
+          "yield": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "attempts": 18,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 18,
+            "denominator": 18,
+            "rate": 1.0,
+            "wilson95": [
+              0.8241207763533425,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 18,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.17587922364665765
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 490,
+          "output_word_occurrences": 490,
+          "word_sequence_similarity": {
+            "n": 18,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 18,
+            "mean": 1.0
+          },
+          "original_reference_character_similarity": {
+            "n": 18,
+            "mean": 1.0
+          },
+          "reference_similarity_delta": {
+            "n": 18,
+            "mean": 0.0
+          }
+        },
+        "messy": {
+          "yield": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "attempts": 10,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 10,
+            "denominator": 10,
+            "rate": 1.0,
+            "wilson95": [
+              0.7224672001371107,
+              0.9999999999999999
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 10,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 219,
+          "output_word_occurrences": 219,
+          "word_sequence_similarity": {
+            "n": 10,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 10,
+            "mean": 0.9628449322895442
+          },
+          "original_reference_character_similarity": {
+            "n": 10,
+            "mean": 0.9628449322895442
+          },
+          "reference_similarity_delta": {
+            "n": 10,
+            "mean": 0.0
+          }
+        },
+        "shortVoice": {
+          "yield": {
+            "numerator": 38,
+            "denominator": 38,
+            "rate": 1.0,
+            "wilson95": [
+              0.908190131774416,
+              0.9999999999999999
+            ]
+          },
+          "attempts": 38,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 26,
+            "denominator": 38,
+            "rate": 0.6842105263157895,
+            "wilson95": [
+              0.5254424010939046,
+              0.8091539632440382
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 37,
+            "denominator": 38,
+            "rate": 0.9736842105263158,
+            "wilson95": [
+              0.8650512388404787,
+              0.9953394123142312
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 38,
+            "denominator": 38,
+            "rate": 1.0,
+            "wilson95": [
+              0.908190131774416,
+              0.9999999999999999
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 37,
+            "denominator": 38,
+            "rate": 0.9736842105263158,
+            "wilson95": [
+              0.8650512388404787,
+              0.9953394123142312
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 38,
+            "denominator": 38,
+            "rate": 1.0,
+            "wilson95": [
+              0.908190131774416,
+              0.9999999999999999
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 1,
+            "denominator": 38,
+            "rate": 0.02631578947368421,
+            "wilson95": [
+              0.004660587685768797,
+              0.13494876115952129
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 38,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.09180986822558396
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 11,
+            "denominator": 38,
+            "rate": 0.2894736842105263,
+            "wilson95": [
+              0.17003277828483065,
+              0.44757137675752057
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 37,
+            "denominator": 38,
+            "rate": 0.9736842105263158,
+            "wilson95": [
+              0.8650512388404787,
+              0.9953394123142312
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 1,
+            "denominator": 38,
+            "rate": 0.02631578947368421,
+            "wilson95": [
+              0.004660587685768797,
+              0.13494876115952129
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 1,
+          "source_word_occurrences": 954,
+          "output_word_occurrences": 953,
+          "word_sequence_similarity": {
+            "n": 38,
+            "mean": 0.9993880048959608
+          },
+          "best_reference_character_similarity": {
+            "n": 38,
+            "mean": 0.9677970367442501
+          },
+          "original_reference_character_similarity": {
+            "n": 38,
+            "mean": 0.9620317246157588
+          },
+          "reference_similarity_delta": {
+            "n": 38,
+            "mean": 0.0057653121284914595
+          }
+        },
+        "longVoice": {
+          "yield": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "attempts": 6,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 4,
+            "denominator": 6,
+            "rate": 0.6666666666666666,
+            "wilson95": [
+              0.299993315138392,
+              0.9032285888942195
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 2,
+            "denominator": 6,
+            "rate": 0.3333333333333333,
+            "wilson95": [
+              0.09677141110578041,
+              0.700006684861608
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 1110,
+          "output_word_occurrences": 1110,
+          "word_sequence_similarity": {
+            "n": 6,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 6,
+            "mean": 0.9751641886930348
+          },
+          "original_reference_character_similarity": {
+            "n": 6,
+            "mean": 0.9718292343409796
+          },
+          "reference_similarity_delta": {
+            "n": 6,
+            "mean": 0.0033349543520552007
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "selection_coverage": {
+      "numerator": 46,
+      "denominator": 46,
+      "rate": 1.0,
+      "wilson95": [
+        0.9229264369144198,
+        1.0
+      ]
+    },
+    "worker_ok": {
+      "numerator": 46,
+      "denominator": 46,
+      "rate": 1.0,
+      "wilson95": [
+        0.9229264369144198,
+        1.0
+      ]
+    },
+    "structured_output_valid": {
+      "numerator": 46,
+      "denominator": 46,
+      "rate": 1.0,
+      "wilson95": [
+        0.9229264369144198,
+        1.0
+      ]
+    },
+    "exact_evidence": {
+      "numerator": 15,
+      "denominator": 15,
+      "rate": 1.0,
+      "wilson95": [
+        0.7961166989641515,
+        1.0
+      ]
+    },
+    "tasks": {
+      "matched": 10,
+      "predicted": 10,
+      "expected": 23,
+      "false_positives": 0,
+      "false_negatives": 13,
+      "precision": {
+        "numerator": 10,
+        "denominator": 10,
+        "rate": 1.0,
+        "wilson95": [
+          0.7224672001371107,
+          0.9999999999999999
+        ]
+      },
+      "recall": {
+        "numerator": 10,
+        "denominator": 23,
+        "rate": 0.43478260869565216,
+        "wilson95": [
+          0.25634635325674215,
+          0.6318862491498354
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 10,
+        "denominator": 10,
+        "rate": 1.0,
+        "wilson95": [
+          0.7224672001371107,
+          0.9999999999999999
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 9,
+        "denominator": 46,
+        "rate": 0.1956521739130435,
+        "wilson95": [
+          0.10650610134398542,
+          0.3317125892298462
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 9,
+        "denominator": 16,
+        "rate": 0.5625,
+        "wilson95": [
+          0.331785563988119,
+          0.7690134759450765
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 8,
+        "denominator": 16,
+        "rate": 0.5,
+        "wilson95": [
+          0.27999563610326017,
+          0.7200043638967398
+        ]
+      },
+      "strict_title_anchor_match": {
+        "matched": 10,
+        "predicted": 10,
+        "expected": 23,
+        "false_positives": 0,
+        "false_negatives": 13,
+        "precision": {
+          "numerator": 10,
+          "denominator": 10,
+          "rate": 1.0,
+          "wilson95": [
+            0.7224672001371107,
+            0.9999999999999999
+          ]
+        },
+        "recall": {
+          "numerator": 10,
+          "denominator": 23,
+          "rate": 0.43478260869565216,
+          "wilson95": [
+            0.25634635325674215,
+            0.6318862491498354
+          ]
+        }
+      }
+    },
+    "moods": {
+      "matched": 2,
+      "predicted": 2,
+      "expected": 11,
+      "false_positives": 0,
+      "false_negatives": 9,
+      "precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "recall": {
+        "numerator": 2,
+        "denominator": 11,
+        "rate": 0.18181818181818182,
+        "wilson95": [
+          0.05136768974608513,
+          0.4769805619608442
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 1,
+        "denominator": 46,
+        "rate": 0.021739130434782608,
+        "wilson95": [
+          0.0038478542580502872,
+          0.11335294521511355
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 1,
+        "denominator": 8,
+        "rate": 0.125,
+        "wilson95": [
+          0.02241749145005667,
+          0.4708881822128535
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 1,
+        "denominator": 8,
+        "rate": 0.125,
+        "wilson95": [
+          0.02241749145005667,
+          0.4708881822128535
+        ]
+      }
+    },
+    "done": {
+      "matched": 1,
+      "predicted": 2,
+      "expected": 6,
+      "false_positives": 1,
+      "false_negatives": 5,
+      "precision": {
+        "numerator": 1,
+        "denominator": 2,
+        "rate": 0.5,
+        "wilson95": [
+          0.09453120573423074,
+          0.9054687942657693
+        ]
+      },
+      "recall": {
+        "numerator": 1,
+        "denominator": 6,
+        "rate": 0.16666666666666666,
+        "wilson95": [
+          0.030053369748306635,
+          0.5635028221864702
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 2,
+        "denominator": 46,
+        "rate": 0.043478260869565216,
+        "wilson95": [
+          0.012005445598556624,
+          0.1453225902621907
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 1,
+        "denominator": 6,
+        "rate": 0.16666666666666666,
+        "wilson95": [
+          0.030053369748306635,
+          0.5635028221864702
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 1,
+        "denominator": 6,
+        "rate": 0.16666666666666666,
+        "wilson95": [
+          0.030053369748306635,
+          0.5635028221864702
+        ]
+      }
+    },
+    "progress": {
+      "matched": 0,
+      "predicted": 1,
+      "expected": 4,
+      "false_positives": 1,
+      "false_negatives": 4,
+      "precision": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7934506856227626
+        ]
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 4,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.4898908364545973
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.20654931437723745,
+          1.0
+        ]
+      },
+      "entry_prediction_coverage": {
+        "numerator": 1,
+        "denominator": 46,
+        "rate": 0.021739130434782608,
+        "wilson95": [
+          0.0038478542580502872,
+          0.11335294521511355
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 4,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.4898908364545973
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 4,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.4898908364545973
+        ]
+      }
+    },
+    "dates": {
+      "matched": 2,
+      "predicted": 2,
+      "expected": 15,
+      "false_positives": 0,
+      "false_negatives": 13,
+      "precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      },
+      "recall": {
+        "numerator": 2,
+        "denominator": 15,
+        "rate": 0.13333333333333333,
+        "wilson95": [
+          0.03736125910306537,
+          0.37881982832322364
+        ]
+      },
+      "matched_tasks_exact_due_including_no_due": {
+        "numerator": 8,
+        "denominator": 10,
+        "rate": 0.8,
+        "wilson95": [
+          0.49016247153664183,
+          0.9433178485456247
+        ]
+      },
+      "valid_due_formats": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0,
+        "wilson95": [
+          0.34238022750665303,
+          1.0
+        ]
+      }
+    },
+    "notifications": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 3,
+      "false_positives": 0,
+      "false_negatives": 3,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 3,
+        "rate": 0.0,
+        "wilson95": [
+          5.551115123125783e-17,
+          0.5614970317550454
+        ]
+      },
+      "unsupported_or_incorrect": 0,
+      "title_anchor_not_verified": 0,
+      "unsupported_or_title_anchor_unverified": 0
+    },
+    "organization": {
+      "yield": {
+        "numerator": 46,
+        "denominator": 46,
+        "rate": 1.0,
+        "wilson95": [
+          0.9229264369144198,
+          1.0
+        ]
+      },
+      "attempts": 46,
+      "unsafe_or_ambiguous_sparse_edits": 0,
+      "exact_source_reading": {
+        "numerator": 32,
+        "denominator": 46,
+        "rate": 0.6956521739130435,
+        "wilson95": [
+          0.5519435355159235,
+          0.8092015919723277
+        ]
+      },
+      "same_word_sequence": {
+        "numerator": 45,
+        "denominator": 46,
+        "rate": 0.9782608695652174,
+        "wilson95": [
+          0.8866470547848865,
+          0.9961521457419497
+        ]
+      },
+      "output_words_in_source_order": {
+        "numerator": 46,
+        "denominator": 46,
+        "rate": 1.0,
+        "wilson95": [
+          0.9229264369144198,
+          1.0
+        ]
+      },
+      "all_source_words_in_output_order": {
+        "numerator": 45,
+        "denominator": 46,
+        "rate": 0.9782608695652174,
+        "wilson95": [
+          0.8866470547848865,
+          0.9961521457419497
+        ]
+      },
+      "only_punctuation_case_whitespace_or_filler_change": {
+        "numerator": 46,
+        "denominator": 46,
+        "rate": 1.0,
+        "wilson95": [
+          0.9229264369144198,
+          1.0
+        ]
+      },
+      "entries_with_added_words": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "entries_with_removed_words": {
+        "numerator": 1,
+        "denominator": 46,
+        "rate": 0.021739130434782608,
+        "wilson95": [
+          0.0038478542580502872,
+          0.11335294521511355
+        ]
+      },
+      "digit_expression_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "negation_uncertainty_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "time_quantity_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "first_person_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "profanity_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "capitalized_word_loss_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "critical_lexical_change_risk": {
+        "numerator": 0,
+        "denominator": 46,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.07707356308558039
+        ]
+      },
+      "exact_any_reference": {
+        "numerator": 12,
+        "denominator": 46,
+        "rate": 0.2608695652173913,
+        "wilson95": [
+          0.156008864456426,
+          0.4025915352801559
+        ]
+      },
+      "closer_to_reference_than_source": {
+        "numerator": 13,
+        "denominator": 46,
+        "rate": 0.2826086956521739,
+        "wilson95": [
+          0.17324202381870632,
+          0.425485612305459
+        ]
+      },
+      "equal_or_closer_to_reference_than_source": {
+        "numerator": 45,
+        "denominator": 46,
+        "rate": 0.9782608695652174,
+        "wilson95": [
+          0.8866470547848865,
+          0.9961521457419497
+        ]
+      },
+      "farther_from_reference_than_source": {
+        "numerator": 1,
+        "denominator": 46,
+        "rate": 0.021739130434782608,
+        "wilson95": [
+          0.0038478542580502872,
+          0.11335294521511355
+        ]
+      },
+      "added_word_occurrences": 0,
+      "removed_word_occurrences": 1,
+      "source_word_occurrences": 1707,
+      "output_word_occurrences": 1706,
+      "word_sequence_similarity": {
+        "n": 46,
+        "mean": 0.999494438827098
+      },
+      "best_reference_character_similarity": {
+        "n": 46,
+        "mean": 0.9784253720036787
+      },
+      "original_reference_character_similarity": {
+        "n": 46,
+        "mean": 0.9732277288081355
+      },
+      "reference_similarity_delta": {
+        "n": 46,
+        "mean": 0.005197643195543623
+      },
+      "by_kind": {
+        "clean": {
+          "yield": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "attempts": 12,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 12,
+            "denominator": 12,
+            "rate": 1.0,
+            "wilson95": [
+              0.7575059933447592,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 12,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.24249400665524085
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 336,
+          "output_word_occurrences": 336,
+          "word_sequence_similarity": {
+            "n": 12,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 12,
+            "mean": 1.0
+          },
+          "original_reference_character_similarity": {
+            "n": 12,
+            "mean": 1.0
+          },
+          "reference_similarity_delta": {
+            "n": 12,
+            "mean": 0.0
+          }
+        },
+        "messy": {
+          "yield": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "attempts": 6,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 135,
+          "output_word_occurrences": 135,
+          "word_sequence_similarity": {
+            "n": 6,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 6,
+            "mean": 0.9630095112427987
+          },
+          "original_reference_character_similarity": {
+            "n": 6,
+            "mean": 0.9630095112427987
+          },
+          "reference_similarity_delta": {
+            "n": 6,
+            "mean": 0.0
+          }
+        },
+        "shortVoice": {
+          "yield": {
+            "numerator": 25,
+            "denominator": 25,
+            "rate": 1.0,
+            "wilson95": [
+              0.8668077490609515,
+              0.9999999999999999
+            ]
+          },
+          "attempts": 25,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 13,
+            "denominator": 25,
+            "rate": 0.52,
+            "wilson95": [
+              0.3349851695035678,
+              0.6996871404588704
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 24,
+            "denominator": 25,
+            "rate": 0.96,
+            "wilson95": [
+              0.8045593626380625,
+              0.9929037664980127
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 25,
+            "denominator": 25,
+            "rate": 1.0,
+            "wilson95": [
+              0.8668077490609515,
+              0.9999999999999999
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 24,
+            "denominator": 25,
+            "rate": 0.96,
+            "wilson95": [
+              0.8045593626380625,
+              0.9929037664980127
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 25,
+            "denominator": 25,
+            "rate": 1.0,
+            "wilson95": [
+              0.8668077490609515,
+              0.9999999999999999
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 1,
+            "denominator": 25,
+            "rate": 0.04,
+            "wilson95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 25,
+            "rate": 0.0,
+            "wilson95": [
+              1.3877787807814457e-17,
+              0.13319225093904846
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 11,
+            "denominator": 25,
+            "rate": 0.44,
+            "wilson95": [
+              0.2666563888106735,
+              0.6293266813020122
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 24,
+            "denominator": 25,
+            "rate": 0.96,
+            "wilson95": [
+              0.8045593626380625,
+              0.9929037664980127
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 1,
+            "denominator": 25,
+            "rate": 0.04,
+            "wilson95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 1,
+          "source_word_occurrences": 664,
+          "output_word_occurrences": 663,
+          "word_sequence_similarity": {
+            "n": 25,
+            "mean": 0.9990697674418604
+          },
+          "best_reference_character_similarity": {
+            "n": 25,
+            "mean": 0.9719461222673894
+          },
+          "original_reference_character_similarity": {
+            "n": 25,
+            "mean": 0.9631828478320821
+          },
+          "reference_similarity_delta": {
+            "n": 25,
+            "mean": 0.008763274435307018
+          }
+        },
+        "longVoice": {
+          "yield": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "attempts": 3,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 1,
+            "denominator": 3,
+            "rate": 0.3333333333333333,
+            "wilson95": [
+              0.06149194472039621,
+              0.7923403991979522
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 2,
+            "denominator": 3,
+            "rate": 0.6666666666666666,
+            "wilson95": [
+              0.2076596008020477,
+              0.9385080552796037
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 572,
+          "output_word_occurrences": 572,
+          "word_sequence_similarity": {
+            "n": 3,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 3,
+            "mean": 0.9769523293425705
+          },
+          "original_reference_character_similarity": {
+            "n": 3,
+            "mean": 0.9702824206384602
+          },
+          "reference_similarity_delta": {
+            "n": 3,
+            "mean": 0.0066699087041104015
+          }
+        }
+      }
+    }
+  },
+  "hi-Latn": {
+    "selection_coverage": {
+      "numerator": 26,
+      "denominator": 26,
+      "rate": 1.0,
+      "wilson95": [
+        0.8712710781407846,
+        1.0
+      ]
+    },
+    "worker_ok": {
+      "numerator": 26,
+      "denominator": 26,
+      "rate": 1.0,
+      "wilson95": [
+        0.8712710781407846,
+        1.0
+      ]
+    },
+    "structured_output_valid": {
+      "numerator": 26,
+      "denominator": 26,
+      "rate": 1.0,
+      "wilson95": [
+        0.8712710781407846,
+        1.0
+      ]
+    },
+    "exact_evidence": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "wilson95": null
+    },
+    "tasks": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 9,
+      "false_positives": 0,
+      "false_negatives": 9,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 9,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.2991450484195441
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "entry_prediction_coverage": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.32440756488388023
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.32440756488388023
+        ]
+      },
+      "strict_title_anchor_match": {
+        "matched": 0,
+        "predicted": 0,
+        "expected": 9,
+        "false_positives": 0,
+        "false_negatives": 9,
+        "precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "recall": {
+          "numerator": 0,
+          "denominator": 9,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.2991450484195441
+          ]
+        }
+      }
+    },
+    "moods": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 12,
+      "false_positives": 0,
+      "false_negatives": 12,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 12,
+        "rate": 0.0,
+        "wilson95": [
+          2.7755575615628914e-17,
+          0.24249400665524085
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "entry_prediction_coverage": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.32440756488388023
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.32440756488388023
+        ]
+      }
+    },
+    "done": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 3,
+      "false_positives": 0,
+      "false_negatives": 3,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 3,
+        "rate": 0.0,
+        "wilson95": [
+          5.551115123125783e-17,
+          0.5614970317550454
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "entry_prediction_coverage": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 3,
+        "rate": 0.0,
+        "wilson95": [
+          5.551115123125783e-17,
+          0.5614970317550454
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 3,
+        "rate": 0.0,
+        "wilson95": [
+          5.551115123125783e-17,
+          0.5614970317550454
+        ]
+      }
+    },
+    "progress": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 5,
+      "false_positives": 0,
+      "false_negatives": 5,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 5,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.43448246478317476
+        ]
+      },
+      "exact_evidence": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "entry_prediction_coverage": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "entry_with_any_gold_matched": {
+        "numerator": 0,
+        "denominator": 5,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.43448246478317476
+        ]
+      },
+      "entry_with_all_gold_matched": {
+        "numerator": 0,
+        "denominator": 5,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.43448246478317476
+        ]
+      }
+    },
+    "dates": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 8,
+      "false_positives": 0,
+      "false_negatives": 8,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.32440756488388023
+        ]
+      },
+      "matched_tasks_exact_due_including_no_due": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "valid_due_formats": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      }
+    },
+    "notifications": {
+      "matched": 0,
+      "predicted": 0,
+      "expected": 3,
+      "false_positives": 0,
+      "false_negatives": 3,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "wilson95": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 3,
+        "rate": 0.0,
+        "wilson95": [
+          5.551115123125783e-17,
+          0.5614970317550454
+        ]
+      },
+      "unsupported_or_incorrect": 0,
+      "title_anchor_not_verified": 0,
+      "unsupported_or_title_anchor_unverified": 0
+    },
+    "organization": {
+      "yield": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "attempts": 26,
+      "unsafe_or_ambiguous_sparse_edits": 0,
+      "exact_source_reading": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "same_word_sequence": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "output_words_in_source_order": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "all_source_words_in_output_order": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "only_punctuation_case_whitespace_or_filler_change": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "entries_with_added_words": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "entries_with_removed_words": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "digit_expression_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "negation_uncertainty_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "time_quantity_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "first_person_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "profanity_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "capitalized_word_loss_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "critical_lexical_change_risk": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "exact_any_reference": {
+        "numerator": 6,
+        "denominator": 26,
+        "rate": 0.23076923076923078,
+        "wilson95": [
+          0.11033849405783291,
+          0.42051554078943687
+        ]
+      },
+      "closer_to_reference_than_source": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "equal_or_closer_to_reference_than_source": {
+        "numerator": 26,
+        "denominator": 26,
+        "rate": 1.0,
+        "wilson95": [
+          0.8712710781407846,
+          1.0
+        ]
+      },
+      "farther_from_reference_than_source": {
+        "numerator": 0,
+        "denominator": 26,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1287289218592153
+        ]
+      },
+      "added_word_occurrences": 0,
+      "removed_word_occurrences": 0,
+      "source_word_occurrences": 1066,
+      "output_word_occurrences": 1066,
+      "word_sequence_similarity": {
+        "n": 26,
+        "mean": 1.0
+      },
+      "best_reference_character_similarity": {
+        "n": 26,
+        "mean": 0.9710828745833049
+      },
+      "original_reference_character_similarity": {
+        "n": 26,
+        "mean": 0.9710828745833049
+      },
+      "reference_similarity_delta": {
+        "n": 26,
+        "mean": 0.0
+      },
+      "by_kind": {
+        "clean": {
+          "yield": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "attempts": 6,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 6,
+            "denominator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.6096657120978346,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 6,
+            "rate": 0.0,
+            "wilson95": [
+              2.7755575615628914e-17,
+              0.3903342879021653
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 154,
+          "output_word_occurrences": 154,
+          "word_sequence_similarity": {
+            "n": 6,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 6,
+            "mean": 1.0
+          },
+          "original_reference_character_similarity": {
+            "n": 6,
+            "mean": 1.0
+          },
+          "reference_similarity_delta": {
+            "n": 6,
+            "mean": 0.0
+          }
+        },
+        "messy": {
+          "yield": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "attempts": 4,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 4,
+            "denominator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.5101091635454027,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 4,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 84,
+          "output_word_occurrences": 84,
+          "word_sequence_similarity": {
+            "n": 4,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 4,
+            "mean": 0.9625980638596624
+          },
+          "original_reference_character_similarity": {
+            "n": 4,
+            "mean": 0.9625980638596624
+          },
+          "reference_similarity_delta": {
+            "n": 4,
+            "mean": 0.0
+          }
+        },
+        "shortVoice": {
+          "yield": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "attempts": 13,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 13,
+            "denominator": 13,
+            "rate": 1.0,
+            "wilson95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 13,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.22809537235419838
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 290,
+          "output_word_occurrences": 290,
+          "word_sequence_similarity": {
+            "n": 13,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 13,
+            "mean": 0.9598180261228291
+          },
+          "original_reference_character_similarity": {
+            "n": 13,
+            "mean": 0.9598180261228291
+          },
+          "reference_similarity_delta": {
+            "n": 13,
+            "mean": 0.0
+          }
+        },
+        "longVoice": {
+          "yield": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "attempts": 3,
+          "unsafe_or_ambiguous_sparse_edits": 0,
+          "exact_source_reading": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "same_word_sequence": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "output_words_in_source_order": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "all_source_words_in_output_order": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "only_punctuation_case_whitespace_or_filler_change": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "entries_with_added_words": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "entries_with_removed_words": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "digit_expression_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "negation_uncertainty_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "time_quantity_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "first_person_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "profanity_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "capitalized_word_loss_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "critical_lexical_change_risk": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "exact_any_reference": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "closer_to_reference_than_source": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "equal_or_closer_to_reference_than_source": {
+            "numerator": 3,
+            "denominator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.4385029682449546,
+              1.0
+            ]
+          },
+          "farther_from_reference_than_source": {
+            "numerator": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "wilson95": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ]
+          },
+          "added_word_occurrences": 0,
+          "removed_word_occurrences": 0,
+          "source_word_occurrences": 538,
+          "output_word_occurrences": 538,
+          "word_sequence_similarity": {
+            "n": 3,
+            "mean": 1.0
+          },
+          "best_reference_character_similarity": {
+            "n": 3,
+            "mean": 0.973376048043499
+          },
+          "original_reference_character_similarity": {
+            "n": 3,
+            "mean": 0.973376048043499
+          },
+          "reference_similarity_delta": {
+            "n": 3,
+            "mean": 0.0
+          }
+        }
+      }
+    }
+  }
+}
