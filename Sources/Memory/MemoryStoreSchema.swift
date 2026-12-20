@@ -74,11 +74,18 @@ extension JournalStore {
               OR new.valid_from IS NOT old.valid_from OR new.valid_until IS NOT old.valid_until BEGIN
                 DELETE FROM memory_progress WHERE memory_id=new.id;
             END;
-            CREATE VIEW permitted_progress AS
+            CREATE INDEX progress_starts ON memory_progress(project) WHERE kind='started';
+            CREATE VIEW allowed_progress AS
                 SELECT p.*,m.text,m.confirmed,x.entry_id,x.revision
                 FROM memory_progress p JOIN memory_visible m ON m.id=p.memory_id
                 JOIN memory_evidence x ON x.memory_id=p.memory_id
                 WHERE (SELECT enabled AND NOT paused FROM memory_policy);
+            -- A bare title needs a separate, still-visible introduction. The
+            -- candidate string alone never authorizes a relationship.
+            CREATE VIEW permitted_progress AS
+                SELECT a.*, CASE WHEN a.project GLOB 'Project *' OR EXISTS(
+                    SELECT 1 FROM allowed_progress s WHERE s.kind='started' AND s.project=a.project
+                ) THEN a.project END AS linked_project FROM allowed_progress a;
             """)
     }
 

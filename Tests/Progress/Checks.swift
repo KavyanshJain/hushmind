@@ -53,6 +53,14 @@ extension JournalStore {
         }
         try delete(id: events[2].source)
         try require(progressEvents(relatedTo: events[3].id).isEmpty && all().count == 3)
+        try write(6, "I worked on Copper Finch.")
+        try write(7, "I practiced chords for Copper Finch.")
+        try require(all().prefix(2).allSatisfy { $0.project == nil })
+        let start = try write(8, "I started Copper Finch.")
+        let first = try all().first!
+        try require(progressEvents(relatedTo: first.id).count == 2)
+        try applyMemory(.exclude(start))
+        try require(all().prefix(2).allSatisfy { $0.project == nil })
         print("PASS structured 4 events, 6 unordered pairs, 1 duplicate and cascading removal")
     }
 
@@ -150,6 +158,8 @@ extension JournalStore {
                      "I finished the report. I was wrong.", "I couldn't finish the book but I finished it in my head."] {
             try require(parser.observations(in: text).isEmpty)
         }
+        try require(parser.observations(in: "I managed to start my application.").isEmpty)
+        try require(parser.observations(in: "I picked up the groceries.").isEmpty)
         try require(parser.observations(in: String(repeating: "I plan to read. ", count: 20)).count == 12)
         try enable()
         try applyMemory(.block("Blue"))

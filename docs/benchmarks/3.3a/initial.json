@@ -1,0 +1,16 @@
+{
+  "correct" : 4,
+  "correctPairs" : 0,
+  "expected" : 27,
+  "expectedCompletions" : 10,
+  "expectedPairs" : 32,
+  "incorrectLinks" : 0,
+  "predicted" : 5,
+  "predictedCompletions" : 1,
+  "predictedPairs" : 0,
+  "projectOrNoneCorrectAmongMatched" : 2,
+  "repeatEntries" : 1,
+  "repeatEntriesWithNoEvent" : 1,
+  "unmatched" : 1,
+  "unmatchedCompletions" : 0
+}

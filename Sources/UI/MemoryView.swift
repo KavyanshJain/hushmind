@@ -297,7 +297,7 @@ private struct MemoryConfirmation: Identifiable {
     let action: MemoryAction
 
     static func removal(_ item: PersonalMemory, _ reason: MemoryRemoval) -> Self {
-        let cutoff = " Earlier entries will stop producing automatic suggestions. Pending suggestions will be cleared unless you explicitly keep unrelated ones. You can still choose evidence yourself."
+        let cutoff = " Earlier entries will stop producing automatic suggestions. This clears all unconfirmed progress and other pending suggestions, except those you explicitly keep. You can still choose evidence yourself."
         return switch reason {
         case .delete:
             Self(title: "Delete this memory?", message: "This removes the saved memory. Its journal entries stay in Journal." + cutoff,
@@ -539,7 +539,7 @@ private struct MemoryEditor: View {
                 }
             }
             if draft.edit == .correct, let item = draft.item {
-                Text("Your correction takes precedence. Earlier entries won’t produce automatic suggestions. Pending suggestions will be cleared unless you explicitly keep unrelated ones.")
+                Text("Your correction takes precedence. Earlier entries won’t produce automatic suggestions. This clears all unconfirmed progress and other pending suggestions, except those you explicitly keep.")
                     .font(.caption).foregroundStyle(palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 PendingReview(item: item, center: center, keep: $keep)
@@ -732,7 +732,7 @@ private struct MemoryPrivacy: View {
                 Task { await center.change(.permissions(enabled: enabled, epoch: settings.epoch)) }
             }))
             .journalControl("memory.automatic")
-            Text("This Lab saves memories manually. These settings apply to future memory learning. Journal reading, tasks and Moodlets work independently.")
+            Text("When allowed, Hushmind saves possible activities and progress from new entries. These can be wrong. Tasks and Moodlets work independently.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             Toggle("Pause automatic memory", isOn: Binding(get: { settings.paused }, set: { paused in
@@ -743,7 +743,7 @@ private struct MemoryPrivacy: View {
                 Task { await center.change(.permissions(allowHistory: history, epoch: settings.epoch)) }
             }))
             .journalControl("memory.history")
-            Text("Turning this on authorises existing entries, including those saved during pauses or before a reset. Later entries saved while paused or off stay private until you turn history off and on again. Upgrading from build 7 clears the old history grant.")
+            Text("Turning this on authorises existing entries, including those saved during pauses or before a reset. Later entries saved while paused or off stay private until you turn history off and on again. This does not scan earlier entries for progress.")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             if !settings.allowHistory && settings.hasLegacyLinks {
