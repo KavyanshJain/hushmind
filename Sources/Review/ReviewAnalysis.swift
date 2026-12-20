@@ -524,8 +524,15 @@ extension ReviewAnalysis {
             var body = automaticBody(quote)
             // Interpret a conversational withdrawal inside this entry only.
             // Keep the reading and the quoted source independent of this step.
+            if let topic = cancellationTopic(in: body) {
+                withdrawTopic(topic, from: &excerpts)
+                previousWasAlertOptOut = true
+                continue
+            }
             if let command = conversationalWithdrawal(body) { body = command }
             if retractsActivity.matches(body), let last = excerpts.indices.last {
+                // Not having finished is compatible with real partial work.
+                if excerpts[last].progress != nil, unfinishedOnly.matches(body) { continue }
                 excerpts[last].completion = nil
                 excerpts[last].progress = nil
             }
@@ -664,6 +671,42 @@ extension ReviewAnalysis {
               words[..<negation].contains(noun), words.dropFirst(negation + 1).first == original[revised.count - 1],
               !original.contains(noun) else { return false }
         return true
+    }
+
+    // A topic can point past a newer reminder. Require a unique contiguous
+    // match in an alert title in this entry. Ambiguity never falls back to
+    // deleting the most recent or a manually managed task.
+    private static let removeVerb = #"(?:please\s+)?(?:cancel|drop|delete|remove|skip|forget)"#
+    private static let topicWords = #"([\p{L}\d-]+(?:\s+[\p{L}\d-]+){0,3}?)"#
+    private static let topicCommand = Pattern(
+        #"^\#(removeVerb)\s+(?:(?:that|the|my|this)\s+)?\#(topicWords)\s+(?:reminder|alert|alarm|notification)\b"#
+    )
+    private static let resolvedTopic = Pattern(
+        #"^(?:i|we)\s+(?:no longer|won['’]?t|will not|don['’]?t|do not)\s+need\s+(?:(?:a|an|the|my|our)\s+)?\#(topicWords)(?:\s+(?:after all|anymore|any more|now))?[,\s—]+(?:so\s+)?\#(removeVerb)\s+(?:that|the|my|this)\s+(?:reminder|alert|alarm|notification)\b"#
+    )
+    private static func cancellationTopic(in body: String) -> String? {
+        guard !conditional.matches(body), !quotedText.matches(body), !questionEnd.matches(body),
+              !attributionTail.matches(body), !automaticUncertainty.matches(body) else { return nil }
+        if let command = topicCommand.first(in: body), let topic = command.group(1, in: body),
+           !["that", "the", "my", "this", "last"].contains(topic.lowercased()) { return topic }
+        return resolvedTopic.first(in: body)?.group(1, in: body)
+    }
+    private static func withdrawTopic(_ topic: String, from excerpts: inout [UnderstandingExcerpt]) {
+        func tokens(_ text: String) -> String {
+            text.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        }
+        let key = tokens(topic)
+        guard !key.isEmpty else { return }
+        let matches = excerpts.compactMap(\.task).filter {
+            $0.notify && " \(tokens($0.title)) ".contains(" \(key) ")
+        }
+        guard let target = matches.first, matches.allSatisfy({
+            tokens($0.title) == tokens(target.title) && $0.due == target.due
+        }) else { return }
+        excerpts.removeAll { item in
+            guard let task = item.task else { return false }
+            return task.notify && task.due == target.due && tokens(task.title) == tokens(target.title)
+        }
     }
 
     private static let withdrawalCommand = Pattern(
@@ -841,11 +884,13 @@ extension ReviewAnalysis {
         }
         var result = UnderstandingExcerpt(feelings: feelings)
         guard !attemptOnly.matches(activity), !negatedWork.matches(activity),
-              !unrealActivity.matches(activity), !activityContradiction.matches(activity),
+              !unrealActivity.matches(activity),
               !vagueResult.matches(activity) else { return result }
-        if automaticProgress.matches(activity) || partialWork.matches(activity) {
-            result.progress = quote
-        } else if !incompleteActivity.matches(activity),
+        if automaticProgress.matches(activity) || partialWork.matches(activity) || interruptedWork.matches(activity) {
+            if !activityContradiction.matches(activity) || unfinishedOnly.matches(activity) {
+                result.progress = quote
+            }
+        } else if !incompleteActivity.matches(activity), !activityContradiction.matches(activity),
                   completion.matches(activity) || automaticCompletion.matches(activity) || milestone.matches(activity) {
             result.completion = quote
         }
@@ -1184,6 +1229,9 @@ extension ReviewAnalysis {
     private static let progressOpening =
         #"\#(activityOpening)(?:started|began|resumed|continued|worked on|practised|practiced|learnt|learned|figured out|got back (?:to|into)|went back to|picked up where i left off on|returned to|revisited|reopened|made a start on|chose to|decided (?:to|on|against)|got through (?:half|part) of|made it (?:halfway|through)|read (?:the first|\d+)|got (?:half|most) of|made (?:some |good |a little )?progress on|got (?:halfway|partway) through|(?:finished|completed|wrote|read) (?:half|part|some|most|\d+%)(?: of)?)(?=\s)"#
     private static let automaticProgress = Pattern(#"^\#(progressOpening)\s+(?!(?:nothing|no|not|to think|to feel|feeling|that|about to|to worry|to panic|to cry|to wonder|to get upset)\b)\S"#)
+    private static let interruptedWork = Pattern(
+        #"^\#(activityOpening)(?:got through|made it through|reached|worked through|read|practised|practiced)\b.+\b(?:but|and|then)\s+(?:i\s+)?(?:had to |needed to )?(?:stop(?:ped)?|pause[d]?|quit|ran out of time|gave up)\b"#
+    )
     private static let partialWork = Pattern(
         #"^(?:i(?:['’]m| am| was)\s+(?:about |almost |already )?(?:halfway|partway|\d+%)\s+(?:through|done with|into)|\#(activityOpening)(?:got as far as|made a start (?:on|with)|(?:checked|edited|wrote|read|painted|stitched|sewed|fixed|packed|built|revised|cleaned|reviewed|finished|completed)\b.{0,60}\b(?:\d+|\#(hourWords)|a (?:third|quarter)|half) of (?:the|my|our|\d+)))\s+\p{L}"#
     )
@@ -1191,6 +1239,9 @@ extension ReviewAnalysis {
     // refusals to the activity, retaining any separately expressed feelings.
     private static let unrealActivity = Pattern(
         #"\b(?:in (?:my|our|a|the) (?:own )?(?:heads?|minds?|imagination|dreams?|daydream|fantasy|sleep)|in theory|on paper only|mentally|imaginary|imagined|hypothetical|hypothetically|as a joke|just joking|only kidding|i wish|or so i thought|not really|not yet|just pretend|had a dream|tomorrow|next (?:week|month|year|semester)|one day|someday|would have|could have|should have|i lied)\b|(?:^|\s)/s\b"#
+    )
+    private static let unfinishedOnly = Pattern(
+        #"\b(?:haven['’]?t|have not|didn['’]?t|did not|never|not)\s+(?:quite |actually |yet )?(?:finish(?:ed)?|complete[d]?|done)\b|\b(?:unfinished|incomplete)\b"#
     )
     private static let activityContradiction = Pattern(
         #"\b(?:i (?:still )?(?:haven['’]?t|have not|hadn['’]?t|had not|didn['’]?t|did not|never) (?:even |actually |really |yet )*(?:started|begun|finished|completed|done|submitted|passed|graduated|start|begin|finish|complete|do|submit|pass|graduate)(?:\s+(?:it|that|this|anything|yet|at all))?(?=[,.!?\s]*$)|(?:it|that|this)(?:['’]s| is| was) (?:actually |still )*(?:unfinished|incomplete|not (?:done|finished|started))|(?:just|only) (?:a joke|a dream|in my head))\b"#

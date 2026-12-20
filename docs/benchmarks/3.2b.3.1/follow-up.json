@@ -1,0 +1,121 @@
+{
+  "build10": {
+    "actions": {
+      "correct": 11,
+      "false_positive": 7,
+      "gold": 20,
+      "missed": 9,
+      "predicted": 18
+    },
+    "alerts": {
+      "correct": 4,
+      "false_positive": 2,
+      "gold": 9,
+      "missed": 5,
+      "predicted": 6
+    },
+    "counts": {
+      "correction_exact": 2,
+      "corrections": 8,
+      "entries": 36,
+      "new_words": 0,
+      "reading_exact": 19,
+      "voice": 15
+    },
+    "dates": {
+      "correct": 11,
+      "false_positive": 2,
+      "gold": 17,
+      "missed": 6,
+      "predicted": 13
+    },
+    "done": {
+      "correct": 4,
+      "false_positive": 1,
+      "gold": 9,
+      "missed": 5,
+      "predicted": 5
+    },
+    "moods": {
+      "correct": 10,
+      "false_positive": 0,
+      "gold": 12,
+      "missed": 2,
+      "predicted": 10
+    },
+    "progress": {
+      "correct": 2,
+      "false_positive": 0,
+      "gold": 6,
+      "missed": 4,
+      "predicted": 2
+    },
+    "titles": {
+      "correct": 15,
+      "false_positive": 3,
+      "gold": 20,
+      "missed": 5,
+      "predicted": 18
+    }
+  },
+  "build11": {
+    "actions": {
+      "correct": 11,
+      "false_positive": 5,
+      "gold": 20,
+      "missed": 9,
+      "predicted": 16
+    },
+    "alerts": {
+      "correct": 4,
+      "false_positive": 0,
+      "gold": 9,
+      "missed": 5,
+      "predicted": 4
+    },
+    "counts": {
+      "correction_exact": 4,
+      "corrections": 8,
+      "entries": 36,
+      "new_words": 0,
+      "reading_exact": 19,
+      "voice": 15
+    },
+    "dates": {
+      "correct": 11,
+      "false_positive": 0,
+      "gold": 17,
+      "missed": 6,
+      "predicted": 11
+    },
+    "done": {
+      "correct": 4,
+      "false_positive": 0,
+      "gold": 9,
+      "missed": 5,
+      "predicted": 4
+    },
+    "moods": {
+      "correct": 10,
+      "false_positive": 0,
+      "gold": 12,
+      "missed": 2,
+      "predicted": 10
+    },
+    "progress": {
+      "correct": 3,
+      "false_positive": 0,
+      "gold": 6,
+      "missed": 3,
+      "predicted": 3
+    },
+    "titles": {
+      "correct": 15,
+      "false_positive": 1,
+      "gold": 20,
+      "missed": 5,
+      "predicted": 16
+    }
+  },
+  "sha256": "3b25895308ccd8dd496a74d6ca52150abc4944f643abd503e86d05c8082a07ae"
+}

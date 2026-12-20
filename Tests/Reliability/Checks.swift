@@ -69,6 +69,20 @@ enum Reliability {
         try check("I finished the essay. I haven't started the slides yet.", done: ["finished the essay"])
         try check("I completed the report. I submitted the form. Just kidding!", done: ["completed the report"])
         try check("I graduated yesterday. I feel proud and tired.", done: ["graduated"])
+        let plans = "Remind me tomorrow at 4 PM to order a uniform. " + other
+        try check(plans + " My size is sold out. Forget the uniform reminder.", alerts: ["call jamie"])
+        try check(plans + " We won't need a uniform after all, so drop that alert.", alerts: ["call jamie"])
+        try check(plans + " I no longer need the uniform, please cancel that reminder.", alerts: ["call jamie"])
+        try check(plans + " Cancel the garden reminder.", alerts: ["order a uniform", "call jamie"])
+        try check(plans + " If the event is off, forget the uniform reminder.", alerts: ["order a uniform", "call jamie"])
+        try check(plans + " Jamie said ‘cancel the uniform reminder.’", alerts: ["order a uniform", "call jamie"])
+        try check(plans + " Remind me tomorrow at 6 PM to wash the uniform. Cancel the uniform reminder.",
+                  alerts: ["order a uniform", "call jamie", "wash the uniform"])
+        try check("I made it through two pages but stopped before the third.", progress: ["through two pages"])
+        try check("I got through the book and then went home.", done: ["got through the book"])
+        try check("I started the mural. I haven't finished it yet.", progress: ["started the mural"])
+        try check("I made progress on the forms but I haven't finished them.", progress: ["made progress"])
+        try check("I started the sketch. I haven't even started it yet.")
         print(total, "reliability checks,", failed, "failed")
         if failed != 0 { exit(1) }
     }

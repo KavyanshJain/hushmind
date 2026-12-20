@@ -211,6 +211,13 @@ struct ReminderChecks {
         try check(notifications.queued.count == 1 && notifications.queued[surviving] != nil &&
                   !after.tasks.contains { $0.entryID == another } && notifications.authorizationRequests == beforePermission,
                   "Cancellation does not reappear, prompt or affect another entry")
+        let grouped = UUID()
+        try restored.saveText(id: grouped, text: "Remind me tomorrow at 1 PM to buy a stamp. Remind me tomorrow at 2 PM to pack lunch. Forget the stamp reminder.")
+        while let job = try restored.nextAnalysis() { try restored.commitAnalysis(job, job.run()) }
+        await after.refresh()
+        try check(after.tasks.filter { $0.entryID == grouped }.map(\.title) == ["pack lunch"] &&
+                  notifications.queued.count == 2 && notifications.queued[surviving] != nil,
+                  "Named cancellation skips a later unrelated reminder")
         print("PASS conversational cancellation, edit, reopen, stale delivery cleanup and independent alert")
         print("Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.")
     }
