@@ -179,6 +179,39 @@ struct ReminderChecks {
         _ = try reopenedStore.setReviewExcluded(id: auto, excluded: true)
         await reopened.refresh()
         try check(notifications.queued.isEmpty, "Exclusion cancels untouched alerts")
+        // Exercise real store invalidation and reconciliation with only OS
+        // delivery simulated. Leave stale requests queued across a reopen.
+        let keep = UUID(), remove = UUID()
+        let printer = "Remind me tomorrow at 3 PM to check the printer."
+        try reopenedStore.saveText(id: keep, text: "Remind me tomorrow at noon to call Jamie.")
+        try reopenedStore.saveText(id: remove, text: printer)
+        while let job = try reopenedStore.nextAnalysis() { try reopenedStore.commitAnalysis(job, job.run()) }
+        await reopened.refresh()
+        let target = try reopened.tasks.first { $0.entryID == remove }.unwrap("Missing printer alert")
+        let staleID = ScheduledReminder.task(target.id, target.due).identifier
+        let retained = try reopened.tasks.first { $0.entryID == keep }.unwrap("Missing independent alert")
+        let surviving = ScheduledReminder.task(retained.id, retained.due).identifier
+        try check(notifications.queued.count == 2 && notifications.queued[staleID] != nil, "Seed both alerts")
+        notifications.posted[staleID] = notifications.queued[staleID]
+        await reopened.prepareToClose()
+        try reopenedStore.update(id: remove, text: printer + " I already checked it, so cancel that reminder.")
+        let restored = try JournalStore(root: directory)
+        while let job = try restored.nextAnalysis() { try restored.commitAnalysis(job, job.run()) }
+        let after = ReminderCenter(notifications: notifications)
+        after.attach(store: restored)
+        await after.refresh()
+        try check(notifications.queued.count == 1 && notifications.queued[surviving] != nil &&
+                  notifications.posted[staleID] == nil && !after.tasks.contains { $0.entryID == remove },
+                  "Changed entry removes stale pending and delivered alerts after reopening")
+        let another = UUID()
+        try restored.saveText(id: another, text: printer + " I'm good now, don't remind me.")
+        while let job = try restored.nextAnalysis() { try restored.commitAnalysis(job, job.run()) }
+        await after.refresh()
+        await after.refresh()
+        try check(notifications.queued.count == 1 && notifications.queued[surviving] != nil &&
+                  !after.tasks.contains { $0.entryID == another } && notifications.authorizationRequests == beforePermission,
+                  "Cancellation does not reappear, prompt or affect another entry")
+        print("PASS conversational cancellation, edit, reopen, stale delivery cleanup and independent alert")
         print("Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.")
     }
 

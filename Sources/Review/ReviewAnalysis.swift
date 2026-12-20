@@ -522,6 +522,13 @@ extension ReviewAnalysis {
             }
             cursor = NSMaxRange(range)
             var body = automaticBody(quote)
+            // Interpret a conversational withdrawal inside this entry only.
+            // Keep the reading and the quoted source independent of this step.
+            if let command = conversationalWithdrawal(body) { body = command }
+            if retractsActivity.matches(body), let last = excerpts.indices.last {
+                excerpts[last].completion = nil
+                excerpts[last].progress = nil
+            }
             let followsOptOut = previousWasAlertOptOut
             previousWasAlertOptOut = cancellationOpening.matches(body) && explicitAlertWithdrawal.matches(body)
             if followsOptOut, reminderRequest.matches(body), let ending = alternativeEnding.first(in: body),
@@ -659,7 +666,51 @@ extension ReviewAnalysis {
         return true
     }
 
+    private static let withdrawalCommand = Pattern(
+        #"\b(?:\#(cancelWords)|(?:please )?(?:scratch that|never ?mind|forget (?:it|that)))\b"#
+    )
+    private static let resolvedLead = Pattern(
+        #"^(?:(?:well|okay|ok|actually|oh|hey|thanks|thank you|wait|no)[,\s]+)*(?:i(?:['’]ve| have)? (?:already |just |finally )?(?:\p{L}+ed|did|done|sent|took|got|made|paid|went|saw|bought|found|finished)\b|(?:i['’]?m|i am|we['’]?re|we are) (?:all |already )?(?:good|set|fine|done|okay|ok|sorted|covered)\b|(?:it|that|this)(?:['’]?s| is| was| has been) (?:all |already |been )*(?:fine|done|sorted|fixed|handled|taken care of|cancelled|canceled|over|resolved|ready|okay|ok)\b|(?:all |already )?(?:done|handled|sorted|taken care of|fixed|never mind|all set)\b|(?:you can|could you|can you|thanks|thank you|on second thought)\b)"#
+    )
+    private static let indirectWithdrawal = Pattern(
+        #"\b(?:if|unless|when|whether|maybe|might|would|wonder|dream|imagine|pretend|example|joke|kidding|said|asked|told|wrote|says|thought|heard|read|tell|say|wish|not|don['’]?t|never|didn['’]?t|to cancel|let me know)\b|[:“”"]|\b(?:to|that|to please|how to)\s*$"#
+    )
+    private static func conversationalWithdrawal(_ body: String) -> String? {
+        guard !reminderRequest.matches(body), !quotedText.matches(body), !conditional.matches(body),
+              let command = withdrawalCommand.first(in: body), command.range.location > 0 else { return nil }
+        let text = body as NSString
+        let lead = text.substring(to: command.range.location).trimmed
+        guard resolvedLead.matches(lead), !indirectWithdrawal.matches(lead),
+              !attributionTail.matches(body) else { return nil }
+        let result = text.substring(from: command.range.location)
+        return cancellationOpening.matches(result) || withdrawalOpening.matches(result) ? result : nil
+    }
+
+    private static let namedCancellation = Pattern(
+        #"\b(?:remind(?:ing)? me|(?:reminder|alert|notification|alarm))\s+(?:to|about|for|regarding)\s+(?!(?:it|that|this|do that|do it)\b)(.+)$"#
+    )
+    private static let courtesyEnd = Pattern(#"[, ]+(?:anymore|any more|please|again|thanks|thank you)[.!?]*$"#)
+
     private static func withdraw(_ body: String, from excerpts: inout [UnderstandingExcerpt]) {
+        // An explicit name must resolve. Never fall back to the newest unrelated
+        // alert when a speaker names a different action or a longer title.
+        if let named = namedCancellation.first(in: body), let action = named.group(1, in: body) {
+            let clean = courtesyEnd.expression.stringByReplacingMatches(in: action, range: action.fullRange, withTemplate: "")
+            func words(_ s: String) -> [Substring] { s.lowercased().split { !$0.isLetter && !$0.isNumber } }
+            let target = words(clean)
+            let matching = excerpts.compactMap(\.task).filter { task in
+                guard task.notify else { return false }
+                let title = words(task.title)
+                return title == target || (!target.isEmpty && title.dropFirst().elementsEqual(target))
+            }
+            let titles = Set(matching.map { words($0.title) })
+            guard titles.count == 1, let title = titles.first else { return }
+            excerpts.removeAll { item in
+                guard let task = item.task, task.notify else { return false }
+                return words(task.title) == title
+            }
+            return
+        }
         // Prefer a named target even if a different commitment intervened.
         let words = body.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         if let target = excerpts.last(where: { excerpt in
@@ -671,7 +722,7 @@ extension ReviewAnalysis {
         } else {
             // A differently named action is not a withdrawal of whatever
             // happened to come last, e.g. "don't remind me to buy bread".
-            if distinctWithdrawal.matches(body) {
+            if distinctWithdrawal.matches(body), !explicitAlertWithdrawal.matches(body) {
                 return
             }
             let index: Int?
@@ -789,11 +840,13 @@ extension ReviewAnalysis {
             activity = (remainder as NSString).substring(from: NSMaxRange(reason.range))
         }
         var result = UnderstandingExcerpt(feelings: feelings)
-        guard !attemptOnly.matches(activity), !negatedWork.matches(activity) else { return result }
+        guard !attemptOnly.matches(activity), !negatedWork.matches(activity),
+              !unrealActivity.matches(activity), !activityContradiction.matches(activity),
+              !vagueResult.matches(activity) else { return result }
         if automaticProgress.matches(activity) || partialWork.matches(activity) {
             result.progress = quote
         } else if !incompleteActivity.matches(activity),
-                  completion.matches(activity) || automaticCompletion.matches(activity) {
+                  completion.matches(activity) || automaticCompletion.matches(activity) || milestone.matches(activity) {
             result.completion = quote
         }
         return result
@@ -928,6 +981,8 @@ extension ReviewAnalysis {
             let body = automaticBody(prefix)
             let next = match.group(0, in: sentence) ?? ""
             if leadingDayOnly.matches(prefix) || leadInOnly.matches(prefix) { continue }
+            // "No need to remind me" is one negative instruction.
+            if cancellationOpening.matches(body), reminderRequest.matches(next) { continue }
             let revision = correctionOpening.matches(automaticBody(next))
                 || cancellationOpening.matches(automaticBody(next)) || withdrawalOpening.matches(automaticBody(next))
             if automaticTaskIntention.matches(body) || reminderRequest.matches(body),
@@ -1132,6 +1187,24 @@ extension ReviewAnalysis {
     private static let partialWork = Pattern(
         #"^(?:i(?:['’]m| am| was)\s+(?:about |almost |already )?(?:halfway|partway|\d+%)\s+(?:through|done with|into)|\#(activityOpening)(?:got as far as|made a start (?:on|with)|(?:checked|edited|wrote|read|painted|stitched|sewed|fixed|packed|built|revised|cleaned|reviewed|finished|completed)\b.{0,60}\b(?:\d+|\#(hourWords)|a (?:third|quarter)|half) of (?:the|my|our|\d+)))\s+\p{L}"#
     )
+    // A claim can be grammatically past tense and still unreal. Scope these
+    // refusals to the activity, retaining any separately expressed feelings.
+    private static let unrealActivity = Pattern(
+        #"\b(?:in (?:my|our|a|the) (?:own )?(?:heads?|minds?|imagination|dreams?|daydream|fantasy|sleep)|in theory|on paper only|mentally|imaginary|imagined|hypothetical|hypothetically|as a joke|just joking|only kidding|i wish|or so i thought|not really|not yet|just pretend|had a dream|tomorrow|next (?:week|month|year|semester)|one day|someday|would have|could have|should have|i lied)\b|(?:^|\s)/s\b"#
+    )
+    private static let activityContradiction = Pattern(
+        #"\b(?:i (?:still )?(?:haven['’]?t|have not|hadn['’]?t|had not|didn['’]?t|did not|never) (?:even |actually |really |yet )*(?:started|begun|finished|completed|done|submitted|passed|graduated|start|begin|finish|complete|do|submit|pass|graduate)(?:\s+(?:it|that|this|anything|yet|at all))?(?=[,.!?\s]*$)|(?:it|that|this)(?:['’]s| is| was) (?:actually |still )*(?:unfinished|incomplete|not (?:done|finished|started))|(?:just|only) (?:a joke|a dream|in my head))\b"#
+    )
+    private static let retractsActivity = Pattern(
+        #"^(?:(?:no|actually|wait|well|sorry|but|except|oops)[,\s]+)*(?:just joking|kidding|only kidding|i wish|i lied|not really|or so i thought|in my (?:dreams|head|imagination)|i (?:still )?(?:haven['’]?t|have not|didn['’]?t|did not|never)(?: (?:even|actually|really))*(?: (?:started|begun|finished|completed|done|submitted|passed|graduated|start|begin|finish|complete|do|submit|pass|graduate)(?: (?:it|that|this))?)?(?: yet| at all)?|it(?:['’]s| is) (?:still )?(?:unfinished|incomplete|not done))[.!…\s]*$"#
+    )
+    private static let vagueResult = Pattern(#"^\#(activityOpening)took care of (?:it|that)[.!]*$"#)
+    // Intransitive events need no object. Acquisition requires a personal
+    // milestone noun and a boundary, excluding interviews, plans and offers
+    // about someone else's experience.
+    private static let milestone = Pattern(
+        #"^\#(activityOpening)(?:graduated|got (?:married|engaged|promoted|hired|certified)|(?:got|landed|secured|accepted|earned|received|obtained|won)\s+(?:my|a|an|the)\s+(?:(?:first|new|very first|full[- ]time|part[- ]time|paid|dream|professional|college|university|first ever)\s+)*(?:job|promotion|internship|scholarship|degree|diploma|certificate|certification|award|medal|passport|(?:driving |driver['’]s )?licen[cs]e))(?=[,.!…;]|$|\s+(?:today|yesterday|last|this|after|from|with|in|on|at|as|and|but|earlier|back|for|i)\b)"#
+    )
     private static let attemptOnly = Pattern(#"\b(?:tried to|attempted to|about to|almost(?! halfway\b| partway\b)|pretended to|thought i|wish i|nearly|planned to|was going to)\b"#)
     private static let negatedWork = Pattern(#"^i(?:['’]m| am| was)?\s+(?:not|never|didn['’]t|couldn['’]t)\b"#)
     private static let incompleteActivity = Pattern(#"\b(?:nothing|none|not|almost|barely any|never|didn['’]t|did not|couldn['’]t|could not)\b"#)
@@ -1172,7 +1245,7 @@ extension ReviewAnalysis {
     private static let withdrawalWords =
         #"(?:or (?:maybe|perhaps)|not (?:then|at)|just kidding|please (?:disregard|ignore) (?:that|my last request)|i(?: have|['’]ve)? decided not to|i take (?:it|that) back|i was (?:just |only )?(?:quoting|kidding|joking|testing|practicing|practising)|scratch (?:that|it)|never ?mind|forget (?:that|it|the whole thing)|disregard (?:that|it)|ignore (?:that|it)|(?:i(?:['’]ve| have)? )?changed my mind|(?:that|this|it)(?:['’]s| is| was)(?: just| only)? (?:an? )?(?:example|test|quote|joke|sample|hypothetical|practice)|(?:i(?:['’]ve| have)? )?already (?:did|done|took care of|finished)(?: (?:that|it)|(?=\s*[.!?]*$))|(?:maybe|perhaps|probably)\s+i\s+(?:won['’]t|will not|don['’]t|do not)|(?:maybe|probably|perhaps)\s+not|(?:i\s+)?(?:won['’]t|will not)\s+after all)\b"#
     private static let cancelWords =
-        #"(?:(?:please\s+)?(?:(?:cancel|delete|remove|skip|forget)\s+(?:(?:that|the|my|this|last)\s+(?:reminder|alert|request)|that|it|reminder)|(?:don['’]?t|do not|never|stop)\s+(?:remind(?:ing)?\s+me|set(?:ting)?\s+(?:a|the)\s+reminder|bother|do that)|no (?:need|reminder|alert)|i\s+(?:won['’]t|will not)(?=[.!?, ]*$)|i\s+(?:no longer need|don['’]?t need|do not need)\s+(?:to|it|that|a reminder)))\b"#
+        #"(?:(?:please\s+)?(?:(?:cancel|delete|remove|skip|forget)\s+(?:(?:that|the|my|this|last)\s+(?:reminder|alert|request|alarm|notification)|that|it|reminder)|(?:don['’]?t|do not|never|stop)\s+(?:remind(?:ing)?\s+me|set(?:ting)?\s+(?:a|the)\s+reminder|bother|do that)|no (?:need|reminder|alert)|i\s+(?:won['’]t|will not)(?=[.!?, ]*$)|i\s+(?:no longer need|don['’]?t need|do not need)\s+(?:to|it|that|a reminder)))\b"#
     private static let revisionWords =
         #"(?:(?:(?:sorry|oops|wait|actually|no)[,\s]+)?(?:i mean(?:t)?|make (?:that|it)|(?:change|move|switch) (?:that|it|the time|the reminder) to|let['’]s do)|actually|wait|correction|on second thought|or rather|sorry|no[,\s]+(?:wait|hang on)|no(?=\s*,)|i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually)\b"#
     private static let distinctWithdrawal = Pattern(
@@ -1186,7 +1259,7 @@ extension ReviewAnalysis {
     private static let negatedRevision = Pattern(#"^i\s+(?:didn['’]t|don['’]t|did not|do not)\s+actually\b"#)
     private static let namedAlertRevision = Pattern(#"\b(?:change|move|switch) the reminder to\b"#)
     private static let correctionOpening = Pattern(#"^\#(revisionWords)[,.:!?\s]*"#)
-    private static let explicitAlertWithdrawal = Pattern(#"\b(?:remind(?:ing)? me|alert|reminder)\b"#)
+    private static let explicitAlertWithdrawal = Pattern(#"\b(?:remind(?:ing)? me|alert|reminder|notification|alarm)\b"#)
     private static let cancellationOpening = Pattern(#"^\#(cancelWords)"#)
     private static let timeChange = Pattern(#"^(?:at|on|in|around|about|before|after|later|\#(clockWords)|\#(dayWords))\b"#)
     private static let timeRevision = Pattern(#"\b(?:make (?:that|it)|(?:change|move|switch) (?:that|it|the time|the reminder) to)\b"#)

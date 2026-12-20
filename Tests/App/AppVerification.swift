@@ -62,9 +62,14 @@ enum AppVerification {
                     guard let store = s.qaMemoryStore, let path = env["HUSHMIND_QA_REVIEW_WAV"] else { throw Failure("automation setup") }
                     let note = "I felt calm. Remind me tomorrow at 5 PM to call Maya. Make that 4 PM instead."
                     let repair = "I need to bring eight forks to the picnic on Sunday. No, hang on, they asked me for eight spoons, not forks. I'll bring eight spoons."
+                    let cancelled = "Remind me tomorrow at 3 PM to check the printer. I'm good now, don't remind me."
+                    let imagined = "I finished the project in my head, but I haven't even started it yet."
+                    let milestone = "I finally graduated!"
                     if phase == "automaticSeed" {
                         s.setProcessingPaused(true)
-                        guard await s.saveText(note), await s.saveText(repair), try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
+                        guard await s.saveText(note), await s.saveText(repair),
+                              await s.saveText(cancelled), await s.saveText(imagined), await s.saveText(milestone),
+                              try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
                               try store.nextAnalysis()?.entry.text == note else { throw Failure("pending work lost") }
                         metrics["typed_and_voice_queued"] = "passed"
                     } else {
@@ -94,6 +99,13 @@ enum AppVerification {
                             throw Failure("incorrect replacement or day")
                         }
                         metrics["silent_object_and_date_repair"] = "passed"
+                        guard let withdrawn = s.entries.first(where: { $0.original == cancelled }),
+                              !s.reminders.tasks.contains(where: { $0.entryID == withdrawn.id }),
+                              s.entries.first(where: { $0.original == imagined })?.completedCount == 0,
+                              s.entries.first(where: { $0.original == milestone })?.completedCount == 1 else {
+                            throw Failure("cancellation or completion evidence failed")
+                        }
+                        metrics["withdrawn_alert_and_completed_counts"] = "passed"
                         let voiceTasks = s.reminders.tasks.filter { $0.entryID == voice.id }
                         metrics["voice_inferred_moods"] = String(inferred.filter { $0.entryID == voice.id && $0.isInferred }.count)
                         metrics["voice_tasks"] = String(voiceTasks.count)
