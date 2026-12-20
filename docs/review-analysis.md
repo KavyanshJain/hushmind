@@ -1,4 +1,4 @@
-# Local entry analysis in Lab build 9
+# Local entry analysis in Lab build 10
 
 Writing and completed speech share [EntryAnalyzing](../Sources/Review/ReviewAnalysis.swift). The foreground saves without waiting for the analyzer. A short-lived utility task reads up to eight jobs per batch, refreshes the journal, Moodlets and reminders and drains any additional requests. The worker exits when empty. A save racing that exit schedules another pass. No resident inference service is required.
 
@@ -8,11 +8,15 @@ Writing and completed speech share [EntryAnalyzing](../Sources/Review/ReviewAnal
 
 Preserve intentional written layout. On dictation the rules can split high-confidence clauses, remove some leading or trailing hesitations, capitalise the first letter and pronoun, and add punctuation and paragraph breaks around explicit topic changes. Otherwise they retain the original. They do not summarise, translate or manufacture headings. Long run-ons, sarcasm, unclear speakers and multilingual speech remain difficult.
 
+Build 10 separates reading-only boundaries from the clauses used for extraction. It can also punctuate unformatted writing. Topic cues and new plans separate paragraphs. After four thoughts, disjoint sets of longer words can suggest a boundary. Lists, existing layout, quoted passages and common literal content stay intact. Text-only Whisper output contains no pause durations. See [everyday evaluation](milestone-3.2b.3.md).
+
 Original text, current user text and a disposable reading copy have distinct roles. Source evidence uses saved text. Automatic work cannot overwrite a manual edit. Use **Entry Actions → Original Wording** (or **Original Transcript**) and **Use original in editor** to stage a restoration. Cancel to leave saved text untouched. The reader and Moodlets use the reading copy if available. Entry Actions exposes the original and any previously saved legacy organisation. Prefix search indexes both the current text and original. Case, punctuation and removed fillers in the rule-based reading do not require a new search document. Legacy archived organisation is viewable separately and has no independent search index. A model introducing new terms will need its own revision-bound search representation.
 
 ## Actions and feelings
 
 The native analyzer distinguishes explicit reports and completion within one clause. Partial or resumed activity stays an evaluation candidate. A correction can replace the clock on a prior explicit alert when the resulting local time is unambiguous. Withdrawals and examples invalidate earlier requests. An edited or deleted entry cancels the current drain and pending work resumes under fresh token checks.
+
+A coordinated commitment can yield several actions with the original clause as evidence. A corrected noun can inherit a day from an immediately preceding matching silent plan only with explicit contrast and restatement. English month dates use the capture year unless supplied. Activity and decision candidates remain ephemeral. Only completion counts persist alongside the reading. No activity changes the completion state of a task.
 
 See [native validation and provenance](consent-3.2b.2.md) and [local model findings](milestone-3.2b.2.md).
 

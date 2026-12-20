@@ -4,6 +4,10 @@ The journal is the historical record. A memory is a user's selection or interpre
 
 [Schema 8](consent-3.2b.2.md) leaves grants and suppression intact. Automatic feelings, task proposals, completions and progress candidates give no authority to write personal memories. The offline evaluation worker has no role in Memory.
 
+## Full reset in Build 10
+
+The reset transaction owns the serialized store connection. For the records deletion only, a temporary SQLite authorizer ignores the INSERT from the named FTS deletion trigger into memory_search. After that statement the callback is cleared. A single external-content FTS delete-all replaces per-row retokenization. Cascades, secure deletion, preserved-record cleanup, job deletion, policy and epoch changes stay in the same transaction. Single deletes keep their trigger. SQLite provides one authorizer slot. Any future connection-wide policy must compose with this narrow exception. Fault tests verify rollback after the FTS clear, then fresh writes, indexed deletion and integrity after success.
+
 ## Layers and trust
 
 | Layer | Current owner and boundary |

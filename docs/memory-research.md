@@ -1,5 +1,7 @@
 # Personal memory research register
 
+[3.2B.3](milestone-3.2b.3.md) evaluates lightweight clause rules and lexical overlap independently of learning. Keep candidate progress local to analysis. Full reset uses [FTS5 delete-all](https://www.sqlite.org/fts5.html#the_delete_all_command) with a scoped [authorizer](https://www.sqlite.org/c3ref/set_authorizer.html). See [transaction boundaries](memory-architecture.md). The frozen and fresh results do not establish safe automatic learning.
+
 [3.2B.2](milestone-3.2b.2.md) compares isolated structured extraction and three organisation strategies using official Q4 checkpoints, executable baselines and deterministic validation. Preserve the rejected configurations and their failure counts. Generative suggestions have no personal memory or action authority. See [sources and methods](benchmarks/3.2b.2/protocol.md).
 
 Reviewed primary abstracts for 3.2A. These are simplified adaptations, inspired tests or proposed experiments. None reproduces a paper's entire system, dataset, evaluator or result. All numbers below come from Hushmind's own fictional tests. Compare [definitions](memory-evaluation.md), [results](benchmarks/memory-3.2a.md) and [architecture](memory-architecture.md) when changing a decision.
