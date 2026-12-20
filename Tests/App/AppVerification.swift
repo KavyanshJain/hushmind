@@ -65,11 +65,13 @@ enum AppVerification {
                     let cancelled = "Remind me tomorrow at 3 PM to check the printer. I'm good now, don't remind me."
                     let imagined = "I finished the project in my head, but I haven't even started it yet."
                     let milestone = "I finally graduated!"
+                    let ramble = "i walked down to the lake i saw two ducks anyway i went home"
                     if phase == "automaticSeed" {
                         try store.applyMemory(.permissions(enabled: true, epoch: store.memorySettings().epoch))
                         let project = UUID(), skill = UUID()
                         s.setProcessingPaused(true)
                         guard await s.saveText(note), await s.saveText(repair),
+                              await s.saveText(ramble), await s.saveText("I feel like everything is piling up."),
                               await s.saveText(cancelled), await s.saveText(imagined), await s.saveText(milestone),
                               await s.saveText("I started Cedar.", id: project, capture: s.beginCapture(project)),
                               await s.saveText("I learned Swift while working on cedar. Maybe I will rest tomorrow.", id: skill, capture: s.beginCapture(skill)),
@@ -86,6 +88,11 @@ enum AppVerification {
                         try await until { (try? store.nextAnalysis()) == nil }
                         await s.reminders.refresh()
                         let inferred = try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)
+                        guard s.entries.first(where: { $0.original == ramble })?.reading ==
+                                "I walked down to the lake. I saw two ducks.\n\nAnyway, I went home.",
+                              inferred.contains(where: { $0.labels == ["overwhelmed"] && $0.provenance == .inferred })
+                        else { throw Failure("organized reading or indirect mood") }
+                        metrics["reading_and_indirect_mood"] = "passed"
                         guard let typed = s.entries.first(where: { $0.original == note }),
                               let voice = s.entries.first(where: { $0.kind == "voice" && $0.original.localizedCaseInsensitiveContains("happy") }),
                               let degree = s.entries.first(where: { $0.kind == "voice" && $0.original.localizedCaseInsensitiveContains("graduated") }),

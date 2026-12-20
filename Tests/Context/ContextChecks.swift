@@ -1,6 +1,7 @@
 import Foundation
 
 func contextualChecks() throws {
+    try personalJournals()
     let extractor = LocalProgressExtractor()
     for tail in ["Maybe I'll take tomorrow off.", "I didn't go to the gym.", "What a day?", "I feel like I did nothing."] {
         try require(extractor.observations(in: "I submitted my thesis. " + tail).filter { $0.kind == .completed }.count == 1)
@@ -113,4 +114,60 @@ func contextualChecks() throws {
         try require(week().achievements.isEmpty && week().openReports.isEmpty)
         print("PASS seven-day internal selection, four progress reports, one pause, zero confirmed, bounded dates and pause")
     }
+}
+
+private func personalJournals() throws {
+    func read(_ words: String, voice: Bool = true) throws -> EntryUnderstanding {
+        try LocalEntryAnalyzer().analyze(text: words, voice: voice, created: Date(), calendar: .current)
+    }
+    for (input, expected) in [
+        ("um i walked down to the lake i saw two ducks anyway i went home",
+         "I walked down to the lake. I saw two ducks.\n\nAnyway, I went home."),
+        ("i finally finished my sketch on another note i met Maya at 5",
+         "I finally finished my sketch.\n\nOn another note, I met Maya at 5."),
+        ("i went to the park um uh with Sam i saw three dogs",
+         "I went to the park with Sam. I saw three dogs.")
+    ] {
+        try require(read(input).reading == expected)
+        try require(read(input, voice: false).reading.lowercased().contains("um") == input.contains("um"))
+    }
+    let authored = "Maybe June 9, maybe not!\n\nI really, really like iOS."
+    try require(read(authored, voice: false).reading == authored)
+    for (input, expected) in [
+        ("I'm happy for her but honestly a little jealous too.", ["happy","jealous"]),
+        ("I thought I'd be nervous, but I was actually calm.", ["calm"]),
+        ("I was frustrated this morning but felt much better later.", ["frustrated"]),
+        ("My friend was feeling miserable.", []),
+        ("I felt sad. Actually, I wasn't sad. I was tired.", ["tired"]),
+        ("Finally got that done. What a relief.", ["relieved"])
+    ] { try require(read(input).feelings.map(\.label) == expected) }
+    let parser = LocalProgressExtractor()
+    let aside = String(repeating: "A slow afternoon. ", count: 1050)
+    let long = "I started working on Moon Kite (aka Kite). “" + aside
+        + "I finished the whole project.” Finally figured out SQLite while building Kite. Got the recorder working for MOON KITE today."
+    try require(parser.observations(in: long).map(\.kind) == [.started,.learned,.completed])
+    let corrected = "I finished the mural. " + aside + "I learned carving. Actually, I didn't finish the mural."
+    try require(parser.observations(in: corrected).filter { $0.dispute == nil }.map(\.kind) == [.learned])
+    try require(parser.observations(in: aside + "I finished the artwork. Actually, I didn't finish the artwork.")
+        .allSatisfy { $0.dispute != nil })
+    try require(parser.observations(in: String(repeating: "slow day ", count: 2100) + "but i fixed the microphone").count == 1)
+    try require(parser.observations(in: "Couldn't finish the dashboard but I fixed the recording issue.").map(\.kind) == [.attempted,.completed])
+    try require(parser.observations(in: "Portfolio is finally ready.").first?.scope == "inferred.activity")
+    try require(parser.observations(in: "For Project Iris, I fixed the login.").first?.project == "Project Iris")
+    try fixture { _, store in
+        try store.enable()
+        try store.write(1, long, voice: true)
+        let events = try store.all()
+        try require(events.count == 3)
+        for event in events { try require(store.progressEvents(relatedTo: event.id).count == 2) }
+        try require(events.filter { $0.outcome == "component" }.count == 1)
+        try store.write(2, "Finally got the portfolio done.")
+        try store.write(3, "Managed to wrap up the portfolio.")
+        try require(store.all().count == 4)
+        try store.write(4, "I feel like everything is piling up. I felt tired.")
+        let moods = try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 10)
+        try require(moods.contains { $0.labels == ["overwhelmed"] && $0.provenance == .inferred })
+        try require(moods.contains { $0.labels == ["tired"] && $0.provenance == .selfReported })
+    }
+    print("PASS reading, mood provenance, informal work, long text, linked components and repetition")
 }

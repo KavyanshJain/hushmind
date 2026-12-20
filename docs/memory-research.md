@@ -1,5 +1,9 @@
 # Personal memory research register
 
+## Build 15 decision
+
+Extend the native clause grammar and exact name lookup. Keep status fragments tentative and restrict framed project context to its own clause. [Focused fictional checks](development/3.4b-progress.md) exercise specific behavior and do not establish population accuracy. No new models or retrieval stages.
+
 ## Build 14 decision
 
 [Weekly preview results](milestone-3.4a.md) support keeping deterministic selection separate from recognition. Supplied progress passed 14/14 weekly cases. Free text supported only 5/10 intended messages and all 14 expected silences. A narrower surface grammar also drops valid reports. Preserve these misses for the separate language investigation. A new extractor can supply the same revision-linked observations. Evaluate unsupported claims, attribution and abstention separately on fresh data before expanding access. No new inference stack, model evaluation or generative wording was introduced.

@@ -4,6 +4,10 @@ The journal is the historical record. Users can withdraw manual memories and ten
 
 [Schema 8](consent-3.2b.2.md) leaves grants and suppression intact. Automatic feelings, task proposals, completions and progress candidates give no authority to write personal memories. The offline evaluation worker has no role in Memory.
 
+## Build 15 progress limits
+
+Schema 10 continues. Only eligible live input up to 256 KiB enters progress analysis. A cancellable sentence and clause pass carries quotation state and checks later corrections before retaining up to 12 reports through 16 KiB or 48 above that. Individual fragments over 2,048 bytes are skipped. A project frame stays in the literal evidence and applies only to its first clause. Status alone cannot establish personal completion. Disputes still require a unique prior identity across entries. Keep broad suppression where dependency independence is unknown.
+
 ## Weekly preview in Build 14
 
 [3.4A](milestone-3.4a.md) keeps schema 10. Weekly selection is demand-driven. No new work runs on save or launch. Under one store lock and read transaction, use the existing progress period read for the local calendar week, from the first day through the next boundary, end exclusive. Use the caller’s week start and time zone, Gregorian saved day keys and the indexed last 100 permitted observations. Dates without a known occurrence use the report day and omit “this week” in the corresponding claim. Gaps contribute nothing. No FTS fallback or rereading of journal prose.

@@ -51,7 +51,7 @@ struct LocalProgressExtractor: ProgressExtracting {
     private static let attribution = try! NSRegularExpression(pattern:
         #"(?i)\b(?:he|she|they|says?|said|writes?|wrote|texted|reports?|reported|told|asked|friend|cousin|sister|brother|wife|husband|mom|dad|example|character|quote|fiction|story)\b"#)
     private static let quoteMarks = try! NSRegularExpression(pattern: #"["“”‘]|(?<![\p{L}\d])['’](?!\d)|(?<=\p{L})['’](?![\p{L}\d])"#)
-    private static let sentences = try! NSRegularExpression(pattern: #"[^.!?;\n]+[?]?"#)
+    private static let sentences = try! NSRegularExpression(pattern: #"[^.!?;\n]+(?:[.!?]+["”’']|[?])?"#)
     private static let boundaries = try! NSRegularExpression(pattern:
         #"(?i)(?:,\s*|\s+(?:(?:and|but|then|so|and then)\s+)?)(?=(?:i(?:['’]ve|['’]m)?\s+(?:finally |also |just |only )?(?:fixed|built|managed|figured|wrapped|practiced|continued|returned|cancelled|didn['’]t|haven['’]t|started|began|worked|finished|graduated|completed|delivered|passed|learned|learnt|submitted|sent|shipped|paused|resumed|tried|made|got|felt|was|am|think|plan|need|want)\b|maybe\b|actually[ ,]|no,|scratch that|i was wrong))|\s+and\s+(?=(?:fixed|built|figured out|graduated|completed|delivered|finished|learned|passed|submitted|published|shipped|started|resumed|won)\b)"#)
     private static let denial = try! NSRegularExpression(pattern:
@@ -135,37 +135,43 @@ struct LocalProgressExtractor: ProgressExtracting {
 
     func observations(in text: String) -> [ProgressObservation] {
         guard text.utf8.count <= Self.byteLimit, !Task.isCancelled else { return [] }
+        // Keep scanning past the write budget so a late denial can
+        // invalidate an earlier report before anything reaches SQLite.
         let limit = text.utf8.count > 16_384 ? Self.observationLimit : 12
         let storage = text as NSString
         var result = [ProgressObservation]()
-        var quoted = false, reportedSpeech = false, priorAttribution = false
+        var doubleQuoted = false, singleQuoted = false, reportedSpeech = false, priorAttribution = false
         for match in Self.sentences.matches(in: text, range: NSRange(location: 0, length: text.utf16.count)) {
             if Task.isCancelled { return [] }
             let line = storage.substring(with: match.range).trimmingCharacters(in: .whitespacesAndNewlines)
-            let wasQuoted = quoted || reportedSpeech
+            let wasQuoted = doubleQuoted || singleQuoted || reportedSpeech
             let ambiguousSpeaker = priorAttribution
             priorAttribution = Self.attribution.firstMatch(in: line, range: NSRange(location: 0, length: line.utf16.count)) != nil
             reportedSpeech = line.hasSuffix(":") || line.lowercased().hasSuffix(" said")
-            let marks = Self.quoteMarks.numberOfMatches(in: line, range: NSRange(location: 0, length: line.utf16.count))
-            if marks % 2 == 1 { quoted.toggle() }
-            guard !wasQuoted, marks == 0, !line.hasSuffix("?"), !line.isEmpty else { continue }
+            let lineStorage = line as NSString
+            let marks = Self.quoteMarks.matches(in: line, range: NSRange(location: 0, length: lineStorage.length))
+            for mark in marks {
+                if ["\"","“","”"].contains(lineStorage.substring(with: mark.range)) { doubleQuoted.toggle() }
+                else { singleQuoted.toggle() }
+            }
+            guard !wasQuoted, marks.isEmpty, !line.hasSuffix("?"), !line.isEmpty else { continue }
             if Self.nonliteral.firstMatch(in: line, range: NSRange(location: 0, length: line.utf16.count)) != nil {
                 if ReviewAnalysis.retractsReport(line), !result.isEmpty { result.removeLast() }
                 continue
             }
-            if ReviewAnalysis.retractsReport(line), let last = result.last, last.dispute == nil {
+            let range = NSRange(location: 0, length: line.utf16.count)
+            let isDenial = Self.denial.firstMatch(in: line, range: range) != nil
+            if !isDenial, ReviewAnalysis.retractsReport(line), let last = result.last, last.dispute == nil {
                 if !(ReviewAnalysis.deniesOnlyCompletion(line) && [.partial,.started,.activity].contains(last.kind)) {
                     result.removeLast()
                 }
-                if !line.lowercased().hasPrefix("i ") && Self.denial.firstMatch(in: line,
-                    range: NSRange(location: 0, length: line.utf16.count)) == nil { continue }
+                if !line.lowercased().hasPrefix("i ") { continue }
             }
-            let range = NSRange(location: 0, length: line.utf16.count)
-            let isDenial = Self.denial.firstMatch(in: line, range: range) != nil
             let frame = Self.projectFrame.firstMatch(in: line, range: range)
             let edgeStart = frame?.range.length ?? 0
-            let edges = (isDenial ? [] : Self.boundaries.matches(in: line, range: range).map(\.range).filter { $0.location >= edgeStart }) + [NSRange(location: range.length, length: 0)]
-            let lineStorage = line as NSString
+            let search = NSRange(location: edgeStart, length: range.length - edgeStart)
+            var edges = isDenial ? [] : Self.boundaries.matches(in: line, range: search).map(\.range)
+            edges.append(NSRange(location: range.length, length: 0))
             var start = 0, coordinated = false
             for edge in edges {
                 let firstClause = start == 0
@@ -200,7 +206,18 @@ struct LocalProgressExtractor: ProgressExtracting {
                         token.hasPrefix("deliver") ? "delivered" : "completed"
                     let object = (quote as NSString).substring(with: negative.range(at: 2))
                     let identity = "completed|" + action + "|" + object
+                    let pronoun = ["it", "that", "this", "them"].contains(object.lowercased())
+                    if pronoun {
+                        if result.last?.kind == .completed { result.removeLast() }
+                        continue
+                    }
+                    let previousCount = result.count
                     result.removeAll { $0.identity.lowercased() == identity.lowercased() }
+                    if result.count == previousCount, result.last?.kind == .completed,
+                       ReviewAnalysis.retractsReport(line) {
+                        // A rephrased correction can lack an exact key.
+                        result.removeLast()
+                    }
                     if object.count > 2, !ReviewAnalysis.unsafeCompletion(object) {
                         result.append(ProgressObservation(kind: .attempted, quote: quote, project: nil, identity: identity,
                             timing: "reported", repeated: false, dispute: identity))
@@ -220,6 +237,8 @@ struct LocalProgressExtractor: ProgressExtracting {
                        let status = Self.ready.firstMatch(in: quote, range: bounds),
                        Self.veto.firstMatch(in: quote, range: bounds) == nil {
                         let target = (quote as NSString).substring(with: status.range(at: 1))
+                        guard target.range(of: #"(?i)^(?:my|the|project)\b|\b(?:portfolio|website|draft|prototype|report|design|dashboard|app|build|layout|presentation|assignment)$"#,
+                                           options: .regularExpression) != nil else { continue }
                         let project = title(target, kind: .activity, verb: "ready").0
                         result.append(ProgressObservation(kind: .activity, quote: quote, project: project,
                             identity: "activity|ready|" + target, timing: "reported", repeated: false, scope: "inferred.activity"))
@@ -231,11 +250,12 @@ struct LocalProgressExtractor: ProgressExtracting {
                 }
                 if Self.veto.firstMatch(in: quote, range: bounds) != nil { continue }
                 guard var item = parse(body, quote: quote) else { continue }
-                if let context, item.project == nil, item.scope != "life" {
+                if let context, item.scope != "life", item.project == nil {
                     let name = lineStorage.substring(with: context.range(at: 1))
                     if let project = title(name, kind: .activity, verb: "context").0,
                        name.lowercased().hasPrefix("project ") || line.lowercased().hasPrefix("while ") {
                         item.project = project
+                        if item.kind == .completed { item.scope = "component" }
                     }
                 }
                 if diary != nil || (inherits && result.last?.scope.hasPrefix("inferred.") == true) { item.scope = "inferred." + item.scope }
