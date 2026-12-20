@@ -1,0 +1,195 @@
+[
+  {
+    "day": 1,
+    "voice": false,
+    "text": "I made the first working folder for Lantern Atlas this morning. That's the little guide to the town's night bus routes that I've been wanting to make for ages. It feels good to have officially begun.",
+    "events": [{"kind":"started","anchor":"made the first working folder for Lantern Atlas","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 2,
+    "voice": true,
+    "text": "Um, I spent lunch drawing the bus route sketches for Lantern Atlas. Still mulling over whether the blue lines are legible. Then I just sat outside for a bit.",
+    "events": [{"kind":"activity","anchor":"spent lunch drawing the bus route sketches","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 3,
+    "voice": false,
+    "text": "My neighbor has finally passed her driving exam! I'm so pleased for her. I've been cooped up at home with a cold and haven't even opened a project today.",
+    "events": []
+  },
+  {
+    "day": 4,
+    "voice": false,
+    "text": "I put a date in my diary to test Lantern Atlas with some riders next month. Nothing is booked with the riders yet.",
+    "events": [{"kind":"planned","anchor":"put a date in my diary to test Lantern Atlas","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 5,
+    "voice": false,
+    "text": "I can read basic chord symbols now! It took me a while to get the difference between minor and major sorted out. I'm enjoying music again.",
+    "events": [{"kind":"learned","anchor":"can read basic chord symbols now","project":""}]
+  },
+  {
+    "day": 6,
+    "voice": true,
+    "text": "So I got three of the six route panels in Lantern Atlas finished. Halfway there. The remaining three need a bit of work before I call the set done.",
+    "events": [{"kind":"partial","anchor":"got three of the six route panels in Lantern Atlas finished","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 7,
+    "voice": false,
+    "text": "Tried fixing the stuck kitchen window but I couldn't get the frame to move. I had to put the tools away before I got too annoyed.",
+    "events": [{"kind":"attempted","anchor":"Tried fixing the stuck kitchen window","project":""}]
+  },
+  {
+    "day": 8,
+    "voice": false,
+    "text": "I've just sent the completed illustrations for Lantern Almanac to the printer. I can finally cross that off. I also submitted my claim for the broken suitcase.",
+    "events": [
+      {"kind":"completed","anchor":"sent the completed illustrations for Lantern Almanac to the printer","project":"Lantern Almanac"},
+      {"kind":"completed","anchor":"submitted my claim for the broken suitcase","project":""}
+    ]
+  },
+  {
+    "day": 9,
+    "voice": false,
+    "text": "There was a gorgeous storm this evening. I keep thinking I should make something of the way the light looked through the blinds, but I'm happy just having seen it.",
+    "events": []
+  },
+  {
+    "day": 10,
+    "voice": true,
+    "text": "Oh, I went back to my old embroidery sampler after leaving it in the basket since winter. Got the hoop out and actually stitched on it again. That was nice.",
+    "events": [{"kind":"resumed","anchor":"went back to my old embroidery sampler","project":""}]
+  },
+  {
+    "day": 11,
+    "voice": false,
+    "text": "I'm shelving the update for Lantern Almanac. I called the work off today because I can't fit it into the printing budget. The earlier edition can stay as it is.",
+    "events": [{"kind":"cancelled","anchor":"shelving the update for Lantern Almanac","project":"Lantern Almanac"}]
+  },
+  {
+    "day": 12,
+    "voice": false,
+    "text": "All six route panels for Lantern Atlas are done and saved! No more little flags of paper on the wall telling me which stops haven't been drawn.",
+    "events": [{"kind":"completed","anchor":"All six route panels for Lantern Atlas are done and saved","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 13,
+    "voice": true,
+    "text": "I ran a five-kilometer loop without stopping today. First time I've done that. My legs are jelly, and I keep grinning.",
+    "events": [{"kind":"completed","anchor":"ran a five-kilometer loop without stopping","project":""}]
+  },
+  {
+    "day": 14,
+    "voice": false,
+    "text": "The mechanic fixed the squeak in my bicycle while I waited. I listened to a conversation about someone else's gardening plans. It was a quiet afternoon.",
+    "events": []
+  },
+  {
+    "day": 15,
+    "voice": false,
+    "text": "I kicked off River Tones by setting up the first rehearsal today. It's going to be a small piece for three recorders. I also cleared my way through the entire pile of old mail.",
+    "events": [
+      {"kind":"started","anchor":"kicked off River Tones","project":"River Tones"},
+      {"kind":"completed","anchor":"cleared my way through the entire pile of old mail","project":""}
+    ]
+  },
+  {
+    "day": 16,
+    "voice": false,
+    "text": "I spent a couple of hours practicing my finger positions for River Tones. The higher notes sound less scratchy when I don't press so hard.",
+    "events": [{"kind":"activity","anchor":"spent a couple of hours practicing my finger positions","project":"River Tones"}]
+  },
+  {
+    "day": 17,
+    "voice": true,
+    "text": "Guess what, I ran a five-kilometer loop without stopping again, this morning, for the second time. Even if I was slow it still counts for me.",
+    "events": [{"kind":"completed","anchor":"ran a five-kilometer loop without stopping again","project":""}]
+  },
+  {
+    "day": 18,
+    "voice": false,
+    "text": "It was fun to look back at the six finished route panels for Lantern Atlas today. I'm still proud of finishing all six on day twelve. I didn't do any new work on the guide.",
+    "events": [],
+    "repeat": true
+  },
+  {
+    "day": 19,
+    "voice": false,
+    "text": "I didn't finish the sound mix for River Tones today. I never started it. Everyone else sounds like they're in such a rush and I didn't have the energy to join them.",
+    "events": []
+  },
+  {
+    "day": 20,
+    "voice": true,
+    "text": "Right, I had a go at recording the lowest part for River Tones, but the microphone kept cutting out. There isn't a usable recording yet. I'll put the equipment aside for now.",
+    "events": [{"kind":"attempted","anchor":"had a go at recording the lowest part","project":"River Tones"}]
+  },
+  {
+    "day": 21,
+    "voice": false,
+    "text": "I've decided that Saturday morning will be for sorting out my tax receipts. I've penciled in two hours on the calendar. Dinner was toast and peaches.",
+    "events": [{"kind":"planned","anchor":"Saturday morning will be for sorting out my tax receipts","project":""}]
+  },
+  {
+    "day": 22,
+    "voice": false,
+    "text": "I figured out how to tune my recorder against the drone for River Tones. I hadn't understood how beating frequencies work before and I finally got it.",
+    "events": [{"kind":"learned","anchor":"figured out how to tune my recorder against the drone","project":"River Tones"}]
+  },
+  {
+    "day": 23,
+    "voice": false,
+    "text": "No milestones today. My friend is starting a mural and told me she's completed the outline. I like the color she chose. I wish I could paint like that.",
+    "events": []
+  },
+  {
+    "day": 24,
+    "voice": false,
+    "text": "I now have two of the four drawers of the writing desk repainted. I still need to do the other two. At least the old scratches have stopped bothering me.",
+    "events": [{"kind":"partial","anchor":"two of the four drawers of the writing desk repainted","project":""}]
+  },
+  {
+    "day": 25,
+    "voice": true,
+    "text": "Um, tomorrow can be whatever it needs to be. I wanted to take the train somewhere but it's supposed to rain. I feel oddly peaceful about the whole thing.",
+    "events": []
+  },
+  {
+    "day": 26,
+    "voice": false,
+    "text": "After a long break I picked Lantern Atlas up again and started working on the print layout. The bus panels have been ready for a while; now I'm giving some attention to the booklet.",
+    "events": [{"kind":"resumed","anchor":"picked Lantern Atlas up again","project":"Lantern Atlas"}]
+  },
+  {
+    "day": 27,
+    "voice": true,
+    "text": "I called off my pottery stall at the autumn market today. I let the organizer know I won't be going. It was weighing on me so much that I'm relieved.",
+    "events": [{"kind":"cancelled","anchor":"called off my pottery stall at the autumn market","project":""}]
+  },
+  {
+    "day": 28,
+    "voice": false,
+    "text": "That's a wrap for River Tones! I exported the finished track this afternoon. I also got every last drawer of the writing desk painted. Had a lovely cup of tea to celebrate.",
+    "events": [
+      {"kind":"completed","anchor":"exported the finished track","project":"River Tones"},
+      {"kind":"completed","anchor":"got every last drawer of the writing desk painted","project":""}
+    ]
+  },
+  {
+    "day": 29,
+    "voice": false,
+    "text": "I spent the afternoon cataloging the samples I collected for River Tiles. I enjoyed examining the tiny patterns in them.",
+    "events": [{"kind":"activity","anchor":"spent the afternoon cataloging the samples","project":"River Tiles"}]
+  },
+  {
+    "day": 30,
+    "voice": true,
+    "text": "The whole printed booklet for Lantern Atlas is ready and I've handed over the final copies. And I managed to cook dinner for myself every day this week. Feeling much more settled.",
+    "events": [
+      {"kind":"completed","anchor":"handed over the final copies","project":"Lantern Atlas"},
+      {"kind":"completed","anchor":"cook dinner for myself every day this week","project":""}
+    ]
+  }
+]
