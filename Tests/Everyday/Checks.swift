@@ -71,6 +71,32 @@ enum EverydayChecks {
         try check("Remind me tomorrow at noon to enable notifications.")
         try check("Remind me tomorrow at noon to blorp the bowl.", tasks: ["blorp the bowl 2026-12-08 12:00"])
         try check("I thought I'd never get there but I finally delivered the parcel.", done: ["delivered the parcel"])
+        try check("On Friday I have to print the menus, bring the chairs and call Noor.",
+                  tasks: ["print the menus 2026-12-11 00:00","bring the chairs 2026-12-11 00:00","call noor 2026-12-11 00:00"])
+        try check("Tomorrow, I need to pack the camera so we can film.", tasks: ["pack the camera 2026-12-08 00:00"])
+        try check("Before I forget I need to pack the maps though.", tasks: ["pack the maps"])
+        try check("I felt sad about my project, but also hopeful.", moods: ["sad", "hopeful"])
+        try check("I felt nervous about his test but he was happy.", moods: ["nervous"])
+        try check("I am almost halfway through the novel. I got as far as clearing the weeds.",
+                  progress: ["halfway", "clearing"])
+        try check("I painted two of the six chairs.", progress: ["painted"])
+        try check("remind me at seven thirty this evening to charge the battery the old one broke last week",
+                  tasks: ["charge the battery 2026-12-07 19:30!"], voice: true)
+        try check("Remind me at three this morning to check the tap.", tasks: ["check the tap"])
+        try check("Remind me at three this evening to check the tap.", tasks: ["check the tap"])
+        try check("Remind me at six this evening to call Pia or tomorrow at noon.", tasks: ["call pia or tomorrow at noon"])
+        try check("Don't remind me to clean the desk. Remind me tomorrow at noon to wash my car instead.",
+                  tasks: ["wash my car 2026-12-08 12:00!"])
+        try check("If I get a ride remind me at three this afternoon to pack the tent.")
+        try check("Mira told me while I remember I need to buy paint.")
+        try check("I almost finished the repairs. I barely tried to finish the form.")
+        try check("I had a dream that I completed the exam.")
+        let prose = "We made it home. In other news, I feel calmer today."
+        let organized = try LocalEntryAnalyzer().analyze(text: prose, voice: false, created: created, calendar: calendar)
+        precondition(organized.reading == "We made it home.\n\nIn other news, I feel calmer today.")
+        let dictated = try LocalEntryAnalyzer().analyze(text: "i went up the hill we sat in the grass", voice: true,
+                                                        created: created, calendar: calendar)
+        precondition(dictated.reading == "I went up the hill. We sat in the grass.")
         print(checks, "everyday cases,", failures, "failed")
         if failures > 0 { exit(1) }
     }
