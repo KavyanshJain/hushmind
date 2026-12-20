@@ -1,0 +1,18 @@
+PASS supplied 14/14 weekly decisions, calendar boundaries, spring DST, 8 Lab examples
+Natural one-based rows with any progress [1, 2, 3, 4, 5, 6, 8, 9, 15, 16, 17, 19, 20]
+Natural message match [1, 2, 4, 5, 6], missed [3, 7, 8, 9, 10], wrong [], quiet [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], 0/24 tentative tickets
+PASS 12 stale candidate cases, denial, pause/resume, pre-reset edits, broad suppression, tasks, inactive capture
+Simulation history bytes for one presentation 267
+PASS opt-in, quiet hours, neutral text, reopened simulation, week cap, cooldown, dismissal, repeated and new developments
+Fictional save + inline analysis n=110 median=2.728 ms p95=3.392 ms
+Existing period n=60 median=0.638 ms p95=0.731 ms
+Weekly including selection n=60 median=5.427 ms p95=5.861 ms
+SQLite page delta 0, sampled process footprint increase 8290328 bytes
+Two milestones You graduated this week and delivered your first paid project.
+Plans put on hold quiet
+Picking something up again You got back to painting after a long break this week.
+A difficult week You tried to finish your portfolio. You also fixed the rendering issue.
+Partway through A step worth noticing this week — you finished half of the illustrations.
+Learning You learned how to tune your guitar this week.
+Already shared quiet
+A correction quiet

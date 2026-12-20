@@ -1,0 +1,7 @@
+Entries: 50000; text bytes: 580–591 per version; original and editable copies equal
+Seed: 3249.44 ms; search: backend | cafe cedar | aaj badiya | astron | fictional entry | river draft | journalcase043217 | zzmissing
+SQLite file: 145104896 bytes
+Open plus first timeline page, fresh SQLite connection, OS cache available: n=12, p50 0.69 ms, p95 0.88 ms, max 0.88 ms
+First search, fresh SQLite connection: n=12, p50 0.49 ms, p95 1.80 ms, max 1.80 ms
+Search, warm connection: n=960, p50 0.38 ms, p95 1.56 ms, max 1.69 ms
+Second timeline page, warm connection: n=120, p50 0.05 ms, p95 0.06 ms, max 0.08 ms

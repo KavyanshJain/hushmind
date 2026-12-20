@@ -1,0 +1,126 @@
+{
+  "final-automatic": [
+    {
+      "durable_automatic_processing": "passed",
+      "exclusion_and_reset": "passed",
+      "fictional_week_only": "passed",
+      "first_rows_ms": "612.4",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "626.7",
+      "mixed_case_project_and_tentative_period": "passed",
+      "phase": "automaticCheck",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "two_related_written_and_one_voice_observation": "passed",
+      "vault_ready_ms": "592.6",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    {
+      "durable_automatic_processing": "passed",
+      "fictional_week_only": "passed",
+      "first_rows_ms": "562.4",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "585.3",
+      "mixed_case_project_and_tentative_period": "passed",
+      "phase": "automaticReopen",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "two_related_written_and_one_voice_observation": "passed",
+      "vault_ready_ms": "541.4",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    {
+      "first_rows_ms": "1881.9",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1903.1",
+      "phase": "automaticSeed",
+      "result": "passed",
+      "typed_and_voice_queued": "passed",
+      "vault_ready_ms": "1853.4"
+    }
+  ],
+  "final-memory": [
+    {
+      "first_rows_ms": "1973.5",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "1993.3",
+      "memory_ui": "passed",
+      "phase": "memory",
+      "result": "passed",
+      "vault_ready_ms": "1928.4"
+    },
+    {
+      "first_rows_ms": "550.7",
+      "global_shortcut_registered": "false",
+      "isolated_storage_notifications_shortcut": "passed",
+      "launch_to_rows_and_recorder_ms": "572.3",
+      "memory_ui": "passed",
+      "phase": "memoryReopen",
+      "result": "passed",
+      "vault_ready_ms": "533.9"
+    }
+  ],
+  "launch": [
+    {
+      "first_rows_ms": "1911.3",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "1926.6",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "1868.7"
+    },
+    {
+      "first_rows_ms": "594.3",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "613.7",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "551.8"
+    },
+    {
+      "first_rows_ms": "622.9",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "641.2",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "578.4"
+    },
+    {
+      "first_rows_ms": "589.1",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "611.4",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "545.7"
+    },
+    {
+      "first_rows_ms": "604.0",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "619.2",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "558.2"
+    },
+    {
+      "first_rows_ms": "598.4",
+      "fixture_query": "passed",
+      "global_shortcut_registered": "false",
+      "launch_to_rows_and_recorder_ms": "617.9",
+      "phase": "scale",
+      "result": "passed",
+      "vault_ready_ms": "554.7"
+    }
+  ]
+}

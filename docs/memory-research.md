@@ -1,5 +1,9 @@
 # Personal memory research register
 
+## Build 14 decision
+
+[Weekly preview results](milestone-3.4a.md) support keeping deterministic selection separate from recognition. Supplied progress passed 14/14 weekly cases. Free text supported only 5/10 intended messages and all 14 expected silences. A narrower surface grammar also drops valid reports. Preserve these misses for the separate language investigation. A new extractor can supply the same revision-linked observations. Evaluate unsupported claims, attribution and abstention separately on fresh data before expanding access. No new inference stack, model evaluation or generative wording was introduced.
+
 ## Build 13 decision
 
 The [contextual experiment](milestone-3.3b.md) tests local clause guards, precise name normalization, explicit aliases and independent deletion dependencies within the existing SQLite design. Keep the targeted safety fixes. Treat the title resolver as experimental. On the old exposed set it recovered 16 of 32 pairs. The blind four-history run recovered none of 172. The exposed diary-fragment change recovered three with two additional unsupported links. Conditional pair scoring isolates missed associations among extracted endpoints. No evidence justifies recency defaults, automatic encouragement, embedding infrastructure or narrower suppression based solely on lexical distance. Preserve the initial failure alongside the exposed follow-up.

@@ -1,0 +1,23 @@
+PASS v4 atomicity after failure and process death
+PASS v4 populated upgrade, update rollback, resume, confirmation and legacy NULL timestamps
+PASS audio expiry, negative correction, stale revisions, changed input and byte-exact evidence
+PASS multi-source dependency invalidation, policy changes, blocked terms, deletion and pause
+PASS five stale commits and pre-input exclusion
+PASS all four removal decisions after rebuild and old paraphrase quarantine
+PASS atomic reset rollback, FTS consistency and subsequent indexed deletion
+PASS epoch cutoff, delayed transcription, staged capture, imports, stale work and preserved journal data
+PASS validity, duplicate names, goal changes, creation, rescheduling, marking done and cancellation
+PASS SQLite, FTS5 and foreign key integrity
+PASS initial activation, delayed audio, clock changes, explicit evidence, pause, revoke and reset
+PASS unrelated work, uncertain paraphrases, exact replay, stale approvals and prior cutoffs
+PASS v5 atomicity after failure and process death
+PASS populated v5 migration, history re-consent, legacy cutoff, decisions and reopen
+PASS v6 atomicity after failure and process death
+PASS populated v6 upgrade, historical revocation, live evidence, manual links, leases and no backfill
+PASS existing grants across pause and disable, deferred drafts, recordings, transcription, reopen and reset
+PASS v7 atomicity after failure and process death
+PASS populated v7 upgrade, consent, decisions, alert repair, native gate, Moodlet provenance and reopen
+PASS v8 atomicity after failure and process death
+PASS populated Build 11, preserved policy, manual records, tasks, feelings, pending work and no backfill
+PASS v9 atomicity after failure and process death
+PASS Build 12 migration, exact legacy links, manual memory, policy, pending job, reset and FKs

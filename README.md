@@ -1,10 +1,10 @@
-# Hushmind Lab for Mac · 3.3B experiment
+# Hushmind Lab for Mac · 3.4A experiment
 
 Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. Capture a thought without a title or category. Save and leave. Local rules prepare a reading copy, add clear tasks and show supported feelings in Moodlets. The release app in this workspace includes the multilingual speech model.
 
 ## Launch
 
-This checkout builds **Hushmind Lab 0.3.3 (13)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
+This checkout builds **Hushmind Lab 0.3.4 (14)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
 
 ```sh
 open ".build/Experiments/3.2A/Hushmind Lab.app"
@@ -45,6 +45,10 @@ open ".build/Experiments/3.2A/Hushmind Lab.app"
 ```
 
 After adding or removing source files, regenerate the Xcode project with `xcodegen generate`. The supplied build is ad-hoc signed for personal use on this Mac. Public distribution and notarization are later milestones.
+
+## Weekly preview
+
+Open Memory and choose the calendar button, **Weekly preview**. Use Previous and Next or the arrow keys to browse eight fixed fictional examples. Some weeks intentionally have no message. The sheet never reads journal entries or changes preferences. No encouragement is scheduled. See the [Build 14 evaluation](docs/milestone-3.4a.md).
 
 ## Lab verification
 

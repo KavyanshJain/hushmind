@@ -1,0 +1,9 @@
+PASS four unrelated tails, 15 negative cases in both pipelines, real qualifications and partial work
+PASS 15/15 named pairs across five casing and speech histories
+PASS alias collision, block, edit, six ambiguity probes, broad fallback cleared 9 other tentative reports
+PASS repeated denial dependencies and confirmation authority
+PASS seven-day internal selection, four progress reports, one pause, zero confirmed, bounded dates and pause
+PASS structured 4 events, 6 unordered pairs, 1 duplicate and cascading removal
+PASS blocked capture, pause, exclusion, deletion, failed write rollback and retry
+PASS month, chronology, 2 achievements, 2 distinct trail days, correction, forgetting, exclusion, reset, stale jobs
+PASS two reopens and exactly one post-reset event
