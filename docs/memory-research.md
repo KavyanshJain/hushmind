@@ -1,5 +1,9 @@
 # Personal memory research register
 
+## Build 13 decision
+
+The [contextual experiment](milestone-3.3b.md) tests local clause guards, precise name normalization, explicit aliases and independent deletion dependencies within the existing SQLite design. Keep the targeted safety fixes. Treat the title resolver as experimental. On the old exposed set it recovered 16 of 32 pairs. The blind four-history run recovered none of 172. The exposed diary-fragment change recovered three with two additional unsupported links. Conditional pair scoring isolates missed associations among extracted endpoints. No evidence justifies recency defaults, automatic encouragement, embedding infrastructure or narrower suppression based solely on lexical distance. Preserve the initial failure alongside the exposed follow-up.
+
 ## Build 12 decision
 
 [3.3A](milestone-3.3a.md) separates encoding from retrieval of linked records, following the operation-level and temporal evaluation principles below. The SQLite experiment limits relationships to exact, permission-checked project membership. Supplied labels gave 32/32 pairs. Free text gave 0/32 on first exposure and 3/32 after rule changes. Retain the indexed storage experiment. Reject any assumption that perfect supplied labels establish reliable extraction, person identity or encouragement readiness. No ranking boost, embeddings, new model or external service.

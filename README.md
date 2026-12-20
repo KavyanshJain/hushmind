@@ -1,10 +1,10 @@
-# Hushmind Lab for Mac · 3.3A experiment
+# Hushmind Lab for Mac · 3.3B experiment
 
 Hushmind is a private voice and written journal for Apple silicon Macs running macOS 26 or later. Capture a thought without a title or category. Save and leave. Local rules prepare a reading copy, add clear tasks and show supported feelings in Moodlets. The release app in this workspace includes the multilingual speech model.
 
 ## Launch
 
-This checkout builds **Hushmind Lab 0.3.3 (12)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
+This checkout builds **Hushmind Lab 0.3.3 (13)**. Launch it from the experimental worktree. Use fictional entries for testing. Keep the stable journal in its own app. The two apps can remain installed side by side.
 
 ```sh
 open ".build/Experiments/3.2A/Hushmind Lab.app"
@@ -50,13 +50,13 @@ After adding or removing source files, regenerate the Xcode project with `xcodeg
 
 [Build 11 reliability report](docs/milestone-3.2b.3.1.md) · [Build 10 report](docs/milestone-3.2b.3.md) · [Reading samples](docs/benchmarks/3.2b.3/examples.md)
 
-Automatic tasks and moods can miss details in longer speech. Check important reminders in Tasks. The [Build 12 report](docs/milestone-3.3a.md) explains missing events, tentative project links and broad suppression. Upgrading the Lab vault to schema 9 prevents reopening it with Build 11.
+Automatic tasks and moods can miss details in longer speech. Check important reminders in Tasks. The [Build 13 report](docs/milestone-3.3b.md) explains project naming, missing links, corrections and broad suppression. Schema 10 is a forward-only Lab upgrade. Build 12 cannot reopen it.
 
 [3.2B.1 delivery and native captures](docs/milestone-3.2b.1.md) · [Active roadmap](docs/roadmap.md) · [Entry analysis](docs/review-analysis.md)
 
 Ad-hoc rebuilds can change Keychain access. Retain the matching prior signed build for an existing Lab vault. If access is denied, preserve the vault and key. Do not recreate either. Use fresh isolated QA suites for cross-build tests.
 
-[Code map](docs/CODEBASE_MAP.md) · [Architecture](docs/memory-architecture.md) · [Research register](docs/memory-research.md) · [Evaluation](docs/memory-evaluation.md) · [Benchmarks](docs/benchmarks/memory-3.2a.md) · [Engineering log](docs/development/3.3a-progress.md)
+[Code map](docs/CODEBASE_MAP.md) · [Architecture](docs/memory-architecture.md) · [Research register](docs/memory-research.md) · [Evaluation](docs/memory-evaluation.md) · [Benchmarks](docs/benchmarks/memory-3.2a.md) · [Engineering log](docs/development/3.3b-progress.md)
 
 ## Guides and earlier stable records
 

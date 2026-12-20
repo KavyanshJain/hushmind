@@ -18,6 +18,10 @@ Personal memory permission is separate from routine journal processing. A histor
 
 On correction, deletion, rejection or forgetting, older automatic suggestions are restricted. Only explicitly reviewed, unrelated pending work can be kept at that decision. A new paraphrase can still evade wording filters. Build 12 only considers new eligible journal analysis jobs. Turning on history never scans the journal. Pausing, disabling or changing history invalidates outstanding progress permissions. No progress recognition runs on older builds’ entries. Editing, correcting or deleting a source can remove its linked records. Broad suppression clears all unconfirmed progress, including unrelated observations. The existing optional keep-list applies to eligible whole-entry quote work. No progress notifications are sent. A reset deletes saved personal memories and links while keeping journal content and restrictions. Read the [grant rules](consent-3.2b.1.md) before switching history on.
 
+## Build 13 project context
+
+The enabled journal can use current, permitted introductions and explicit aliases when associating progress. A source edit, exclusion or block can change the associations. A precise negative report can withhold a matching tentative event from internal progress queries. Confirmed wording remains under the writer’s control. The development Memory page still manages individual records. No automatic report authorizes encouragement. Changing a project name, date or source ID does not prove independence from a forgotten topic. The broad suppression fallback remains in force.
+
 ## Automatic entry processing and notifications
 
 Local rules run on new journal text after save or transcription. Quotes, readings, inferred labels, tasks and the analysis queue stay in the vault. Exclusion cancels queued analysis, removes linked memories, inferred labels and untouched automatic tasks, and hides confirmed feelings. Manually changed tasks remain under user control. Deleting the source cascades to linked tasks. Transcripts and written text survive audio removal.

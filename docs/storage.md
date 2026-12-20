@@ -2,7 +2,13 @@
 
 Hushmind opens one SQLite connection after its encrypted APFS vault is mounted. The database, its WAL and shared-memory sidecar, the `Staging` directory, and committed `Audio` files live inside that mount. SQLite uses in-memory temporary storage for queries. The timeline and search read SQLite without opening recordings or loading the speech model. The protection of journal files at rest depends on the encrypted vault being sealed.
 
-## Lab schema 9
+## Lab schema 10
+
+The contextual upgrade extends memory_progress with a normalized name, an optional explicit alias, an introduction flag and scope. The original kind constraint stays intact. A pause stores activity plus paused scope. An inferred fragment has an inferred scope prefix. Legacy observations keep their earlier labels and links without a new pass over journal text. The new indexes support project, introduction and alias queries. progress_disputes links an earlier observation to an exact denial revision. Deletion cascades or revision and exclusion triggers invalidate dependencies. The permitted views apply the current restrictions at read time. See [Build 13](milestone-3.3b.md).
+
+The populated v9 seed compiles 6303ffb. Denial of the v10 marker and process death at the marker both preserve the pre-upgrade snapshot. Successful retry verifies legacy relationships, a manual note, policy, a pending ordinary job, reset and foreign keys. Rollback is transactional during migration. After successful upgrade a Build 12 application cannot open schema 10.
+
+## Earlier schema 9
 
 [Build 12](milestone-3.3a.md) adds a protected progress consent stamp to entries, a child table of memory records, indexes for event day, project, introductions and identity, and permission-filtered views. No journal rewrite or history scan. The schema marker advances last in the same transaction as earlier upgrades. Existing queued analyses can finish ordinary work without generating progress. The populated Build 11 fixture is compiled from c33060e. Tests/MemoryIntegrity/run.sh checks authorization failure, abrupt writer exit and retry for v4 through v8. Earlier Lab binaries cannot open v9.
 

@@ -9,8 +9,8 @@ Record or write freely, save and leave. The journal keeps the writer’s own wor
 | 3.2B.3 | [Everyday journal understanding](milestone-3.2b.3.md) in Lab build 10. Lightweight reading, tasks and explicit reminders, Moodlets and source-linked activity signals. |
 | 3.2B.3.1 | [Reliability maintenance](milestone-3.2b.3.1.md) in Lab build 11. Check conversational withdrawals, event evidence and independent validation. |
 | 3.3A | [Build 12 foundation](milestone-3.3a.md) adds opt-in local observations and exact project links. Ordinary save, corrections, suppression and reset remain independent of recognition quality. |
-| 3.3B | Pending a separate decision. Natural phrasing, repeat identity and project attribution remain weak. Establish fresh independent evidence before relying on these interpretations. |
-| 3.4 | Meaningful, emotionally appropriate encouragement and occasional weekly notifications. Avoid repetition. |
+| 3.3B | [Build 13 contextual recognition](milestone-3.3b.md). Single-word titles, local corrections and internal period selection. Independent extraction and association targets missed. |
+| 3.4 | Future decision on encouragement. Keep delivery off. Current evidence is insufficient for relying on automatic progress or unresolved work. |
 | 3.5 | Final integration. Move memory management from the temporary development sidebar to Settings and simplify background operation. |
 | 4 | Natural Romanized Hinglish. |
 | 5 | UI and UX overhaul and personal beta. |
