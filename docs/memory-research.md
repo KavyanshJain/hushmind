@@ -1,5 +1,9 @@
 # Personal memory research register
 
+## Build 16 decision
+
+Reuse the bounded weekly selector with a stricter direct-report gate and vault-backed history. Keep broad suppression for corrections and forgetting. Distinct source IDs cannot rule out paraphrases or shared subjects. See [focused checks](development/3.5-progress.md).
+
 ## Build 15 decision
 
 Extend the native clause grammar and exact name lookup. Keep status fragments tentative and restrict framed project context to its own clause. [Focused fictional checks](development/3.4b-progress.md) exercise specific behavior and do not establish population accuracy. No new models or retrieval stages.

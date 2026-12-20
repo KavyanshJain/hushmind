@@ -242,7 +242,7 @@ import UserNotifications
 /// Locates test controls for local AppKit event delivery without global accessibility permission.
 struct ReviewControlAnchor: NSViewRepresentable {
     let identifier: String
-    static let isEnabled = ["reviewPictures", "moodPictures", "moodLoad", "memory", "memoryReopen"].contains(
+    static let isEnabled = ["automaticCheck", "reviewPictures", "moodPictures", "moodLoad", "memory", "memoryReopen"].contains(
         ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"] ?? ""
     )
     private static var views: [String: NSHashTable<NSView>] = [:]

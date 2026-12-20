@@ -7,6 +7,9 @@ struct PreferencesView: View {
     @EnvironmentObject private var theme: JournalTheme
     @Environment(\.colorScheme) private var scheme
     @State private var customDays = ""
+    @State private var managing = false
+    @FocusState private var memoryFocus: JournalSearchField?
+    @Environment(\.openWindow) private var openWindow
     @State private var showClear = false
 
     private var palette: JournalPalette { theme.palette(scheme) }
@@ -26,21 +29,20 @@ struct PreferencesView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 settingsSection("Appearance", symbol: "circle.lefthalf.filled") { appearanceControls }
+                #if HUSHMIND_LAB
+                settingsSection("Personal memory", symbol: "lock.shield") {
+                    Text("Choose what Hushmind can remember on this Mac. You can pause memory, correct details or forget them at any time.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                    Button("Manage Memory and Privacy…") { managing = true }
+                        .disabled(!session.ready)
+                        .journalControl("settings.memory")
+                    WeeklySettings(weekly: session.reminders.weekly)
+                        .disabled(!session.ready)
+                }
+                #endif
                 settingsSection("Local Speech", symbol: "waveform") { speechControls }
                 settingsSection("Notifications", symbol: "bell") { DailyReminderSettings() }
                 settingsSection("Recording Retention", symbol: "externaldrive") { retentionControls }
-                #if HUSHMIND_LAB
-                settingsSection("Local analysis", symbol: "text.magnifyingglass") {
-                    DisclosureGroup("How this build reads entries") {
-                        Text("Built-in rules organise entries and find tasks and feelings on this Mac. Whisper handles voice notes. The experimental Gemma and Granite files are separate research assets. This app never loads them.")
-                            .font(.callout)
-                            .foregroundStyle(palette.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 5)
-                    }
-                }
-                #endif
-
                 if let message = session.message, !message.isEmpty {
                     Label(message, systemImage: "info.circle")
                         .font(.system(size: 12))
@@ -59,6 +61,33 @@ struct PreferencesView: View {
         .background(palette.paper)
         .tint(palette.accent)
         .preferredColorScheme(theme.colorScheme)
+        #if HUSHMIND_LAB
+        .sheet(isPresented: $managing) {
+            VStack(spacing: 0) {
+                MemoryView(center: session.memory, searchFocus: $memoryFocus, openSource: { id, quote in
+                    Task {
+                        guard let entry = await session.entry(id: id), entry.text.utf8.elementsEqual(quote.utf8) else { return }
+                        managing = false
+                        session.reminders.requestedSourceQuote = quote
+                        session.reminders.requestedSource = id
+                        openWindow(id: "journal")
+                    }
+                }, didExcludeSource: {
+                    session.moods.reload()
+                    session.refresh()
+                    Task { await session.reminders.refresh() }
+                })
+                HStack {
+                    Button("Find Memory") { memoryFocus = .memory }.keyboardShortcut("f")
+                    Spacer()
+                    Button("Done") { managing = false }.keyboardShortcut(.cancelAction)
+                        .journalControl("settings.memory.done")
+                }.padding([.horizontal, .bottom], 20)
+            }
+            .frame(width: 770, height: 550)
+            .foregroundStyle(palette.ink).background(palette.paper).tint(palette.accent)
+        }
+        #endif
         .confirmationDialog("Clear all recordings?", isPresented: $showClear) {
             Button("Clear All Recordings", role: .destructive) { session.clearRecordings() }
         } message: {
@@ -232,3 +261,29 @@ struct PreferencesView: View {
         customDays = ""
     }
 }
+
+#if HUSHMIND_LAB
+private struct WeeklySettings: View {
+    @ObservedObject var weekly: WeeklyCenter
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("Weekly encouragement", isOn: Binding(get: { weekly.options.enabled }, set: {
+                weekly.configure(WeeklyOptions(enabled: $0))
+            }))
+            .journalControl("settings.weekly")
+            Text("With automatic memory on, Hushmind can send one private check-in near the end of the week, between 9 am and 9 pm while running. Open the notification to see progress you’ve confirmed.")
+            if weekly.options.enabled {
+                Toggle("Also include clear accomplishments I wrote or recorded", isOn: Binding(
+                    get: { weekly.options.reports },
+                    set: { weekly.configure(WeeklyOptions(enabled: true, reports: $0)) }
+                ))
+                Text("These can appear without review and stay unconfirmed. Hushmind skips weeks without eligible progress.")
+            }
+            if let message = weekly.notice { Text(message) }
+        }
+        .font(.callout).fixedSize(horizontal: false, vertical: true)
+        .disabled(weekly.saving)
+    }
+}
+#endif

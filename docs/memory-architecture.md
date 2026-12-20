@@ -1,8 +1,14 @@
 # Personal memory in Hushmind Lab
 
-The journal is the historical record. Users can withdraw manual memories and tentative observations without editing the journal. The [v7 grant rules](consent-3.2b.1.md) extend the [previous suppression controls](consent-3.2a.1.md). Ordinary [entry analysis](review-analysis.md) works independently of the optional progress stage. Memory remains visible for development until 3.5. This design runs on one Mac without an inference service. The stable app does not read this schema.
+The journal is the historical record. Users can withdraw manual memories and tentative observations without editing the journal. The [v7 grant rules](consent-3.2b.1.md) extend the [previous suppression controls](consent-3.2a.1.md). Ordinary [entry analysis](review-analysis.md) works independently of the optional progress stage. Manage memory in Settings → Personal memory → Manage Memory and Privacy. This design runs on one Mac without an inference service. The stable app does not read this schema.
 
 [Schema 8](consent-3.2b.2.md) leaves grants and suppression intact. Automatic feelings, task proposals, completions and progress candidates give no authority to write personal memories. The offline evaluation worker has no role in Memory.
+
+## Build 16 weekly delivery
+
+Two opt-ins default off. Confirmed progress can qualify with weekly encouragement enabled. Including literal first-person reports requires separate consent. Inferred fragments alone never qualify. A single optional weekly_state row inside the encrypted journal stores preferences, novelty fingerprints and one revision-bound ticket. No separate key or historical scan. Reset deletes the row. A transaction reserves the opportunity before delivery, so failure can cost a week. A generic notification carries a random token. Opening it requires current permission, the same local week, policy, sources and eligible selection. Pending analysis defers disclosure. Changes invalidate stale tickets and remove only weekly requests.
+
+Checks run on launch, activation, wake, time-zone and day changes, relevant writes and a morning timer. New requests are immediate during 09:00–21:00 local time on the final three calendar days of the week. No agent runs after quit. Reopening or waking can catch the remaining window. Expired weeks are skipped. macOS Focus, sleep and user settings can delay or suppress banners.
 
 ## Build 15 progress limits
 

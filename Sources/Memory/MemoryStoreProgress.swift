@@ -33,7 +33,7 @@ struct LocalProgressExtractor: ProgressExtracting {
     static let byteLimit = 262_144
     static let observationLimit = 48
     private static let resultForm = try! NSRegularExpression(pattern:
-        #"(?i)^got (.{1,120}?) (done|working|running)(?= (?:for|on|in|today|yesterday|again)\b|$)"#)
+        #"(?i)^got (.{1,120}?) (done|working|running)(?: at last| finally)?(?= (?:for|on|in|today|yesterday|again)\b|$)"#)
     private static let projectFrame = try! NSRegularExpression(pattern:
         #"(?i)^(?:on|for|back on|while (?:building|developing|working on)) ((?:project )?[\p{L}\d-]+(?: [\p{L}\d-]+){0,2}),\s+(?=i\b)"#)
     private static let ready = try! NSRegularExpression(pattern:

@@ -205,7 +205,57 @@ func boundaries() throws {
         try natural()
         try boundaries()
         try novelty()
-        try measure()
+        try personalWeek()
+        if !CommandLine.arguments.contains("focused") { try measure() }
         for e in FictionalWeek.examples { print(e.name, e.message ?? "quiet") }
     }
+}
+
+func personalWeek() throws {
+    for action in ["pause","off","block","exclude","delete","edit","forget","correct","reset","deny","permission","opt-out"] {
+        try fixture { store, root in
+            try store.enable()
+            let id = try store.report(6, "I finished my scarf.")
+            try check(store.weeklyUpdate(at: day(10), calendar: utc, allowed: true).token == nil)
+            try store.setWeekly(WeeklyOptions(enabled: true))
+            try check(store.weeklyUpdate(at: day(10), calendar: utc, allowed: true).token == nil)
+            if action == "correct" { try store.confirm() }
+            else { try store.setWeekly(WeeklyOptions(enabled: true, reports: true)) }
+            try check(store.weeklyUpdate(at: day(10).addingTimeInterval(-21600), calendar: utc, allowed: true).token == nil)
+            let claim = try store.weeklyUpdate(at: day(10), calendar: utc, allowed: true)
+            try check(claim.send && claim.token != nil && claim.reflection == nil)
+            let reopened = try JournalStore(root: root)
+            try check(reopened.weeklyUpdate(at: day(10), calendar: utc, allowed: true, opening: UUID()).reflection == nil)
+            try reopened.saveText(id: UUID(), text: "Just another day.")
+            try check(reopened.weeklyUpdate(at: day(10), calendar: utc, allowed: true, opening: claim.token).deferred)
+            try check(reopened.processAnalysis(reopened.nextAnalysis()!))
+            let opened = try reopened.weeklyUpdate(at: day(10), calendar: utc, allowed: true, opening: claim.token)
+            try check(!opened.send && opened.reflection == "You finished your scarf.")
+            switch action {
+            case "pause": try store.enable(paused: true)
+            case "off": try store.enable(false)
+            case "block": try store.applyMemory(.block("scarf"))
+            case "exclude": try store.applyMemory(.exclude(id))
+            case "delete": try store.delete(id: id)
+            case "edit": try store.update(id: id, text: "I tried to knit.")
+            case "forget": try store.applyMemory(.remove(store.recent(), reason: .forget))
+            case "correct": try store.applyMemory(.revise(store.recent(), text: "Only the border", edit: .correct))
+            case "reset": try store.applyMemory(.reset)
+            case "deny": try store.report(7, "I didn't finish my scarf.")
+            case "opt-out": try store.setWeekly(WeeklyOptions())
+            default: break
+            }
+            try check(reopened.weeklyUpdate(at: day(10), calendar: utc, allowed: action != "permission", opening: claim.token).reflection == nil)
+            try check(reopened.weeklyUpdate(at: day(10), calendar: utc, allowed: true).token == nil)
+        }
+    }
+    try fixture { store, _ in
+        try store.enable()
+        try store.report(6, "I started Firefly.")
+        try store.report(7, "Long day. Got the landing page for Firefly done at last.")
+        try check(store.progressEvents().contains { $0.kind == .completed && $0.inferred && $0.project != nil })
+        try store.setWeekly(WeeklyOptions(enabled: true, reports: true))
+        try check(store.weeklyUpdate(at: day(10), calendar: utc, allowed: true).token == nil)
+    }
+    print("PASS vault ledger, reopen, consent, stale taps and tentative completion")
 }

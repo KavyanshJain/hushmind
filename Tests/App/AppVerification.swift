@@ -2,6 +2,7 @@
 import AppKit
 import SQLite3
 import AVFoundation
+import UserNotifications
 import Foundation
 
 /// Runs only in an explicitly instrumented build with a separate bundle identifier and vault.
@@ -66,6 +67,13 @@ enum AppVerification {
                     let imagined = "I finished the project in my head, but I haven't even started it yet."
                     let milestone = "I finally graduated!"
                     let ramble = "i walked down to the lake i saw two ducks anyway i went home"
+                    guard try store.memorySettings().blockedTerms.contains("reserved phrase"),
+                          try store.reminderState().tasks.contains(where: { $0.title == "Check the lamps" }),
+                          try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)
+                            .contains(where: { $0.note == "A fictional day." }),
+                          s.entries.contains(where: { $0.original == "An afternoon at the lighthouse." })
+                    else { throw Failure("Build 15 preservation") }
+                    metrics["build15_upgrade"] = "passed"
                     if phase == "automaticSeed" {
                         try store.applyMemory(.permissions(enabled: true, epoch: store.memorySettings().epoch))
                         let project = UUID(), skill = UUID()
@@ -148,10 +156,41 @@ enum AppVerification {
                         metrics["mixed_case_project_and_tentative_period"] = "passed"
                         metrics["two_related_written_and_one_voice_observation"] = "passed"
                         if phase == "automaticCheck" {
+                            let permissions = await UNUserNotificationCenter.current().notificationSettings()
+                            metrics["qa_notification_authorized"] = String(permissions.authorizationStatus == .authorized && permissions.alertSetting == .enabled)
+                            try await ReviewPictures.absent("journal.page.memory")
+                            try await ReviewPictures.press("journal.settings")
+                            try await ReviewPictures.captureBoth("memory-settings", showing: "settings.weekly", theme: theme, folder: folder)
+                            try await ReviewPictures.press("settings.memory")
+                            try await ReviewPictures.captureBoth("memory-manager", showing: "memory.heading", theme: theme, folder: folder)
+                            try await ReviewPictures.key(3, text: "f", at: "memory.search", flags: .command)
+                            try await ReviewPictures.press("memory.privacy")
+                            try await ReviewPictures.require("memory.privacyHeading")
+                            try await ReviewPictures.press("memory.privacyDone")
+                            try await ReviewPictures.absent("memory.privacyDone")
+                            try await ReviewPictures.press("settings.memory.done")
+                            try await ReviewPictures.absent("memory.heading")
+                            metrics["settings_and_memory"] = "passed"
                             try store.applyMemory(.exclude(project.source))
                             guard try store.progressEvents(relatedTo: project.id).isEmpty,
                                   try store.progressEvents().count == 2 else { throw Failure("stale project link") }
+                            let testID = UUID()
+                            guard await s.saveText("I finished my scarf.", id: testID, capture: s.beginCapture(testID))
+                            else { throw Failure("weekly fixture") }
+                            try await until { (try? store.nextAnalysis()) == nil }
+                            var calendar = Calendar.current
+                            calendar.firstWeekday = (calendar.component(.weekday, from: noon) + 2) % 7 + 1
+                            let checkIn = calendar.date(byAdding: .day, value: 1, to: noon)!
+                            try store.setWeekly(WeeklyOptions(enabled: true, reports: true))
+                            let claim = try store.weeklyUpdate(at: checkIn, calendar: calendar, allowed: true)
+                            guard claim.send, let token = claim.token,
+                                  try store.weeklyUpdate(at: checkIn, calendar: calendar, allowed: true, opening: token)
+                                    .reflection?.contains("finished your scarf") == true
+                            else { throw Failure("weekly selection in vault") }
+                            metrics["weekly_simulated_time_and_permission"] = "passed"
                             try store.applyMemory(.reset)
+                            guard try !store.weeklyUpdate(at: checkIn, calendar: calendar, allowed: true, opening: token).options.enabled
+                            else { throw Failure("weekly reset") }
                             guard try store.fictionalWeek(at: noon, calendar: .current) == nil,
                                   try store.progressEvents().isEmpty,
                                   try store.entry(id: voice.id)?.original == voice.original,

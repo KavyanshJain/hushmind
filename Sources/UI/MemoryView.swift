@@ -5,7 +5,7 @@ private extension PersonalMemory {
     var authorship: String {
         if lastEdit == .edit { return corrected ? "Updated after your correction" : "Updated by you" }
         if corrected { return "Corrected by you" }
-        return confirmed ? "Confirmed by you" : "Awaiting confirmation"
+        return confirmed ? "Confirmed by you" : "Suggested"
     }
 
     var periodLabel: String? {
@@ -16,6 +16,7 @@ private extension PersonalMemory {
     }
 }
 
+#if HUSHMIND_QA
 private struct FictionalWeeklySheet: View {
     let palette: JournalPalette
     @Environment(\.dismiss) private var dismiss
@@ -56,6 +57,8 @@ private struct FictionalWeeklySheet: View {
         .padding(24).frame(width: 480).foregroundStyle(palette.ink).background(palette.paper)
     }
 }
+
+#endif
 
 struct MemoryView: View {
     @ObservedObject var center: MemoryCenter
@@ -112,7 +115,9 @@ struct MemoryView: View {
         .sheet(item: $editor) { draft in
             MemoryEditor(center: center, draft: draft, palette: palette)
         }
+        #if HUSHMIND_QA
         .sheet(isPresented: $showWeekly) { FictionalWeeklySheet(palette: palette) }
+        #endif
         .sheet(isPresented: $showPrivacy) { MemoryPrivacy(center: center, palette: palette) }
         .sheet(item: $confirmation) { prompt in
             MemoryDecision(prompt: prompt, center: center, didExclude: didExcludeSource)
@@ -130,11 +135,13 @@ struct MemoryView: View {
                 Spacer()
                 GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
+                        #if HUSHMIND_QA
                         Button("Weekly preview", systemImage: "calendar") { showWeekly = true }
                             .labelStyle(.iconOnly)
                             .help("Weekly preview with fictional examples")
                             .buttonStyle(JournalGlassButtonStyle(palette: palette))
                             .journalControl("memory.weekly")
+                        #endif
                         Button("Privacy", systemImage: "lock.shield") { showPrivacy = true }
                             .buttonStyle(JournalGlassButtonStyle(palette: palette))
                             .disabled(center.settings == nil)
@@ -730,7 +737,7 @@ private struct MemoryPrivacy: View {
                 Text("Reset all personal memory?")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                Text("This permanently removes saved memories and their links. Journal entries, recordings, Moodlets, tasks, reminders and exclusions stay. Earlier entries stay private unless you choose them individually or allow history.")
+                Text("This permanently removes saved memories, links and check-in history, and turns off weekly encouragement. Journal entries, recordings, Moodlets, tasks, reminders and exclusions stay. Earlier entries stay private unless you choose them individually or allow history.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Cancel") { confirmReset = false }

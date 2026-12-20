@@ -6,7 +6,10 @@ repo="$PWD"
 mkdir -p .build
 qa_dir="$(mktemp -d "$repo/.build/acceptance.XXXXXX")"
 fixture="$repo/.build/fixtures/v4-fifty-thousand/Journal.sqlite3"
-if [[ ! -f "$fixture" ]]; then
+if [[ "${1:-}" == "automatic" ]]; then
+  Tests/Weekly/seed15.sh "$qa_dir/legacy"
+  fixture="$qa_dir/legacy/Journal.sqlite3"
+elif [[ ! -f "$fixture" ]]; then
   mkdir -p "${fixture:h:h}"
   Tests/MemoryPerformance/seed-v4.sh "${fixture:h}"
 fi
@@ -16,7 +19,7 @@ xcodebuild -project Hushmind.xcodeproj -scheme Hushmind -configuration Release \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) HUSHMIND_LAB HUSHMIND_QA' build > "$qa_dir/build.log"
 export HUSHMIND_QA_DIR="$qa_dir"
 export HUSHMIND_QA_WAV="$repo/.local/whisper.cpp-1.9.6/samples/jfk.wav"
-[[ ! -L "$fixture" && "$(sqlite3 -readonly "$fixture" 'PRAGMA user_version')" == 4 ]]
+[[ ! -L "$fixture" && ( "${1:-}" == "automatic" || "$(sqlite3 -readonly "$fixture" 'PRAGMA user_version')" == 4 ) ]]
 cp -c "$fixture" "$qa_dir/Journal.sqlite3"
 export HUSHMIND_QA_FIXTURE="$qa_dir/Journal.sqlite3"
 phases=(seed resume scale scale scale scale scale interrupt recoverMount pictures)
@@ -70,6 +73,15 @@ qa_app="$repo/.build/Acceptance/Hushmind Lab.app"
 codesign --verify --deep --strict "$qa_app"
 print "QA output $qa_dir"
 for phase in "${phases[@]}"; do
+  if [[ "$phase" == "automaticCheck" ]]; then
+    # Reopen a restored, sealed fictional image with the same QA key.
+    image="$qa_dir/Vault/Journal.sparsebundle"
+    [[ -d "$image" && ! -L "$image" && ! -e "$qa_dir/saved.sparsebundle" ]]
+    if /sbin/mount | grep -Fq " on $qa_dir/Vault/Open "; then exit 1; fi
+    mv "$image" "$qa_dir/saved.sparsebundle"
+    cp -cR "$qa_dir/saved.sparsebundle" "$image"
+    diff -qr "$qa_dir/saved.sparsebundle" "$image"
+  fi
   if [[ "$phase" == "pictures" ]]; then
     HUSHMIND_QA_DIR="$qa_dir/pictures"
     mkdir -p "$HUSHMIND_QA_DIR"

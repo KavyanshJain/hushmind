@@ -222,6 +222,7 @@ extension JournalStore: PersonalMemoryStore {
                             history=coalesce(?,history),consent_revision=consent_revision+1
                         """, [flag(enabled), flag(paused), flag(history), flag(history)])
                 case .reset:
+                    try execute("DELETE FROM weekly_state")
                     try deleteAllMemories()
                     try run("UPDATE memory_policy SET epoch=epoch+1,history=0,legacy_links=0,consent_revision=consent_revision+1,reset_at=?", [.date(Date())])
                 }

@@ -81,6 +81,7 @@ final class JournalStore: @unchecked Sendable {
         #endif
         try migrate()
         try migrateMemory()
+        try execute("CREATE TABLE IF NOT EXISTS weekly_state (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
         try execute("UPDATE memory_jobs SET token = NULL WHERE token IS NOT NULL")
         try execute("UPDATE entries SET status = 'pending', lease = NULL WHERE status = 'processing'")
         try? drainFileRemovals()
@@ -587,11 +588,14 @@ final class JournalStore: @unchecked Sendable {
         static func date(_ value: Date) -> Self { .real(value.timeIntervalSince1970) }
     }
 
-    func transaction<T>(readOnly: Bool = false, _ operation: () throws -> T) throws -> T {
+    func transaction<T>(readOnly: Bool = false, notify: Bool = true, _ operation: () throws -> T) throws -> T {
         try execute(readOnly ? "BEGIN DEFERRED" : "BEGIN IMMEDIATE")
         do {
             let result = try operation()
             try execute("COMMIT")
+            #if HUSHMIND_LAB
+            if notify && !readOnly { NotificationCenter.default.post(name: .journalCommitted, object: self) }
+            #endif
             return result
         } catch {
             try? execute("ROLLBACK")
@@ -608,6 +612,12 @@ final class JournalStore: @unchecked Sendable {
             let status = sqlite3_step(statement)
             guard status == SQLITE_DONE else { throw JournalStoreError.database(status) }
         }
+        #if HUSHMIND_LAB
+        // Edits and entry exclusions can commit in a single statement.
+        if sqlite3_get_autocommit(db) != 0 && sqlite3_changes(db) > 0 {
+            NotificationCenter.default.post(name: .journalCommitted, object: self)
+        }
+        #endif
     }
 
     func rows<T>(_ sql: String, _ bindings: [Value],

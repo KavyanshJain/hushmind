@@ -66,7 +66,7 @@ func novelty() throws {
         try store.enable()
         try store.report(6, "I finished the trail.")
         var history = WeeklyHistory()
-        history.recordSimulation(try store.preview()!, at: day(10))
+        history.recordPresentation(try store.preview()!, at: day(10))
         try store.report(13, "I completed the trail.")
         try check(store.fictionalWeek(at: day(17), calendar: utc, history: history) == nil)
         try store.report(14, "I finished the trail again.")
@@ -74,7 +74,7 @@ func novelty() throws {
         try store.report(15, "I learned to kayak.")
         let new = try store.preview(17)!
         try check(new.items.count == 2)
-        history.recordSimulation(new, at: day(17))
+        history.recordPresentation(new, at: day(17))
         try store.report(20, "I learned to kayak.")
         try check(store.fictionalWeek(at: day(24), calendar: utc, history: history) == nil)
     }

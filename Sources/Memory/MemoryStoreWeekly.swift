@@ -2,7 +2,7 @@ import Foundation
 import SQLite3
 import CryptoKit
 
-/// Only the fictional harness round-trips these keys. No personal ledger in Build 14.
+/// Fingerprints are private. Keep them inside the encrypted journal.
 private func weeklyKey(_ value: String) -> String {
     Data(SHA256.hash(data: Data(value.utf8))).base64EncodedString()
 }
@@ -20,7 +20,7 @@ struct WeeklyHistory: Codable {
     var subjects = [String: Date]()
     var lastPresentation: Date?
 
-    mutating func recordSimulation(_ selection: WeeklySelection, at date: Date) {
+    mutating func recordPresentation(_ selection: WeeklySelection, at date: Date) {
         for item in selection.items {
             events.formUnion(item.keys)
             subjects[item.subject] = date
@@ -70,7 +70,9 @@ struct WeeklySelection {
         default: return nil
         }
         let lower = body.lowercased()
-        guard stems.contains(where: { lower.hasPrefix($0 + " ") || (lower == $0 && event.scope == "life") })
+        let result = event.kind == .completed && lower.range(
+            of: #"^got [\p{L}\d -]+ (?:done|working|running)$"#, options: .regularExpression) != nil
+        guard result || stems.contains(where: { lower.hasPrefix($0 + " ") || (lower == $0 && event.scope == "life") })
         else { return nil }
         body = body.replacingOccurrences(of: #"(?i)\bmy\b"#, with: "your", options: .regularExpression)
         return body.prefix(1).lowercased() + body.dropFirst()
@@ -148,8 +150,8 @@ struct WeeklySelection {
     }
 }
 
-/// A neutral, simulated lock-screen request. No notification framework, user
-/// content, deep link, registration, timer or connection to task reminders.
+/// A neutral lock-screen request. No user
+/// content or source identifiers.
 struct WeeklyNotice {
     let body = "Your weekly check-in is ready in Hushmind."
 }
@@ -171,7 +173,7 @@ struct WeeklyPolicy {
     }
 }
 
-struct WeeklyTicket: Equatable {
+struct WeeklyTicket: Equatable, Codable {
     fileprivate let week: DateInterval
     fileprivate let policy: [Int64]
     fileprivate let evidence: [String]
@@ -221,14 +223,14 @@ extension JournalStore {
         return try withWeekly(at: date, calendar: calendar, provisional: false, history: history,
                               cooldown: policy.cooldown) { current, selection in
             guard current == ticket else { return nil }
-            history.recordSimulation(selection, at: date)
+            history.recordPresentation(selection, at: date)
             return WeeklyNotice()
         }
     }
     #endif
 }
 
-#if HUSHMIND_LAB || WEEKLY_TEST
+#if HUSHMIND_QA || WEEKLY_TEST
 /// Closed catalog. No connection to a session, notifications or saved history.
 struct FictionalWeek {
     let name: String
@@ -246,7 +248,7 @@ struct FictionalWeek {
         func pick() -> WeeklySelection? {
             WeeklySelection.pick(reports, provisional: true, history: history, at: date, cooldown: 0)
         }
-        if seen, let prior = pick() { history.recordSimulation(prior, at: date.addingTimeInterval(-14 * 86400)) }
+        if seen, let prior = pick() { history.recordPresentation(prior, at: date.addingTimeInterval(-14 * 86400)) }
         message = pick()?.text
     }
 
@@ -262,3 +264,137 @@ struct FictionalWeek {
     ]
 }
 #endif
+
+extension Notification.Name {
+    static let journalCommitted = Notification.Name("JournalStore.committed")
+}
+
+struct WeeklyOptions: Codable, Equatable {
+    var enabled = false
+    var reports = false
+}
+
+private struct WeeklyLedger: Codable {
+    var options = WeeklyOptions()
+    var history = WeeklyHistory()
+    var token: UUID?
+    var selected = [UUID]()
+    var ticket: WeeklyTicket?
+}
+
+struct WeeklyResult {
+    let options: WeeklyOptions
+    var token: UUID?
+    var send = false
+    var deferred = false
+    var reflection: String?
+}
+
+extension JournalStore {
+    private func ledger() throws -> WeeklyLedger {
+        guard let value = try rows("SELECT payload FROM weekly_state WHERE id=1", [], { string($0, 0) }).first
+        else { return WeeklyLedger() }
+        return try JSONDecoder().decode(WeeklyLedger.self, from: Data(value.utf8))
+    }
+
+    private func saveLedger(_ state: WeeklyLedger) throws {
+        let payload = String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
+        try run("INSERT OR REPLACE INTO weekly_state VALUES(1,?)", [.text(payload)])
+    }
+
+    func setWeekly(_ options: WeeklyOptions) throws {
+        try lock.withLock {
+            try transaction {
+                var state = try ledger()
+                state.options = options
+                state.ticket = nil
+                state.selected = []
+                state.token = nil
+                try saveLedger(state)
+            }
+        }
+    }
+
+    // Only a complete, literal first-person sentence may bypass confirmation.
+    private func clearReport(_ e: ProgressEvent) throws -> Bool {
+        guard WeeklySelection.evidence(e) == .directReport,
+              let text = try rows("SELECT text FROM entries WHERE id=? AND length(text)<=16000",
+                                  [.uuid(e.source)], { string($0, 0) }).first,
+              text.range(of: #"(?i)["“”‘?]|\b(said|says|wrote|told|fiction|pretend|dream|imagine|example|actually|correction|wrong|maybe|if|unless|wish|almost|never|not|unsure|uncertain|perhaps|hypothetical|imagin\w*|dream\w*|suppose|lying|lied|sarcasm|didn['’]t|haven['’]t|kidding|joking|apparently)\b"#,
+                         options: .regularExpression) == nil else { return false }
+        return text.components(separatedBy: CharacterSet(charactersIn: ".!\n")).contains {
+            $0.trimmingCharacters(in: .whitespaces) == e.quote
+        }
+    }
+
+    // Reserve before enqueue. A crash may skip a week, never retry a possibly delivered alert.
+    func weeklyUpdate(at now: Date = Date(), calendar: Calendar = .current, allowed: Bool,
+                      opening: UUID? = nil) throws -> WeeklyResult {
+        try lock.withLock {
+            try transaction(notify: false) {
+                var state = try ledger()
+                var result = WeeklyResult(options: state.options)
+                let policy = WeeklyPolicy(optedIn: state.options.enabled)
+                let week = calendar.dateInterval(of: .weekOfYear, for: now)
+                let active = state.token != nil && state.ticket?.week == week
+                let due = policy.permits(now, calendar: calendar, history: state.history)
+                    && week.map { calendar.dateComponents([.day], from: $0.start, to: now).day ?? 0 >= 4 } == true
+                if allowed, state.options.enabled, let week, active || (due && opening == nil),
+                   let consent = try rows("""
+                       SELECT epoch,consent_revision,barrier FROM memory_policy WHERE enabled AND NOT paused
+                       """, [], { row in (0...2).map { sqlite3_column_int64(row, $0) } }).first {
+                    // A pending analysis might dispute the selected event. Defer
+                    // new delivery and withhold text until the queue commits.
+                    let pending = try !rows("SELECT 1 FROM entry_analysis_jobs LIMIT 1", [], { _ in true }).isEmpty
+                    if pending && !active { return result }
+                    let events = try readPeriod(from: week.start, until: week.end, calendar: calendar, weekly: true)
+                    let eligible = try events.filter { e in
+                        if [.paused,.cancelled].contains(e.kind) { return true }
+                        if active && !state.selected.contains(e.id) { return false }
+                        guard let created = try rows("SELECT created FROM entries WHERE id=?", [.uuid(e.source)],
+                            { Date(timeIntervalSince1970: sqlite3_column_double($0, 0)) }).first,
+                            created <= now else { return false }
+                        guard [.completed,.learned,.resumed,.partial].contains(e.kind),
+                              e.quote.range(of: #"(?i)\b(it|that|something|stuff|things|nothing|everything|them|this|somehow|sort of|allegedly|supposedly)\b"#,
+                                            options: .regularExpression) == nil else { return false }
+                        if e.confirmed { return true }
+                        guard state.options.reports else { return false }
+                        return try clearReport(e)
+                    }
+                    let selection = WeeklySelection.pick(eligible, provisional: state.options.reports,
+                        history: active ? WeeklyHistory() : state.history, at: now, cooldown: policy.cooldown)
+                    if events.count < 100, let selection {
+                        let refs = selection.items.map {
+                            let e = $0.event
+                            return weeklyKey("\(e.id)|\(e.source)|\(e.revision)|\(e.confirmed)|\($0.subject)|\(e.quote)")
+                        }
+                        let ticket = WeeklyTicket(week: week, policy: consent, evidence: refs)
+                        if active, state.ticket == ticket {
+                            result.token = state.token
+                            result.deferred = pending
+                            if !pending && opening == state.token { result.reflection = selection.text }
+                            return result
+                        }
+                        if !active {
+                            state.selected = selection.items.map { $0.event.id }
+                            state.ticket = ticket
+                            state.token = UUID()
+                            state.history.recordPresentation(selection, at: now)
+                            try saveLedger(state)
+                            result.token = state.token
+                            result.send = true
+                            return result
+                        }
+                    }
+                }
+                if state.token != nil {
+                    state.token = nil
+                    state.ticket = nil
+                    state.selected = []
+                    try saveLedger(state)
+                }
+                return result
+            }
+        }
+    }
+}

@@ -1159,8 +1159,8 @@ extension ReviewAnalysis {
             // A bounded lexical overlap test breaks up long blocks only at a
             // complete thought. Keep related sentences together when possible.
             let content = Set(words.lowercased().split { !$0.isLetter }.filter { $0.count > 4 }.map(String.init))
-            let change = !continuation && paragraph.count >= 4 && !content.isEmpty
-                && (paragraph.count >= 7 || terms.isDisjoint(with: content)) && !correctionOpening.matches(words)
+            let change = !continuation && paragraph.count >= 4 && !correctionOpening.matches(words)
+                && (paragraph.count >= 7 || (!content.isEmpty && terms.isDisjoint(with: content)))
             if (topicTransition.matches(words) || newPlan || change), !paragraph.isEmpty {
                 paragraphs.append(paragraph.joined(separator: " "))
                 paragraph.removeAll()

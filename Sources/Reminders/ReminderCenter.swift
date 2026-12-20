@@ -138,6 +138,13 @@ final class ReminderCenter: NSObject, ObservableObject {
     @Published var requestedSource: UUID?
     @Published var requestedReschedule: UUID?
     var requestedSourceQuote: String?
+    #if HUSHMIND_LAB
+    let weekly = WeeklyCenter()
+    private func openWeekly(_ token: UUID) {
+        openJournal?()
+        weekly.refresh(open: token)
+    }
+    #endif
     var openJournal: (() -> Void)?
 
     private let notifications: any ReminderNotifications
@@ -173,6 +180,9 @@ final class ReminderCenter: NSObject, ObservableObject {
 
     func attach(store: JournalStore) {
         self.store = store
+        #if HUSHMIND_LAB
+        if notifications is MacReminderNotifications { weekly.attach(store) }
+        #endif
         let actions = waitingActions
         waitingActions.removeAll()
         for action in actions { apply(action, to: store) }
@@ -193,6 +203,9 @@ final class ReminderCenter: NSObject, ObservableObject {
 
     func prepareToClose() async {
         await refresh()
+        #if HUSHMIND_LAB
+        await weekly.stop()
+        #endif
         detach()
     }
 
@@ -493,9 +506,150 @@ extension ReminderCenter: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             didReceive response: UNNotificationResponse) async {
         let request = response.notification.request
+        #if HUSHMIND_LAB
+        if request.identifier == WeeklyCenter.identifier,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let raw = request.content.userInfo["ticket"] as? String, let token = UUID(uuidString: raw) {
+            await openWeekly(token)
+            return
+        }
+        #endif
         guard ScheduledReminder.owns(request.identifier) else { return }
         let action = ReminderAction(action: response.actionIdentifier, request: request.identifier,
                                     timestamp: request.content.userInfo[ScheduledReminder.versionKey] as? Double)
         await receive(action)
     }
 }
+
+#if HUSHMIND_LAB
+import AppKit
+
+@MainActor
+final class WeeklyCenter: ObservableObject {
+    nonisolated static let identifier = ScheduledReminder.namespace + ".weekly"
+    @Published private(set) var options = WeeklyOptions()
+    @Published private(set) var notice: String?
+    @Published private(set) var saving = false
+    @Published var reflection: String?
+    private var store: JournalStore?
+    private var subscriptions = Set<AnyCancellable>()
+    private var timer: Timer?
+    private var worker: Task<Void, Never>?
+    private var dirty = false
+    private var pendingSend: UUID?
+    private var opening: UUID?
+    private let transport = MacReminderNotifications()
+
+    func attach(_ store: JournalStore) {
+        self.store = store
+        NotificationCenter.default.publisher(for: .journalCommitted, object: store)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, options.enabled else { return }
+                refresh()
+            }.store(in: &subscriptions)
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
+            .merge(with: NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange))
+            .merge(with: NotificationCenter.default.publisher(for: .NSCalendarDayChanged))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }.store(in: &subscriptions)
+        refresh()
+    }
+
+    func stop() async {
+        subscriptions.removeAll()
+        while saving { try? await Task.sleep(for: .milliseconds(20)) }
+        if options.enabled { refresh() }
+        await worker?.value
+        timer?.invalidate()
+        reflection = nil
+        store = nil
+    }
+
+    func configure(_ value: WeeklyOptions) {
+        guard let store, !saving else { return }
+        saving = true
+        Task {
+            defer { saving = false }
+            do {
+                if value.enabled, !options.enabled, await transport.authorization() == .undecided {
+                    try await transport.requestAuthorization()
+                }
+                try await Task.detached { try store.setWeekly(value) }.value
+                refresh()
+            } catch { notice = "Couldn’t save weekly encouragement settings." }
+        }
+    }
+
+    func refresh(open token: UUID? = nil) {
+        if let token { opening = token }
+        guard let store else { return }
+        dirty = true
+        guard worker == nil else { return }
+        worker = Task {
+            defer { worker = nil }
+            while dirty {
+                dirty = false
+                let token = opening
+                let allowed = await transport.authorization() == .allowed
+                do {
+                    let update = try await Task.detached(priority: .utility) {
+                        try store.weeklyUpdate(allowed: allowed, opening: token)
+                    }.value
+                    options = update.options
+                    notice = options.enabled && !allowed ? "Allow alerts in System Settings → Notifications to receive check-ins." : nil
+                    schedule()
+                    if update.deferred {
+                        reflection = nil
+                        continue
+                    }
+                    if update.send { pendingSend = update.token }
+                    if update.token == nil {
+                        clear()
+                    } else if let id = pendingSend, id == update.token {
+                        guard await transport.authorization() == .allowed, !dirty else {
+                            dirty = true
+                            continue
+                        }
+                        pendingSend = nil
+                        guard WeeklyPolicy(optedIn: true).permits(Date(), calendar: .current, history: WeeklyHistory()) else { continue }
+                        let content = UNMutableNotificationContent()
+                        content.title = LabIdentity.displayName
+                        content.body = WeeklyNotice().body
+                        content.userInfo = ["ticket": id.uuidString]
+                        try await UNUserNotificationCenter.current().add(
+                            UNNotificationRequest(identifier: Self.identifier, content: content, trigger: nil))
+                    }
+                    if let token, token == opening, !dirty {
+                        opening = nil
+                        reflection = update.reflection
+                    }
+                } catch {
+                    clear()
+                    opening = nil
+                    notice = "Weekly encouragement is unavailable."
+                }
+            }
+        }
+    }
+
+    private func clear() {
+        pendingSend = nil
+        reflection = nil
+        transport.removePending([Self.identifier])
+        transport.removeDelivered([Self.identifier])
+    }
+
+    private func schedule() {
+        timer?.invalidate()
+        guard options.enabled, let next = Calendar.current.nextDate(after: Date(),
+            matching: DateComponents(hour: WeeklyPolicy().quietEnd, minute: 0), matchingPolicy: .nextTime) else { return }
+        let alarm = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        RunLoop.main.add(alarm, forMode: .common)
+        timer = alarm
+    }
+}
+#endif

@@ -131,6 +131,9 @@ private func personalJournals() throws {
         try require(read(input).reading == expected)
         try require(read(input, voice: false).reading.lowercased().contains("um") == input.contains("um"))
     }
+    let shortThoughts = Array(repeating: "I saw a red fox.", count: 10).joined(separator: " ")
+    let grouped = try read(shortThoughts).reading.components(separatedBy: "\n\n")
+    try require(grouped.count == 2 && grouped.joined(separator: " ") == shortThoughts)
     let authored = "Maybe June 9, maybe not!\n\nI really, really like iOS."
     try require(read(authored, voice: false).reading == authored)
     for (input, expected) in [

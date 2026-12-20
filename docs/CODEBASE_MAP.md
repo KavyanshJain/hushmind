@@ -1,6 +1,6 @@
 # Hushmind codebase map
 
-Reviewed through [3.4B](development/3.4b-progress.md), following Lab checkpoint `35025c4` on `codex/memory-lab-3-2a`, based on stable `4a46362` and the v5 checkpoint `3611bad`. Verify the checkout with `git status -sb` and `git log -1`. Start with [AGENTS.md](../AGENTS.md) and [the milestone log](development/3.4b-progress.md). This branch builds an experiment. Stable still uses schema 4.
+Reviewed through [3.5](development/3.5-progress.md), following Lab checkpoint `ed8f1b6` on `codex/memory-lab-3-2a`, based on stable `4a46362` and the v5 checkpoint `3611bad`. Verify the checkout with `git status -sb` and `git log -1`. Start with [AGENTS.md](../AGENTS.md) and [the milestone log](development/3.5-progress.md). This branch builds an experiment. Stable still uses schema 4.
 
 ## Native app
 
@@ -16,7 +16,7 @@ Reviewed through [3.4B](development/3.4b-progress.md), following Lab checkpoint 
 | Moods/MoodModels.swift, MoodStore.swift, MoodCenter.swift, MoodCalendar.swift | Manual logs, confirmed and inferred labels with visible provenance. Calendar, ranges, chart aggregation and history. |
 | Memory/MemoryModels.swift, MemoryStoreSchema.swift, MemoryStore.swift, MemoryCenter.swift | Protocol, transactional migration, source invalidation, suppression, epoch and consent checks, manual evidence grants, scoped pending exceptions, retrieval, user actions, lease validation and off-main work. |
 | Memory/MemoryStoreProgress.swift | ProgressExtracting, bounded native rules, read-only timeline, explicit alias resolution, project peers and internal progressPeriod selection. MemoryStore prepares an opaque result, revalidates and consumes the analysis token inside ReviewStore’s transaction. MemoryStoreSchema owns the permitted views and cascading metadata. |
-| Memory/MemoryStoreWeekly.swift | WeeklySelection ranks and renders permitted observations. WeeklyPolicy and WeeklyTicket model a neutral request. Only isolated builds can simulate presentation or preview provisional store data. The Lab MemoryView sheet uses FictionalWeek examples without a store. |
+| Memory/MemoryStoreWeekly.swift | WeeklySelection ranks and renders permitted observations. WeeklyPolicy and WeeklyTicket model a neutral request. JournalStore reserves and revalidates weekly tickets in weekly_state. WeeklyCenter in ReminderCenter.swift handles OS delivery and taps. PreferencesView hosts memory management and opt-ins. Fictional previews are QA-only. |
 | UI/JournalView.swift, MemoryView.swift, RecorderView.swift, ReviewView.swift, ReminderView.swift, Mood*.swift | Presentation, correction provenance and shared search focus routing. JournalTheme.swift owns palettes, glass and contrast. PreferencesView.swift manages local options. |
 
 JournalSession owns the centers and store lifetime. Capture commits first. Later speech writes the original, preserving user edits. Ordinary FTS and optional Memory share the vault and connection but have separate read paths. Memory uses current revision views and explicit source links. A change or exclusion removes dependents in the source transaction. Never use ordinary Journal search results as context. See [memory architecture](memory-architecture.md) and the [research register](memory-research.md).
@@ -43,4 +43,4 @@ JournalSession owns the centers and store lifetime. Capture commits first. Later
 
 [Automatic workflow](milestone-3.2b.1.md) · [Roadmap](roadmap.md) · [Maintenance and verification](milestone-3.2a.1.md) · [Original milestone, screenshots and launch](milestone-3.2a.md) · [Evaluation method](memory-evaluation.md) · [Results](benchmarks/memory-3.2a.md) · [Privacy](privacy.md) · [Storage](storage.md) · [Speech](speech.md) · [Review rules](review-analysis.md) · [Reminders](reminders.md) · [Themes](design.md) · [Earlier verification](verification.md).
 
-Manual memory and automatic unconfirmed progress share evidence and controls. The explicit whole-entry quote job remains a separate experiment. The research harness never opens user data. No semantic retrieval, conversation, derived notifications, sync or promotion. The mounted vault remains readable to sufficiently privileged local processes.
+Manual memory and automatic unconfirmed progress share evidence and controls. The explicit whole-entry quote job remains a separate experiment. The research harness never opens user data. No semantic retrieval, conversation, sync or promotion. The mounted vault remains readable to sufficiently privileged local processes.

@@ -64,6 +64,9 @@ struct JournalView: View {
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
         .frame(minWidth: 720, minHeight: 470)
+        #if HUSHMIND_LAB
+        .background { WeeklyReflection(weekly: reminders.weekly) }
+        #endif
         .sheet(isPresented: $presentWriter) { EntryEditor(entry: nil) }
         .sheet(item: $presentedEntry) { presentation in
             EntryEditor(entry: presentation.entry, evidence: presentation.evidence)
@@ -167,8 +170,10 @@ struct JournalView: View {
                 sidebarButton(.journal, title: "Journal", symbol: "book.closed")
                 sidebarButton(.tasks, title: "Tasks", symbol: "checkmark.circle")
                 sidebarButton(.feelings, title: "Moodlets", symbol: "heart.text.clipboard")
-                #if HUSHMIND_LAB
-                sidebarButton(.memory, title: "Memory", symbol: "text.book.closed")
+                #if HUSHMIND_QA
+                if ["memory","memoryReopen"].contains(ProcessInfo.processInfo.environment["HUSHMIND_QA_PHASE"]) {
+                    sidebarButton(.memory, title: "Memory", symbol: "text.book.closed")
+                }
                 #endif
             }
 
@@ -866,3 +871,20 @@ private struct EntryEditor: View {
         }
     }
 }
+
+#if HUSHMIND_LAB
+private struct WeeklyReflection: View {
+    @ObservedObject var weekly: WeeklyCenter
+
+    var body: some View {
+        Color.clear.alert("This week", isPresented: Binding(
+            get: { weekly.reflection != nil },
+            set: { if !$0 { weekly.reflection = nil } }
+        )) {
+            Button("Done") { weekly.reflection = nil }
+        } message: {
+            Text(verbatim: weekly.reflection ?? "")
+        }
+    }
+}
+#endif
