@@ -1,0 +1,14 @@
+enabled false, save ms 0.257/0.550/1.071, analysis ms 0.386/0.650/5.917, SQLite bytes 532480, peak sampled footprint 5865976
+related32 ms 0.838/0.998/1.118
+enabled true, save ms 0.590/0.834/2.070, analysis ms 1.171/1.486/7.145, SQLite bytes 1187840, peak sampled footprint 7062008
+bytes 13560, enabled false, 32 saves ms p95 1.2321249960223213, analysis ms p95 28.9397916640155
+bytes 13560, enabled true, 32 saves ms p95 1.6438750026281923, analysis ms p95 36.441458330955356
+bytes 20340, enabled false, 32 saves ms p95 1.6860416799318045, analysis ms p95 45.13279166712891
+bytes 20340, enabled true, 32 saves ms p95 1.5307499998016283, analysis ms p95 42.371166666271165
+Entries: 50000; text bytes: 580–591 per version; original and editable copies equal
+Seed: 3327.67 ms; search: backend | cafe cedar | aaj badiya | astron | fictional entry | river draft | journalcase043217 | zzmissing
+SQLite file: 145088512 bytes
+Open plus first timeline page, fresh SQLite connection, OS cache available: n=12, p50 0.84 ms, p95 0.92 ms, max 0.92 ms
+First search, fresh SQLite connection: n=12, p50 0.54 ms, p95 1.85 ms, max 1.85 ms
+Search, warm connection: n=960, p50 0.39 ms, p95 1.58 ms, max 1.77 ms
+Second timeline page, warm connection: n=120, p50 0.05 ms, p95 0.06 ms, max 0.07 ms

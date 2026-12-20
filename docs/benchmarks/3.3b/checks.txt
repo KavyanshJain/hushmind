@@ -1,0 +1,37 @@
+PASS four unrelated tails, 15 negative cases in both pipelines, real qualifications and partial work
+PASS 15/15 named pairs across five casing and speech histories
+PASS alias collision, block, edit, six ambiguity probes, broad fallback cleared 9 other tentative reports
+PASS repeated denial dependencies and confirmation authority
+PASS seven-day internal selection, four progress reports, one pause, zero confirmed, bounded dates and pause
+PASS structured 4 events, 6 unordered pairs, 1 duplicate and cascading removal
+PASS blocked capture, pause, exclusion, deletion, failed write rollback and retry
+PASS month, chronology, 2 achievements, 2 distinct trail days, correction, forgetting, exclusion, reset, stale jobs
+PASS two reopens and exactly one post-reset event
+PASS v4 atomicity after failure and process death
+PASS v4 populated upgrade, update rollback, resume, confirmation and legacy NULL timestamps
+PASS audio expiry, negative correction, stale revisions, changed input and byte-exact evidence
+PASS multi-source dependency invalidation, policy changes, blocked terms, deletion and pause
+PASS five stale commits and pre-input exclusion
+PASS all four removal decisions after rebuild and old paraphrase quarantine
+PASS atomic reset rollback, FTS consistency and subsequent indexed deletion
+PASS epoch cutoff, delayed transcription, staged capture, imports, stale work and preserved journal data
+PASS validity, duplicate names, goal changes, creation, rescheduling, marking done and cancellation
+PASS SQLite, FTS5 and foreign key integrity
+PASS initial activation, delayed audio, clock changes, explicit evidence, pause, revoke and reset
+PASS unrelated work, uncertain paraphrases, exact replay, stale approvals and prior cutoffs
+PASS v5 atomicity after failure and process death
+PASS populated v5 migration, history re-consent, legacy cutoff, decisions and reopen
+PASS v6 atomicity after failure and process death
+PASS populated v6 upgrade, historical revocation, live evidence, manual links, leases and no backfill
+PASS existing grants across pause and disable, deferred drafts, recordings, transcription, reopen and reset
+PASS v7 atomicity after failure and process death
+PASS populated v7 upgrade, consent, decisions, alert repair, native gate, Moodlet provenance and reopen
+PASS v8 atomicity after failure and process death
+PASS populated Build 11, preserved policy, manual records, tasks, feelings, pending work and no backfill
+PASS v9 atomicity after failure and process death
+PASS Build 12 migration, exact legacy links, manual memory, policy, pending job, reset and FKs
+PASS revision, exclusion, reopen, exact evidence, task decisions, Moodlets, retry, manual editing, FTS and deletion
+50 everyday cases, 0 failed
+86 reliability checks, 0 failed
+PASS conversational cancellation, edit, reopen, stale delivery cleanup and independent alert
+Reminder persistence, permission fallback, action routing, recurrence and reconciliation passed with simulated notifications.
