@@ -35,7 +35,7 @@ struct LocalProgressExtractor: ProgressExtracting {
     private static let opening = try! NSRegularExpression(pattern:
         #"(?i)^(?:(?:um|uh|oh|right|so|well|guess what)[, ]+)?(?:(?:today|yesterday|this morning|tonight|after a (?:long )?break)[, ]+)?i(?:(?=['’]m shelving)|(?:['’]ve| have)?\s+)(?:(?:finally|just|successfully|also|really|only|still|even)\s+)*"#)
     private static let nonliteral = try! NSRegularExpression(pattern:
-        #"(?i)\b(?:if|unless|would|could have|should have|as if|told|says?|said|quoted?|wrote that|character|script|fiction|story|dialogue|suppose|wish\w*|hop(?:e|ed|ing)|thought|think|guess that|pretend\w*|dream\w*|imagin\w*|in my head|in my mind|jok\w*|kidding|not sure|what if|example|remember(?:ed)?|looking back|recap|as i mentioned)\b"#)
+        #"(?i)\b(?:if|unless|would|could have|should have|as if|told|says?|said|quoted?|wrote that|character|script|fiction|story|dialogue|suppose|wish\w*|hop(?:e|ed|ing)|thought|think|guess that|pretend\w*|dream\w*|imagin\w*|in my head|in my mind|jok\w*|kidding|not sure|unsure|uncertain|supposed|what if|example|remember(?:ed)?|looking back|recap|as i mentioned)\b"#)
     private static let sentences = try! NSRegularExpression(pattern: #"[^.!?;\n]+[?]?"#)
     private static let boundaries = try! NSRegularExpression(pattern:
         #"(?i)(?:,\s*|\s+(?:(?:and|but|then|so|and then)\s+)?)(?=(?:i(?:['’]ve|['’]m)?\s+(?:finally |also |just |only )?(?:didn['’]t|haven['’]t|started|began|worked|finished|graduated|completed|delivered|passed|learned|learnt|submitted|sent|shipped|paused|resumed|tried|made|got|felt|was|am|think|plan|need|want)\b|maybe\b|actually[ ,]|no,|scratch that|i was wrong))|\s+and\s+(?=(?:graduated|completed|delivered|finished|learned|passed|submitted|published|shipped|started|resumed|won)\b)"#)
@@ -43,9 +43,17 @@ struct LocalProgressExtractor: ProgressExtracting {
         #"(?i)^(?:(?:actually|correction|no|turns out|wait)[,: ]+)?i (?:really |actually )?(?:didn['’]t|did not|never|haven['’]t|have not) (?:actually |really |yet )?(finish(?:ed)?|complete[d]?|submit(?:ted)?|ship(?:ped)?|deliver(?:ed)?) (.+)$"#)
     private static let aliasForm = try! NSRegularExpression(pattern:
         #"(?i)^(.+?)(?:,? (?:also known as|aka|which i call|short for) | \((?:aka )?)([\p{L}\d-]+(?: [\p{L}\d-]+){0,2})\)?$"#)
-    private static let generic = Set("a an the my this it that work working school home project projects job class course training practice running reading writing painting gym cooking lunch dinner walking learning coding exercise homework report thesis assignment routine today yesterday tomorrow again something everything music book app garden test study research yoga beta recorder export feature resume testing coffee town city park office studio library hospital college university therapy meditation language classes lessons shopping dinner breakfast errands chores packing meeting volunteering sleep journaling studying training walking exercise exercise writing music piano guitar cycling driving coding school travel medicine treatment rehab swimming jogging reading practice work tasks football art".split(separator: " ").map(String.init))
+    private static let generic = Set("""
+        a an the my this it that work working school home project projects job class course training practice running
+        reading writing painting gym cooking lunch dinner walking learning coding exercise homework report thesis
+        assignment routine today yesterday tomorrow again something everything music book app garden test study research
+        yoga beta recorder export feature resume testing coffee town city park office studio library hospital college
+        university therapy meditation language classes lessons shopping breakfast errands chores packing meeting
+        volunteering sleep journaling studying piano guitar cycling driving travel medicine treatment rehab swimming
+        jogging tasks football art
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
     private static let qualifier = try! NSRegularExpression(pattern:
-        #"(?i)\s+(?:this (?:morning|afternoon|evening)|last night|today|yesterday|tonight|again|up again|by (?:making|creating|setting|building|writing)|with (?:a|the)|to the printer|after (?:a|the)|next (?:week|month)|but|and i|are done|finished|with some|with the|because|while)\b.*$"#)
+        #"(?i)\s+(?:this (?:morning|afternoon|evening)|last night|today|yesterday|tonight|again|up again|by (?:making|creating|setting|building|writing)|with (?:a|the)|to the printer|after (?:a|the)|next (?:week|month)|but|and i|are done|finished|with some|with the|because)\b.*$"#)
     private static let connector = try! NSRegularExpression(pattern: #"(?i)(?:^|\s+)(?:for|on|in|of)\s+"#)
 
     private func title(_ target: String, kind: ProgressKind, verb: String) -> (String?, String?, Bool, Bool) {
@@ -57,6 +65,11 @@ struct LocalProgressExtractor: ProgressExtracting {
         }
         let range = NSRange(location: 0, length: value.utf16.count)
         value = Self.qualifier.stringByReplacingMatches(in: value, range: range, withTemplate: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
+        if kind == .planned {
+            value = value.replacingOccurrences(of: #"(?i)^(?:test|launch|finish|resume|release|complete|build) "#,
+                                               with: "", options: .regularExpression)
+        }
         let joins = Self.connector.matches(in: value, range: NSRange(location: 0, length: value.utf16.count))
         let prefix = joins.last.map { (value as NSString).substring(to: $0.range.location) } ?? ""
         if let last = joins.last { value = (value as NSString).substring(from: NSMaxRange(last.range)) }
@@ -188,7 +201,7 @@ struct LocalProgressExtractor: ProgressExtracting {
             guard !target.isEmpty || ["graduated","got hired","got my first job"].contains(verb) else { return nil }
             if kind == .completed && ReviewAnalysis.unsafeCompletion(quote) { return nil }
             if verb.hasPrefix("got ") && kind == .completed && !ReviewAnalysis.isLifeMilestone("I " + body) { return nil }
-            let (project, alias, introduced, direct) = title(target, kind: kind, verb: verb)
+            let (project, alias, introduced, direct) = title(rest, kind: kind, verb: verb)
             let scope: String
             if kind == .paused { scope = "paused" }
             else if kind != .completed { scope = "activity" }

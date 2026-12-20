@@ -207,6 +207,8 @@ extension JournalStore {
         case "measure": try measure()
         #if CONTEXT_TEST
         case "context": try contextualChecks()
+        case "exposed","independent","hinglish": try evaluateContext(CommandLine.arguments[1])
+        case "long": try longEntries()
         #endif
         default:
             try fixture { _, store in try store.structured() }

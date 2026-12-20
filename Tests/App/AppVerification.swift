@@ -71,8 +71,8 @@ enum AppVerification {
                         s.setProcessingPaused(true)
                         guard await s.saveText(note), await s.saveText(repair),
                               await s.saveText(cancelled), await s.saveText(imagined), await s.saveText(milestone),
-                              await s.saveText("I started Project Cedar.", id: project, capture: s.beginCapture(project)),
-                              await s.saveText("I learned Swift while working on Project Cedar.", id: skill, capture: s.beginCapture(skill)),
+                              await s.saveText("I started Cedar.", id: project, capture: s.beginCapture(project)),
+                              await s.saveText("I learned Swift while working on cedar. Maybe I will rest tomorrow.", id: skill, capture: s.beginCapture(skill)),
                               try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
                               try await s.saveFixture(folder.appendingPathComponent("degree.wav"), transcribe: true),
                               try store.nextAnalysis()?.entry.text == note else { throw Failure("pending work lost") }
@@ -126,6 +126,13 @@ enum AppVerification {
                               try store.memoryContext(query: "", limit: 10).isEmpty else {
                             throw Failure("progress provenance or relationship")
                         }
+                        let anchor = Calendar.current.startOfDay(for: Date())
+                        let week = try store.progressPeriod(from: anchor.addingTimeInterval(-86400),
+                            until: anchor.addingTimeInterval(2 * 86400), calendar: .current)
+                        guard week.achievements.count == 3, week.confirmedAchievements.isEmpty else {
+                            throw Failure("tentative progress boundary")
+                        }
+                        metrics["mixed_case_project_and_tentative_period"] = "passed"
                         metrics["two_related_written_and_one_voice_observation"] = "passed"
                         if phase == "automaticCheck" {
                             try store.applyMemory(.exclude(project.source))
