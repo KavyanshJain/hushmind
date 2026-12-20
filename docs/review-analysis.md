@@ -1,4 +1,4 @@
-# Local entry analysis in Lab build 10
+# Local entry analysis in Lab build 11
 
 Writing and completed speech share [EntryAnalyzing](../Sources/Review/ReviewAnalysis.swift). The foreground saves without waiting for the analyzer. A short-lived utility task reads up to eight jobs per batch, refreshes the journal, Moodlets and reminders and drains any additional requests. The worker exits when empty. A save racing that exit schedules another pass. No resident inference service is required.
 
@@ -17,6 +17,8 @@ Original text, current user text and a disposable reading copy have distinct rol
 The native analyzer distinguishes explicit reports and completion within one clause. Partial or resumed activity stays an evaluation candidate. A correction can replace the clock on a prior explicit alert when the resulting local time is unambiguous. Withdrawals and examples invalidate earlier requests. An edited or deleted entry cancels the current drain and pending work resumes under fresh token checks.
 
 A coordinated commitment can yield several actions with the original clause as evidence. A corrected noun can inherit a day from an immediately preceding matching silent plan only with explicit contrast and restatement. English month dates use the capture year unless supplied. Activity and decision candidates remain ephemeral. Only completion counts persist alongside the reading. No activity changes the completion state of a task.
+
+Build 11 recognises a limited set of self-reported life events including graduation, promotion and obtaining a qualification or job. First-person past tense alone cannot establish completion. Imagination, reversals and contradictory statements can suppress a claim. An unfinished task can still have meaningful partial work. Reports of stopping midway can be progress evidence. See the [validation results](milestone-3.2b.3.1.md).
 
 See [native validation and provenance](consent-3.2b.2.md) and [local model findings](milestone-3.2b.2.md).
 

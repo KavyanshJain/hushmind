@@ -2,6 +2,8 @@
 
 A clear time correction can replace an earlier request in the same entry. An example, cancellation or ambiguous correction can suppress the alert. Short phrasing and unrecognised verbs can also miss an intended reminder. Check Tasks for important deadlines. [Build 9 upgrade rules](consent-3.2b.2.md) apply only to untouched pending automatic alerts.
 
+Build 11 recognises conversational withdrawals in the same entry, including “I'm all set now, don't remind me.” A short named topic such as “forget the uniform reminder” must identify a single action and time. Ambiguous topics can leave alerts active. Check Tasks for important changes. Journal text cannot cancel a reminder saved in another entry or override manually edited tasks.
+
 A day before a list can apply to multiple actions. A day alone stays silent. Explicit future requests can use spoken times such as “quarter past ten AM” or “seven this evening”. Indirect references, long corrections or competing times can leave the task silent or undated. Check important times in Tasks.
 
 Choose **Tasks → New Task** to create a reminder directly. Enter a title, select a future date and time, and choose **Add Task**. Manual tasks live in the encrypted journal and have no source entry.

@@ -7,6 +7,7 @@ Record or write freely, save and leave. The journal keeps the writer’s own wor
 | 3.2B.1 | Automatic journal workflow, entry analysis foundations and privacy repair in Lab build 8. |
 | 3.2B.2 | [Evaluate three local models](milestone-3.2b.2.md) and improve automatic entry processing in Lab build 9. Keep native rules in the journal. |
 | 3.2B.3 | [Everyday journal understanding](milestone-3.2b.3.md) in Lab build 10. Lightweight reading, tasks and explicit reminders, Moodlets and source-linked activity signals. |
+| 3.2B.3.1 | [Reliability maintenance](milestone-3.2b.3.1.md) in Lab build 11. Check conversational withdrawals, event evidence and independent validation. |
 | 3.3 | Automatic personal memory and progress recognition with evidence, correction, consent and forgetting. Track intermediate steps, returns to stalled goals, changing interests, learning and accomplishments. |
 | 3.4 | Meaningful, emotionally appropriate encouragement and occasional weekly notifications. Avoid repetition. |
 | 3.5 | Final integration. Move memory management from the temporary development sidebar to Settings and simplify background operation. |

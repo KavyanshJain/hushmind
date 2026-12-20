@@ -1,6 +1,6 @@
 # Hushmind codebase map
 
-Reviewed through [3.2B.3](milestone-3.2b.3.md), following Lab checkpoint `d3db5be` on `codex/memory-lab-3-2a`, based on stable `4a46362` and the v5 checkpoint `3611bad`. Verify the checkout with `git status -sb` and `git log -1`. Start with [AGENTS.md](../AGENTS.md) and [the milestone log](development/3.2b.3-progress.md). This branch builds an experiment. Stable still uses schema 4.
+Reviewed through [3.2B.3.1](milestone-3.2b.3.1.md), following Lab checkpoint `70daebb` on `codex/memory-lab-3-2a`, based on stable `4a46362` and the v5 checkpoint `3611bad`. Verify the checkout with `git status -sb` and `git log -1`. Start with [AGENTS.md](../AGENTS.md) and [the milestone log](development/3.2b.3.1-progress.md). This branch builds an experiment. Stable still uses schema 4.
 
 ## Native app
 
@@ -24,6 +24,7 @@ JournalSession owns the centers and store lifetime. Capture commits first. Later
 - XcodeGen inputs are project.yml, Config and Swift sources. Run `xcodegen generate` after file changes. The checked-in scheme remains Hushmind. Native arm64 macOS 26+, SDK and Xcode required.
 - On stable, `scripts/build.sh` produces .build/Release/Hushmind.app. On this branch it produces .build/Experiments/3.2A/Hushmind Lab.app with app.hushmind.lab. The existing ignored .local/whisper-cli and .local/models/ggml-base.bin are the only speech assets required for building. Experimental GGUFs are isolated from the bundle and journal.
 - `scripts/verify-app.sh memory` builds app.hushmind.lab.qa. Tests/App runs only under HUSHMIND_QA in an isolated .build/acceptance.* suite. Memory checks span two launches. SwiftUILoad verifies bound input, save completion and a searchable marker. Run `automatic` for stop/restart and real recognition of synthesized speech. Use `reviewPictures` for automatic native captures. Other phases include `retry`, `moods`, `moodPictures`, `review`, `launch`, `moodLoad`, `load` and `memoryLoad`. Voice checks use the local whisper.cpp public sample. Never substitute an existing personal vault.
+- [Tests/Reliability](../Tests/Reliability) keeps the Build 11 regression cases separate from the independently frozen English journals. [Initial and exposed scores](milestone-3.2b.3.1.md) use Compare.swift and the two pinned source revisions.
 - [Tests/Everyday](../Tests/Everyday) owns Build 10 acceptance cases and the independent fictional split. Its comparator uses Compare.swift without model predictions. See [methods and results](milestone-3.2b.3.md).
 - [Tests/Intelligence](../Tests/Intelligence) owns pinned acquisition, the offline Metal worker, fictional splits, Whisper comparison, scorer, Swift hybrid replay, lifecycle and blinded review. See [protocol](benchmarks/3.2b.2/protocol.md) and [findings](milestone-3.2b.2.md).
 - Tests/EntryUnderstanding/run.sh also accepts profile for reset timing. It takes `check`, `measure`, `development` or `heldout`. The last option is reserved for a frozen candidate. keychain.sh uses two ad-hoc signatures and a disposable encrypted vault. See [v7](consent-3.2b.1.md).

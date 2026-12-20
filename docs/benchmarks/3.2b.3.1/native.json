@@ -1,0 +1,56 @@
+{
+  "follow-up": {
+    "automaticCheck": {
+      "durable_automatic_processing": "passed",
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    "automaticReopen": {
+      "durable_automatic_processing": "passed",
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    "automaticSeed": {
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "typed_and_voice_queued": "passed"
+    }
+  },
+  "initial": {
+    "automaticCheck": {
+      "durable_automatic_processing": "passed",
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    "automaticReopen": {
+      "durable_automatic_processing": "passed",
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "silent_object_and_date_repair": "passed",
+      "voice_explicit_alerts": "1",
+      "voice_inferred_moods": "1",
+      "voice_tasks": "1",
+      "withdrawn_alert_and_completed_counts": "passed"
+    },
+    "automaticSeed": {
+      "global_shortcut_registered": "false",
+      "result": "passed",
+      "typed_and_voice_queued": "passed"
+    }
+  }
+}
