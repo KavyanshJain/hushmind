@@ -201,7 +201,9 @@ extension JournalStore {
 @main struct Checks {
     static func main() throws {
         switch CommandLine.arguments.dropFirst().first {
-        case "score": try fixture { _, store in try store.score() }
+        case "score", "structured": try fixture { _, store in
+            try store.score(structured: CommandLine.arguments[1] == "structured")
+        }
         case "measure": try measure()
         default:
             try fixture { _, store in try store.structured() }

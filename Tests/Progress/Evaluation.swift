@@ -15,13 +15,23 @@ private struct Example: Decodable {
 }
 
 extension JournalStore {
-    func score() throws {
+    func score(structured: Bool) throws {
         let path = URL(fileURLWithPath: "Tests/Progress/independent.json")
         let samples = try JSONDecoder().decode([Example].self, from: Data(contentsOf: path))
         try enable()
         var sources = [UUID]()
         for sample in samples {
-            sources.append(try write(sample.day, sample.text, voice: sample.voice))
+            sources.append(try write(sample.day, sample.text, voice: sample.voice, drain: !structured))
+            if structured {
+                // This arm supplies explicit project labels and distinct occurrence
+                // IDs. Its score measures storage and links only.
+                let items = sample.events.enumerated().map { index, expected in
+                    ProgressObservation(kind: ProgressKind(rawValue: expected.kind)!, quote: expected.anchor,
+                        project: expected.project.isEmpty ? nil : "Project " + expected.project,
+                        identity: "\(sample.day)-\(index)", timing: "reported", repeated: false)
+                }
+                try injectFixture(items, job: nextAnalysis()!)
+            }
         }
         let predicted = try all()
         let expected = samples.flatMap(\.events)
@@ -43,7 +53,9 @@ extension JournalStore {
                 }
                 pairs[item.id] = match
                 unused.remove(match)
-                if (item.project ?? "") == expected[match].project { assignments += 1 }
+                let title = expected[match].project
+                let target = structured && !title.isEmpty ? "Project " + title : title
+                if (item.project ?? "") == target { assignments += 1 }
             }
             start += sample.events.count
         }
