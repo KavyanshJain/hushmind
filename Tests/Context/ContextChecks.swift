@@ -22,6 +22,11 @@ func contextualChecks() throws {
         try require(extractor.observations(in: text).first?.kind == .completed)
     }
     try require(extractor.observations(in: "I finished half of the report. I haven't finished it yet.").first?.kind == .partial)
+    try require(extractor.observations(in: "Finished my draft.").first?.scope == "inferred.component")
+    for example in ["My cousin texted. Finished the draft.", "She said: finished the draft.",
+                    "If I had the time I finished the draft.", "Finished my draft?"] {
+        try require(extractor.observations(in: example).isEmpty)
+    }
     print("PASS four unrelated tails, \(negatives.count) negative cases in both pipelines, real qualifications and partial work")
     for title in ["Hushmind","Maple","Maple Studio","Project Maple","project maple"] {
         try fixture { _, store in
