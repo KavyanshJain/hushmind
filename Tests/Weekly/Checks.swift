@@ -97,6 +97,13 @@ func supplied() throws {
         try check(week.duration == 167 * 3600)
         try check(store.fictionalWeek(at: day(67), calendar: ny) == nil)
     }
+    try fixture { store, _ in
+        try store.enable()
+        try store.report(6, "Finished the cards and shipped the parcel.")
+        try check(store.preview() == nil)
+        try store.report(7, "I finished the map. I learned to draw.")
+        try check(store.preview()?.items.count == 2)
+    }
     try check(FictionalWeek.examples.map { $0.message != nil } == [true,false,true,true,true,true,false,false])
     print("PASS supplied \(cases.count)/\(cases.count) weekly decisions, calendar boundaries, spring DST, 8 Lab examples")
 }

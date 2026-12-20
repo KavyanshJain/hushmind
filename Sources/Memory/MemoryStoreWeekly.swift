@@ -41,7 +41,10 @@ struct WeeklySelection {
 
     static func evidence(_ event: ProgressEvent) -> WeeklyEvidence {
         if event.confirmed { return .confirmed }
-        return event.inferred || event.scope == "unknown" ? .inferred : .directReport
+        // A clause may inherit its speaker from an ambiguous fragment. Without
+        // explicit confirmation, require attribution on the excerpt itself.
+        let personal = event.quote.range(of: #"(?i)^(?:(?:today|yesterday) )?i "#, options: .regularExpression) != nil
+        return event.inferred || event.scope == "unknown" || !personal ? .inferred : .directReport
     }
 
     // Preserve the verb, object and qualifiers. Reject unsupported grammar
@@ -87,12 +90,17 @@ struct WeeklySelection {
 
     static func pick(_ events: [ProgressEvent], provisional: Bool, history: WeeklyHistory,
                      at now: Date, cooldown: TimeInterval) -> Self? {
-        let bounded = events.prefix(100)
+        // Keep Foundation's temporary strings scoped to this bounded pass,
+        // even on a worker with a long-lived autorelease pool.
+        autoreleasepool { rank(events.prefix(100), provisional, history, now, cooldown) }
+    }
+
+    private static func rank(_ bounded: ArraySlice<ProgressEvent>, _ provisional: Bool,
+                             _ history: WeeklyHistory, _ now: Date, _ cooldown: TimeInterval) -> Self? {
         let held = Set(bounded.filter { [.cancelled,.paused].contains($0.kind) }.map { subject($0).0 })
         var candidates = [Item]()
         for event in bounded {
-            let origin = evidence(event)
-            guard origin == .confirmed || (provisional && origin == .directReport),
+            guard event.confirmed || (provisional && evidence(event) == .directReport),
                   let phrase = phrase(event) else { continue }
             let (topic, object) = subject(event)
             let subjectKey = weeklyKey(topic)

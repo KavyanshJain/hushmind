@@ -1,6 +1,21 @@
 import Foundation
 import SQLite3
 
+// Single-writer mock transport. Persist a simulated claim before returning
+// the neutral envelope. A corrupt existing ledger throws rather than retrying.
+private struct MockOutbox {
+    let file: URL
+
+    func present(_ ticket: WeeklyTicket, from store: JournalStore, at date: Date) throws -> WeeklyNotice? {
+        var prior = try FileManager.default.fileExists(atPath: file.path)
+            ? JSONDecoder().decode(WeeklyHistory.self, from: Data(contentsOf: file)) : WeeklyHistory()
+        guard let notice = try store.simulateWeekly(ticket, at: date, calendar: utc, history: &prior, policy: optIn)
+        else { return nil }
+        try JSONEncoder().encode(prior).write(to: file, options: .atomic)
+        return notice
+    }
+}
+
 func novelty() throws {
     try fixture { store, root in
         try store.enable()
@@ -17,14 +32,14 @@ func novelty() throws {
                                            calendar: utc, history: &ledger, policy: optIn) == nil)
         }
         try check(ledger.events.isEmpty)
-        let notice = try store.simulateWeekly(ticket, at: noon, calendar: utc, history: &ledger, policy: optIn)
-        try check(notice?.body == "Your weekly check-in is ready in Hushmind.")
         let file = root.appendingPathComponent("fictional-simulation.json")
-        let data = try JSONEncoder().encode(ledger)
+        let notice = try MockOutbox(file: file).present(ticket, from: store, at: noon)
+        try check(notice?.body == "Your weekly check-in is ready in Hushmind.")
+        let data = try Data(contentsOf: file)
         try check(!String(decoding: data, as: UTF8.self).contains("Juniper"))
-        try data.write(to: file, options: .atomic)
         print("Simulation history bytes for one presentation \(data.count)")
         let reopened = try JournalStore(root: root)
+        try check(MockOutbox(file: file).present(ticket, from: reopened, at: noon) == nil)
         var restored = try JSONDecoder().decode(WeeklyHistory.self, from: Data(contentsOf: file))
         try check(reopened.simulateWeekly(ticket, at: noon, calendar: utc, history: &restored, policy: optIn) == nil)
         try check(reopened.candidate(10, restored) == nil && reopened.candidate(17, restored) == nil)
