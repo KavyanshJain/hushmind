@@ -132,6 +132,12 @@ enum AppVerification {
                         guard week.achievements.count == 3, week.confirmedAchievements.isEmpty else {
                             throw Failure("tentative progress boundary")
                         }
+                        let policy = WeeklyPolicy(optedIn: true, quietStart: 1, quietEnd: 2)
+                        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: anchor)!
+                        guard try store.fictionalWeek(at: noon, calendar: .current) != nil,
+                              try store.weeklyCandidate(at: noon, calendar: .current, history: WeeklyHistory(), policy: policy) == nil
+                        else { throw Failure("weekly provisional boundary") }
+                        metrics["fictional_week_only"] = "passed"
                         metrics["mixed_case_project_and_tentative_period"] = "passed"
                         metrics["two_related_written_and_one_voice_observation"] = "passed"
                         if phase == "automaticCheck" {
@@ -139,7 +145,8 @@ enum AppVerification {
                             guard try store.progressEvents(relatedTo: project.id).isEmpty,
                                   try store.progressEvents().count == 2 else { throw Failure("stale project link") }
                             try store.applyMemory(.reset)
-                            guard try store.progressEvents().isEmpty,
+                            guard try store.fictionalWeek(at: noon, calendar: .current) == nil,
+                                  try store.progressEvents().isEmpty,
                                   try store.entry(id: voice.id)?.original == voice.original,
                                   try store.reminderState().tasks.contains(where: { $0.id == alert.id }),
                                   try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)

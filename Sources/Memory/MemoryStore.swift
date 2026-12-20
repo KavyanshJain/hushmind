@@ -589,9 +589,15 @@ extension JournalStore {
                     SELECT memory_id FROM progress_basis WHERE identity_key=? AND confirmed=0
                     AND reported<? AND entry_id<>? LIMIT 2
                     """, [.text(disputed), .date(source.created), .uuid(source.id)], { string($0, 0) })
-                if matches.count == 1 {
+                // A later denial also vetoes weekly use of a uniquely matched
+                // confirmation. Its original record and period remain authoritative.
+                let targets = try matches.isEmpty ? rows("""
+                    SELECT memory_id FROM progress_basis WHERE identity_key=? AND confirmed=1
+                    AND reported<? AND entry_id<>? LIMIT 2
+                    """, [.text(disputed), .date(source.created), .uuid(source.id)], { string($0, 0) }) : matches
+                if targets.count == 1 {
                     try run("INSERT OR IGNORE INTO progress_disputes VALUES(?,?,?)",
-                            [.text(matches[0]), .uuid(source.id), .integer(Int64(source.revision))])
+                            [.text(targets[0]), .uuid(source.id), .integer(Int64(source.revision))])
                 }
                 continue
             }

@@ -248,6 +248,8 @@ struct ProgressEvent: Sendable {
     let timing: String
     let confirmed: Bool
     let scope: String
+    let identity: String
+    let revision: Int64
 
     var inferred: Bool { scope.hasPrefix("inferred.") }
 
@@ -299,6 +301,16 @@ extension JournalStore {
     /// Report windows use saved local days, never infer an event date from
     /// absence. Open reports are observations, not a current task status.
     func progressPeriod(from start: Date, until end: Date, calendar: Calendar) throws -> ProgressPeriod {
+        let events = try lock.withLock {
+            try transaction(readOnly: true) { try readPeriod(from: start, until: end, calendar: calendar) }
+        }
+        let eligible = events.filter { !$0.inferred || $0.confirmed }
+        return ProgressPeriod(achievements: eligible.filter { [.completed,.learned,.started,.resumed,.partial].contains($0.kind) },
+                              openReports: eligible.filter { [.attempted,.planned,.paused].contains($0.kind) })
+    }
+
+    // Caller holds the store lock and snapshot, including any policy checks.
+    func readPeriod(from start: Date, until end: Date, calendar: Calendar, weekly: Bool = false) throws -> [ProgressEvent] {
         guard end > start, end.timeIntervalSince(start) <= 32 * 86400 else { throw MemoryStoreError.invalid }
         var local = Calendar(identifier: .gregorian)
         local.timeZone = calendar.timeZone
@@ -306,15 +318,10 @@ extension JournalStore {
             String(format: "%04d-%02d-%02d", local.component(.year, from: date),
                    local.component(.month, from: date), local.component(.day, from: date))
         }
-        let events = try lock.withLock {
-            try transaction(readOnly: true) { try readProgress(seed: nil, limit: 100, days: (day(start),day(end))) }
-        }
-        let eligible = events.filter { !$0.inferred || $0.confirmed }
-        return ProgressPeriod(achievements: eligible.filter { [.completed,.learned,.started,.resumed,.partial].contains($0.kind) },
-                              openReports: eligible.filter { [.attempted,.planned,.paused].contains($0.kind) })
+        return try readProgress(seed: nil, limit: 100, days: (day(start),day(end)), weekly: weekly)
     }
 
-    private func readProgress(seed: UUID?, limit: Int, days: (String,String)? = nil) throws -> [ProgressEvent] {
+    private func readProgress(seed: UUID?, limit: Int, days: (String,String)? = nil, weekly: Bool = false) throws -> [ProgressEvent] {
         var filter = "", args: [Value] = []
         if let seed {
             guard let pair = try rows("SELECT project_key,linked_project FROM permitted_progress WHERE memory_id=?",
@@ -337,11 +344,15 @@ extension JournalStore {
         } else if let days {
             filter = "WHERE event_day>=? AND event_day<?"
             args = [.text(days.0),.text(days.1)]
+            if weekly {
+                // Even a confirmed observation with a subsequent dispute stays quiet.
+                filter += " AND NOT EXISTS (SELECT 1 FROM progress_disputes d WHERE d.memory_id=permitted_progress.memory_id)"
+            }
         }
         args.append(.integer(Int64(min(100, max(0, limit)))))
         var names = [String:String]()
         return try rows("""
-            SELECT memory_id,entry_id,kind,text,linked_project,event_day,timing,confirmed,project_key,scope
+            SELECT memory_id,entry_id,kind,text,linked_project,event_day,timing,confirmed,project_key,scope,identity_key,revision
             FROM permitted_progress \(filter) ORDER BY event_day DESC,reported DESC,ordinal,memory_id LIMIT ?
             """, args) { row in
                 guard let id = UUID(uuidString: string(row, 0)), let entry = UUID(uuidString: string(row, 1)),
@@ -351,7 +362,8 @@ extension JournalStore {
                 let title = names[key] ?? string(row, 4)
                 return ProgressEvent(id: id, source: entry, kind: scope.hasSuffix("paused") ? .paused : kind, quote: string(row, 3),
                     project: title.isEmpty ? nil : title, day: string(row, 5), timing: string(row, 6),
-                    confirmed: sqlite3_column_int(row, 7) != 0, scope: scope)
+                    confirmed: sqlite3_column_int(row, 7) != 0, scope: scope, identity: string(row, 10),
+                    revision: sqlite3_column_int64(row, 11))
             }
     }
 }

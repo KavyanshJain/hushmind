@@ -16,6 +16,47 @@ private extension PersonalMemory {
     }
 }
 
+private struct FictionalWeeklySheet: View {
+    let palette: JournalPalette
+    @Environment(\.dismiss) private var dismiss
+    @State private var index = 0
+
+    var body: some View {
+        let weeks = FictionalWeek.examples
+        let week = weeks[index]
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Weekly preview").font(.title.bold()).accessibilityAddTraits(.isHeader)
+            Text("Fictional examples only. Your journal stays private and no notifications are sent.")
+                .font(.callout).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+            Divider()
+            Text(week.name).font(.headline).accessibilityAddTraits(.isHeader)
+            Group {
+                if let message = week.message {
+                    Text(verbatim: message).font(.system(.title2, design: .serif))
+                        .journalControl("memory.weekly.message")
+                } else {
+                    Label("No message this week", systemImage: "moon")
+                        .foregroundStyle(palette.muted).journalControl("memory.weekly.quiet")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+            HStack {
+                Button("Previous", systemImage: "chevron.left") { index -= 1 }
+                    .disabled(index == 0).keyboardShortcut(.leftArrow, modifiers: [])
+                Text("\(index + 1) of \(weeks.count)").monospacedDigit().foregroundStyle(palette.muted)
+                Button("Next", systemImage: "chevron.right") { index += 1 }
+                    .disabled(index == weeks.count - 1).keyboardShortcut(.rightArrow, modifiers: [])
+                    .journalControl("memory.weekly.next")
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                    .journalControl("memory.weekly.done")
+            }.buttonStyle(JournalGlassButtonStyle(palette: palette))
+        }
+        .padding(24).frame(width: 480).foregroundStyle(palette.ink).background(palette.paper)
+    }
+}
+
 struct MemoryView: View {
     @ObservedObject var center: MemoryCenter
     @FocusState.Binding var searchFocus: JournalSearchField?
@@ -30,6 +71,7 @@ struct MemoryView: View {
     @State private var selectedID: UUID?
     @State private var editor: MemoryDraft?
     @State private var showPrivacy = false
+    @State private var showWeekly = false
     @State private var confirmation: MemoryConfirmation?
 
     private var palette: JournalPalette { theme.palette(scheme) }
@@ -70,6 +112,7 @@ struct MemoryView: View {
         .sheet(item: $editor) { draft in
             MemoryEditor(center: center, draft: draft, palette: palette)
         }
+        .sheet(isPresented: $showWeekly) { FictionalWeeklySheet(palette: palette) }
         .sheet(isPresented: $showPrivacy) { MemoryPrivacy(center: center, palette: palette) }
         .sheet(item: $confirmation) { prompt in
             MemoryDecision(prompt: prompt, center: center, didExclude: didExcludeSource)
@@ -87,6 +130,11 @@ struct MemoryView: View {
                 Spacer()
                 GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
+                        Button("Weekly preview", systemImage: "calendar") { showWeekly = true }
+                            .labelStyle(.iconOnly)
+                            .help("Weekly preview with fictional examples")
+                            .buttonStyle(JournalGlassButtonStyle(palette: palette))
+                            .journalControl("memory.weekly")
                         Button("Privacy", systemImage: "lock.shield") { showPrivacy = true }
                             .buttonStyle(JournalGlassButtonStyle(palette: palette))
                             .disabled(center.settings == nil)

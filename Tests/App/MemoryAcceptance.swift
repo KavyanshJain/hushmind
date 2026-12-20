@@ -140,6 +140,12 @@ enum MemoryAcceptance {
         QAMemoryEffects.shared.reduced = true
         try await ReviewPictures.require("memory.reduced")
         try await ReviewPictures.captureBoth("memory-accessibility", showing: "memory.reduced", theme: theme, folder: folder)
+        try await ReviewPictures.press("memory.weekly")
+        try await ReviewPictures.captureBoth("memory-weekly", showing: "memory.weekly.message", theme: theme, folder: folder)
+        try await ReviewPictures.press("memory.weekly.next")
+        try await ReviewPictures.captureBoth("memory-weekly-quiet", showing: "memory.weekly.quiet", theme: theme, folder: folder)
+        try await ReviewPictures.press("memory.weekly.done")
+        try await ReviewPictures.absent("memory.weekly.done")
         QAMemoryEffects.shared.reduced = false
 
         try await ReviewPictures.press("memory.privacy")
