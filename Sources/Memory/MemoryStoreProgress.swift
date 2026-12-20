@@ -53,12 +53,13 @@ struct LocalProgressExtractor: ProgressExtracting {
             var start = 0
             var offset = lead.range.length
             for end in Self.split.matches(in: line, range: bounds).map(\.range) + [NSRange(location: bounds.length, length: 0)] {
+                guard end.location - start >= offset else { break }
                 let quote = (line as NSString).substring(with: NSRange(location: start, length: end.location-start))
                 let body = (quote as NSString).substring(from: offset)
                 guard let item = parse(body, quote: quote) else { break }
                 result.append(item)
+                if result.count >= 12 { return result }
                 if item.kind == .planned || item.kind == .attempted || item.kind == .cancelled { break }
-                if result.count == 12 { return result }
                 start = NSMaxRange(end)
                 offset = (line as NSString).substring(from: start).lowercased().hasPrefix("i ") ? 2 : 0
             }
@@ -91,6 +92,8 @@ struct LocalProgressExtractor: ProgressExtracting {
                     project = (target as NSString).substring(with: name.range(at: 1))
                 }
             }
+            // An unresolved pronoun cannot identify an accomplishment.
+            if kind == .completed && ["it", "this", "that", "them", "everything"].contains(target.lowercased()) { return nil }
             let action = verb == "finished" ? "completed" : verb
             let key = [kind.rawValue, action, target].joined(separator: "|")
             return ProgressObservation(kind: kind, quote: quote, project: project, identity: key,

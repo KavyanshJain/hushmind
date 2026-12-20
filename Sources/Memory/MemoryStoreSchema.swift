@@ -55,16 +55,6 @@ extension JournalStore {
             CREATE TRIGGER progress_restrict AFTER UPDATE OF excluded ON entry_reviews WHEN new.excluded=1 BEGIN
                 UPDATE entries SET progress_consent=0 WHERE id=new.entry_id;
             END;
-            CREATE TRIGGER progress_block_capture AFTER INSERT ON entries
-            WHEN new.progress_consent<>0 AND EXISTS(
-                SELECT 1 FROM memory_blocks WHERE instr(memory_key(new.text),key)>0) BEGIN
-                UPDATE entries SET progress_consent=0 WHERE id=new.id;
-            END;
-            CREATE TRIGGER progress_block_revision AFTER UPDATE OF text ON entries
-            WHEN new.progress_consent<>0 AND EXISTS(
-                SELECT 1 FROM memory_blocks WHERE instr(memory_key(new.text),key)>0) BEGIN
-                UPDATE entries SET progress_consent=0 WHERE id=new.id;
-            END;
             CREATE TABLE memory_progress(
                 memory_id TEXT PRIMARY KEY REFERENCES memory_records(id) ON DELETE CASCADE,
                 kind TEXT NOT NULL CHECK(kind IN ('started','activity','planned','learned','partial',

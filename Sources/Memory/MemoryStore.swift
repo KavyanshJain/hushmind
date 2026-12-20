@@ -195,12 +195,10 @@ extension JournalStore: PersonalMemoryStore {
                     guard !key.isEmpty else { throw MemoryStoreError.invalid }
                     try run("INSERT OR IGNORE INTO memory_blocks VALUES(?,?)",
                             [.text(key), .text(term.trimmingCharacters(in: .whitespacesAndNewlines))])
+                    try revokeBlockedProgress()
                     // Do not cancel unrelated work. Remove affected claims even
                     // if the phrase is unblocked before a worker finishes.
                     try execute("""
-                        UPDATE entries SET progress_consent=0
-                        WHERE id IN (SELECT entry_id FROM entry_analysis_jobs)
-                        AND NOT EXISTS (SELECT 1 FROM memory_allowed a WHERE a.id=entries.id);
                         DELETE FROM memory_jobs WHERE NOT EXISTS
                             (SELECT 1 FROM memory_allowed a WHERE a.id=memory_jobs.entry_id);
                         DELETE FROM memory_records WHERE confirmed=0 AND id IN (
@@ -210,6 +208,7 @@ extension JournalStore: PersonalMemoryStore {
                             (SELECT 1 FROM memory_allowed a WHERE a.id=memory_preserved.entry_id);
                         """)
                 case let .unblock(term):
+                    try revokeBlockedProgress()
                     try run("DELETE FROM memory_blocks WHERE key=?", [.text(memoryKey(term))])
                 case let .permissions(enabled, paused, history, epoch):
                     guard try readMemorySettings().epoch == epoch else { throw MemoryStoreError.changed }
@@ -228,6 +227,16 @@ extension JournalStore: PersonalMemoryStore {
                 }
             }
         }
+    }
+
+    // Revoke matching queue items both when installing a block and just
+    // before lifting it, covering text saved during the blocked interval.
+    private func revokeBlockedProgress() throws {
+        try execute("""
+            UPDATE entries SET progress_consent=0
+            WHERE id IN (SELECT entry_id FROM entry_analysis_jobs)
+              AND EXISTS (SELECT 1 FROM memory_blocks WHERE instr(memory_key(entries.text),key)>0);
+            """)
     }
 
     /// Only called inside the locked reset transaction. Single-record deletes
