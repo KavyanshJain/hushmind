@@ -146,7 +146,7 @@ extension JournalStore: PersonalMemoryStore {
                     SELECT entry_id FROM memory_jobs
                     UNION ALL
                     SELECT x.entry_id FROM memory_records m JOIN memory_evidence x ON x.memory_id=m.id
-                        WHERE m.confirmed=0 AND m.method='quote'
+                        WHERE m.confirmed=0 AND m.method='quote' AND m.algorithm=1
                     LIMIT 32
                     """, []) { UUID(uuidString: string($0, 0)) }
                 return try ids.compactMap { try $0.flatMap { try quoteInput($0, reviewing: true) } }
@@ -198,6 +198,9 @@ extension JournalStore: PersonalMemoryStore {
                     // Do not cancel unrelated work. Remove affected claims even
                     // if the phrase is unblocked before a worker finishes.
                     try execute("""
+                        UPDATE entries SET progress_consent=0
+                        WHERE id IN (SELECT entry_id FROM entry_analysis_jobs)
+                        AND NOT EXISTS (SELECT 1 FROM memory_allowed a WHERE a.id=entries.id);
                         DELETE FROM memory_jobs WHERE NOT EXISTS
                             (SELECT 1 FROM memory_allowed a WHERE a.id=memory_jobs.entry_id);
                         DELETE FROM memory_records WHERE confirmed=0 AND id IN (
@@ -293,8 +296,9 @@ extension JournalStore: PersonalMemoryStore {
         if let start, let end, end <= start { throw MemoryStoreError.invalid }
     }
 
+    @discardableResult
     private func insertMemory(_ raw: String, sources: [MemorySource], event: String? = nil,
-                      start: Date? = nil, end: Date? = nil, epoch: Int, automatic: Bool = false) throws {
+                      start: Date? = nil, end: Date? = nil, epoch: Int, automatic: Bool = false, algorithm: Int64 = 1) throws -> UUID {
         let wording = try checkedWording(raw)
         let event = try event.map(checkedWording)
         try validateInterval(start, end)
@@ -319,10 +323,10 @@ extension JournalStore: PersonalMemoryStore {
         let method = automatic ? "quote" : (sources.isEmpty ? "manual" : "selection")
         try run("""
             INSERT INTO memory_records(id,epoch,text,event,valid_from,valid_until,created,modified,method,algorithm,confirmed)
-            VALUES(?,?,?,?,?,?,?,?,?,1,?)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)
             """, [.uuid(id), .integer(Int64(epoch)), .text(wording), event.map(Value.text) ?? .null,
                   start.map(Value.date) ?? .null, end.map(Value.date) ?? .null, .date(now), .date(now),
-                  .text(method), .integer(automatic ? 0 : 1)])
+                  .text(method), .integer(algorithm), .integer(automatic ? 0 : 1)])
         for source in sources {
             try run("INSERT INTO memory_evidence VALUES(?,?,?,?)",
                     [.uuid(id), .uuid(source.id), .integer(Int64(source.revision)), .text(source.kind)])
@@ -331,6 +335,7 @@ extension JournalStore: PersonalMemoryStore {
             }
         }
         try recordDecision(id, "create")
+        return id
     }
 
     private func recordDecision(_ id: UUID, _ action: String) throws {
@@ -359,6 +364,10 @@ extension JournalStore: PersonalMemoryStore {
         let broad = ["forget", "reject", "delete", "correct"].contains(reason)
         let scopes = reason == "dismiss" && !item.sources.isEmpty ? item.sources.map(\.id.uuidString) : [""]
         var denied = [item.text]
+        if let identity = try rows("SELECT identity_key FROM memory_progress WHERE memory_id=?",
+                                   [.uuid(item.id)], { string($0, 0) }).first {
+            denied.append("progress:" + identity)
+        }
         if broad {
             if let event = item.event, !memoryKey(event).isEmpty { denied.append(event) }
             denied += item.sources.map(\.text)
@@ -429,7 +438,7 @@ extension JournalStore {
                 FROM memory_policy)
             AND NOT EXISTS(SELECT 1 FROM memory_source_veto WHERE entry_id=a.id)
             AND NOT EXISTS(SELECT 1 FROM memory_evidence x JOIN memory_records m ON m.id=x.memory_id
-                WHERE x.entry_id=a.id AND (?=0 OR m.method<>'quote' OR m.confirmed<>0 OR m.text<>trim(a.text)
+                WHERE x.entry_id=a.id AND (?=0 OR m.algorithm<>1 OR m.method<>'quote' OR m.confirmed<>0 OR m.text<>trim(a.text)
                     OR x.revision<>a.memory_revision OR x.kind<>a.kind))
             """, [.uuid(id), .integer(reviewing ? 1 : 0)], readMemorySource).first, !memoryKey(source.text).isEmpty else { return nil }
         if reviewing {
@@ -494,6 +503,89 @@ extension JournalStore {
                 try insertMemory(source.text, sources: [source], epoch: work.epoch, automatic: true)
                 return true
             }
+        }
+    }
+}
+
+extension JournalStore {
+    // Called under the store lock, both before extraction and inside the
+    // transaction consuming the ordinary job. A grant cannot backfill history.
+    private func progressSource(_ job: EntryAnalysisJob) throws -> MemorySource? {
+        guard try rows("""
+            SELECT 1 FROM entries e JOIN entry_analysis_jobs j ON j.entry_id=e.id
+            JOIN memory_policy p ON p.singleton=1
+            WHERE e.analysis_live=1 AND length(CAST(e.text AS BLOB))<=16384
+              AND e.id=? AND j.token=? AND e.memory_revision=? AND e.memory_epoch=p.epoch
+              AND p.enabled AND NOT p.paused AND e.progress_consent=p.consent_revision
+              AND e.memory_barrier=p.barrier AND e.created=? AND e.kind=? AND e.creation_zone IS ?
+            """, [.uuid(job.entry.id), .text(job.token), .integer(job.revision), .date(job.entry.created),
+                  .text(job.entry.kind), job.entry.creationZoneID.map(Value.text) ?? .null], { _ in true }).first == true,
+              let source = try quoteInput(job.entry.id),
+              job.entry.text.utf8.elementsEqual(source.text.utf8) else { return nil }
+        return source
+    }
+
+    struct PreparedProgress {
+        fileprivate let token: String
+        fileprivate let observations: [ProgressObservation]
+    }
+
+    func prepareProgress(_ job: EntryAnalysisJob) throws -> PreparedProgress? {
+        guard let source = try lock.withLock({ try progressSource(job) }) else { return nil }
+        return PreparedProgress(token: job.token, observations: LocalProgressExtractor().observations(in: source.text))
+    }
+
+    // Called inside the analysis transaction. Validate the optional input
+    // before consuming the token and write only after consumption succeeds.
+    func consumeAnalysis(_ job: EntryAnalysisJob, progress: PreparedProgress?) throws -> Bool {
+        let entry = job.entry
+        let source = try progress == nil ? nil : progressSource(job)
+        try run("""
+            DELETE FROM entry_analysis_jobs WHERE entry_id=? AND token=? AND EXISTS (
+                SELECT 1 FROM entries e WHERE e.id=? AND e.memory_revision=? AND e.analysis_live=1
+                  AND e.text=? AND e.created=? AND e.kind=? AND e.creation_zone IS ?
+                  AND NOT EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1))
+            """, [.uuid(entry.id), .text(job.token), .uuid(entry.id), .integer(job.revision),
+                  .text(entry.text), .date(entry.created), .text(entry.kind), entry.creationZoneID.map(Value.text) ?? .null])
+        guard sqlite3_changes(db) == 1 else { return false }
+        if let source, let progress, progress.token == job.token {
+            try storeProgress(progress.observations, source: source, job: job)
+        }
+        return true
+    }
+
+    #if PROGRESS_TEST
+    func injectFixture(_ items: [ProgressObservation], job: EntryAnalysisJob) throws {
+        try lock.withLock {
+            try transaction {
+                _ = try consumeAnalysis(job, progress: PreparedProgress(token: job.token, observations: items))
+            }
+        }
+    }
+    #endif
+
+    private func storeProgress(_ observations: [ProgressObservation], source: MemorySource, job: EntryAnalysisJob) throws {
+        guard let epoch = try rows("SELECT epoch FROM memory_policy", [], { Int(sqlite3_column_int64($0, 0)) }).first else { return }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = job.entry.reviewCalendar.timeZone
+        for (ordinal, item) in observations.prefix(12).enumerated() {
+            guard !item.quote.isEmpty, source.text.range(of: item.quote, options: .literal) != nil,
+                  try rows("SELECT 1 FROM memory_suppressions WHERE digest IN (?,?) AND scope IN ('',?)",
+                           [.text(try memoryDigest(item.quote)), .text(try memoryDigest("progress:" + item.identity)),
+                            .uuid(source.id)], { _ in true }).isEmpty else { continue }
+            let date = calendar.date(byAdding: .day, value: item.timing == "yesterday" ? -1 : 0, to: source.created) ?? source.created
+            let day = String(format: "%04d-%02d-%02d", calendar.component(.year, from: date),
+                             calendar.component(.month, from: date), calendar.component(.day, from: date))
+            if item.kind == .completed && !item.repeated {
+                let filter = item.timing == "reported" ? "" : " AND event_day=?"
+                let args: [Value] = [.text(item.identity)] + (filter.isEmpty ? [] : [.text(day)])
+                if try !rows("SELECT 1 FROM permitted_progress WHERE identity_key=?" + filter + " LIMIT 1",
+                             args, { _ in true }).isEmpty { continue }
+            }
+            let id = try insertMemory(item.quote, sources: [source], epoch: epoch, automatic: true, algorithm: 2)
+            try run("INSERT INTO memory_progress VALUES(?,?,?,?,?,?,?,?)",
+                    [.uuid(id), .text(item.kind.rawValue), item.project.map(Value.text) ?? .null,
+                     .text(item.identity), .text(day), .text(item.timing), .date(source.created), .integer(Int64(ordinal))])
         }
     }
 }

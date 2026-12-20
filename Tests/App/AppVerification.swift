@@ -66,23 +66,29 @@ enum AppVerification {
                     let imagined = "I finished the project in my head, but I haven't even started it yet."
                     let milestone = "I finally graduated!"
                     if phase == "automaticSeed" {
+                        try store.applyMemory(.permissions(enabled: true, epoch: store.memorySettings().epoch))
+                        let project = UUID(), skill = UUID()
                         s.setProcessingPaused(true)
                         guard await s.saveText(note), await s.saveText(repair),
                               await s.saveText(cancelled), await s.saveText(imagined), await s.saveText(milestone),
+                              await s.saveText("I started Project Cedar.", id: project, capture: s.beginCapture(project)),
+                              await s.saveText("I learned Swift while working on Project Cedar.", id: skill, capture: s.beginCapture(skill)),
                               try await s.saveFixture(URL(fileURLWithPath: path), transcribe: true),
+                              try await s.saveFixture(folder.appendingPathComponent("degree.wav"), transcribe: true),
                               try store.nextAnalysis()?.entry.text == note else { throw Failure("pending work lost") }
                         metrics["typed_and_voice_queued"] = "passed"
                     } else {
                         s.setProcessingPaused(false)
                         try await until({
-                            s.entries.contains { $0.kind == "voice" && $0.status == "done" && !$0.original.isEmpty } &&
+                            s.entries.filter { $0.kind == "voice" && $0.status == "done" && !$0.original.isEmpty }.count == 2 &&
                             s.reminders.tasks.contains { $0.automatic && $0.source.contains("Maya") && $0.alert }
                         }, seconds: 90)
                         try await until { (try? store.nextAnalysis()) == nil }
                         await s.reminders.refresh()
                         let inferred = try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)
                         guard let typed = s.entries.first(where: { $0.original == note }),
-                              let voice = s.entries.first(where: { $0.kind == "voice" && $0.status == "done" }),
+                              let voice = s.entries.first(where: { $0.kind == "voice" && $0.original.localizedCaseInsensitiveContains("happy") }),
+                              let degree = s.entries.first(where: { $0.kind == "voice" && $0.original.localizedCaseInsensitiveContains("graduated") }),
                               s.reminders.tasks.filter({ $0.entryID == typed.id }).count == 1,
                               inferred.contains(where: { $0.entryID == typed.id && $0.provenance == .selfReported }),
                               let alert = s.reminders.tasks.first(where: { $0.entryID == typed.id }),
@@ -112,6 +118,27 @@ enum AppVerification {
                         metrics["voice_explicit_alerts"] = String(voiceTasks.filter(\.alert).count)
                         guard voiceTasks.count == 1 && voiceTasks.allSatisfy({ voice.original.contains($0.source) && $0.alert })
                             else { throw Failure("synthetic speech reminder") }
+                        let observations = try store.progressEvents()
+                        guard let project = observations.first(where: { $0.kind == .started }),
+                              observations.count == 3, observations.allSatisfy({ !$0.confirmed }),
+                              observations.contains(where: { $0.source == degree.id && $0.kind == .completed }),
+                              try store.progressEvents(relatedTo: project.id).map(\.kind) == [.learned],
+                              try store.memoryContext(query: "", limit: 10).isEmpty else {
+                            throw Failure("progress provenance or relationship")
+                        }
+                        metrics["two_related_written_and_one_voice_observation"] = "passed"
+                        if phase == "automaticCheck" {
+                            try store.applyMemory(.exclude(project.source))
+                            guard try store.progressEvents(relatedTo: project.id).isEmpty,
+                                  try store.progressEvents().count == 2 else { throw Failure("stale project link") }
+                            try store.applyMemory(.reset)
+                            guard try store.progressEvents().isEmpty,
+                                  try store.entry(id: voice.id)?.original == voice.original,
+                                  try store.reminderState().tasks.contains(where: { $0.id == alert.id }),
+                                  try store.moodRecords(in: MoodRecord.allDates, label: nil, offset: 0, limit: 30)
+                                    .contains(where: { $0.entryID == typed.id }) else { throw Failure("reset boundary") }
+                            metrics["exclusion_and_reset"] = "passed"
+                        }
                         metrics["durable_automatic_processing"] = "passed"
                     }
                 case "memory", "memoryReopen":

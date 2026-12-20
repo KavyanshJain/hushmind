@@ -337,6 +337,7 @@ extension JournalStore {
     }
 
     private func commitValidated(_ job: EntryAnalysisJob, _ output: EntryUnderstanding) throws -> Bool {
+        let observations = try prepareProgress(job)
         let entry = job.entry
         func cited(_ quote: String) -> Bool {
             !quote.isEmpty && entry.text.range(of: quote, options: .literal) != nil
@@ -368,14 +369,7 @@ extension JournalStore {
         return try lock.withLock {
             try Task.checkCancellation()
             return try transaction {
-                try run("""
-                    DELETE FROM entry_analysis_jobs WHERE entry_id=? AND token=? AND EXISTS (
-                        SELECT 1 FROM entries e WHERE e.id=? AND e.memory_revision=? AND e.analysis_live=1
-                          AND e.text=? AND e.created=? AND e.kind=? AND e.creation_zone IS ?
-                          AND NOT EXISTS (SELECT 1 FROM entry_reviews WHERE entry_id=e.id AND excluded=1))
-                    """, [.uuid(entry.id), .text(job.token), .uuid(entry.id), .integer(job.revision),
-                          .text(entry.text), .date(entry.created), .text(entry.kind), entry.creationZoneID.map(Value.text) ?? .null])
-                guard sqlite3_changes(db) == 1 else { return false }
+                guard try consumeAnalysis(job, progress: observations) else { return false }
                 try run("""
                     UPDATE entries SET reading=CASE WHEN edited=0 THEN ? END,completed_count=? WHERE id=?
                     """, [reading, .integer(Int64(completions)), .uuid(entry.id)])

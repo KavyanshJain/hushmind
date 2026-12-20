@@ -190,9 +190,9 @@ final class JournalStore: @unchecked Sendable {
     func saveText(id: UUID, text: String, capture: MemoryCapture?) throws {
         try lock.withLock {
             try run("""
-                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch, memory_barrier, analysis_live)
+                INSERT INTO entries (id, created, text, original, kind, status, creation_zone, memory_epoch, memory_barrier, analysis_live, progress_consent)
                 VALUES (?, ?, ?, ?, 'text', 'none', ?,
-                    (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,1)
+                    (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,1,(SELECT consent_revision FROM memory_policy))
                 ON CONFLICT(id) DO NOTHING
                 """, [.uuid(id), .date(Date()), .text(text), .text(text), .text(TimeZone.current.identifier)]
                      + captureValues(capture, id: id))
@@ -229,9 +229,9 @@ final class JournalStore: @unchecked Sendable {
                 try Self.syncDirectory(audioDirectory)
                 try transaction {
                     try run("""
-                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch, memory_barrier, analysis_live)
+                        INSERT INTO entries (id, created, text, original, kind, status, audio, creation_zone, memory_epoch, memory_barrier, analysis_live, progress_consent)
                         VALUES (?, ?, '', '', 'voice', ?, ?, ?,
-                                (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,?)
+                                (SELECT CASE WHEN enabled AND NOT paused AND consent_revision=? THEN epoch ELSE 0 END FROM memory_policy),?,?,(SELECT consent_revision FROM memory_policy))
                         """, [.uuid(id), .date(recordedAt), .text(transcribe ? "pending" : "none"),
                               .text(name), .text(zone.identifier)] + captureValues(capture, id: id) + [.integer(capture?.entry == id && capture?.mount == mountID ? 1 : 0)])
                     try run("INSERT OR IGNORE INTO file_removals (directory, name) VALUES ('staging', ?)",
@@ -384,7 +384,7 @@ final class JournalStore: @unchecked Sendable {
     private func migrate() throws {
         let version = try rows("PRAGMA user_version", []) { sqlite3_column_int($0, 0) }.first ?? 0
         switch version {
-        case 4, 5, 6, 7, 8:
+        case 4, 5, 6, 7, 8, 9:
             return
         case 3:
             try migrateMoods()

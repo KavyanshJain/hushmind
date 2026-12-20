@@ -3,7 +3,7 @@ import Foundation
 extension JournalStore {
     func migratedHistory() throws {
         let settings = try memorySettings()
-        try check(scalar("PRAGMA user_version") == "8")
+        try check(scalar("PRAGMA user_version") == "9")
         try check(settings.enabled && !settings.paused && settings.hasLegacyLinks && !settings.allowHistory)
         try check(settings.epoch == 1 && settings.blockedTerms == ["hidden"])
         try check(scalar("SELECT count(*) FROM entry_analysis_jobs") == "0")

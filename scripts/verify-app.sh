@@ -39,6 +39,8 @@ elif [[ "${1:-}" == "review" ]]; then
 elif [[ "${1:-}" == "automatic" ]]; then
   phases=(automaticSeed automaticReopen automaticCheck)
   say -v Samantha -o "$qa_dir/story.aiff" "I felt happy this morning. Remind me tomorrow at eleven AM to send Maya the draft."
+  say -v Samantha -o "$qa_dir/degree.aiff" "I finally graduated from college."
+  ffmpeg -hide_banner -loglevel error -i "$qa_dir/degree.aiff" -ar 16000 -ac 1 "$qa_dir/degree.wav"
   export HUSHMIND_QA_REVIEW_WAV="$qa_dir/story.wav"
   ffmpeg -hide_banner -loglevel error -i "$qa_dir/story.aiff" -ar 16000 -ac 1 "$HUSHMIND_QA_REVIEW_WAV"
 elif [[ "${1:-}" == "reviewPictures" ]]; then

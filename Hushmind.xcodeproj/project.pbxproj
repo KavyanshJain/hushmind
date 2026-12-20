@@ -39,6 +39,7 @@
 		AF26F151A81866F42B221121 /* MemoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 205D6A59650BCC8284E1D4D7 /* MemoryModels.swift */; };
 		B231DE423CCBA6C1FF8EE9C1 /* MoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5E2FC0E08D64CF307744F2 /* MoodModels.swift */; };
 		B836C8B7D95076ED97683350 /* ReviewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BD48CE5A19176A25747BFD /* ReviewStore.swift */; };
+		B9D6F40784D39E3CD823D123 /* MemoryStoreProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07EBF009AA4A210F50476E6D /* MemoryStoreProgress.swift */; };
 		BC6EDDF736CCFDF1FE4A6057 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A83920EAB4F91CD15771A /* JournalView.swift */; };
 		C2E5E97166E01F22FA5B2CAC /* AcceptanceReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B069AB2499269E24B04AE1 /* AcceptanceReview.swift */; };
 		CA232E61BF4B1723BDB8D7D3 /* ReviewAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C54127A822BF17F17A85DE /* ReviewAnalysis.swift */; };
@@ -53,6 +54,7 @@
 
 /* Begin PBXFileReference section */
 		018B1F46F9AA7599F5A45D4B /* MoodCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodCalendar.swift; sourceTree = "<group>"; };
+		07EBF009AA4A210F50476E6D /* MemoryStoreProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStoreProgress.swift; sourceTree = "<group>"; };
 		0971E4F30BFFE3BF2152936E /* MoodPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPictures.swift; sourceTree = "<group>"; };
 		0DD2A015A5869191D1B6A37D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		146AB219D5E421A27E006025 /* AppVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVerification.swift; sourceTree = "<group>"; };
@@ -237,6 +239,7 @@
 				2B16E22C2EDE02484209117C /* MemoryCenter.swift */,
 				205D6A59650BCC8284E1D4D7 /* MemoryModels.swift */,
 				C0D56013113CE8BCA764F7B1 /* MemoryStore.swift */,
+				07EBF009AA4A210F50476E6D /* MemoryStoreProgress.swift */,
 				55E4FC01DC8C1813D375BBB3 /* MemoryStoreSchema.swift */,
 			);
 			path = Memory;
@@ -367,6 +370,7 @@
 				F28A71B5A539B46A39690B43 /* MemoryCenter.swift in Sources */,
 				AF26F151A81866F42B221121 /* MemoryModels.swift in Sources */,
 				581EAD368A0C4452B8EE22B1 /* MemoryStore.swift in Sources */,
+				B9D6F40784D39E3CD823D123 /* MemoryStoreProgress.swift in Sources */,
 				9B4DCA2FE1126072606A11B6 /* MemoryStoreSchema.swift in Sources */,
 				A97653D78E3126B6E80D3BB3 /* MemoryView.swift in Sources */,
 				A5823905F272AB7E707F0375 /* MicrophoneCapture.swift in Sources */,

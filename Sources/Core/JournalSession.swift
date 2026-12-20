@@ -383,6 +383,7 @@ final class JournalSession: ObservableObject {
                     guard !shuttingDown else { return }
                     refresh()
                     moods.reload()
+                    memory.reload()
                     await reminders.refresh()
                     if empty { break }
                 }

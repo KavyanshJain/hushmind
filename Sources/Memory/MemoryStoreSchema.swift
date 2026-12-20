@@ -33,14 +33,63 @@ extension JournalStore {
 
     func migrateMemory() throws {
         let version = try rows("PRAGMA user_version", [], { sqlite3_column_int($0, 0) }).first
-        guard let version, (4...7).contains(version) else { return }
+        guard let version, (4...8).contains(version) else { return }
         try transaction {
             // A vault already on v7 must retain its grants and suppression barriers.
             if version < 7 { try upgradeThroughV7(from: version) }
-            try migrateObservationSources()
+            if version < 8 { try migrateObservationSources() }
             if version == 7 { try validatePendingAutomaticAlerts() }
-            try execute("PRAGMA user_version = 8")
+            try migrateProgress()
+            try execute("PRAGMA user_version = 9")
         }
+    }
+
+    private func migrateProgress() throws {
+        // No prior capture (including queued analysis or delayed audio) is live
+        // for this extractor. Exclusion permanently revokes automatic replay.
+        try execute("""
+            ALTER TABLE entries ADD COLUMN progress_consent INTEGER NOT NULL DEFAULT 0;
+            CREATE TRIGGER progress_exclude AFTER INSERT ON entry_reviews WHEN new.excluded=1 BEGIN
+                UPDATE entries SET progress_consent=0 WHERE id=new.entry_id;
+            END;
+            CREATE TRIGGER progress_restrict AFTER UPDATE OF excluded ON entry_reviews WHEN new.excluded=1 BEGIN
+                UPDATE entries SET progress_consent=0 WHERE id=new.entry_id;
+            END;
+            CREATE TRIGGER progress_block_capture AFTER INSERT ON entries
+            WHEN new.progress_consent<>0 AND EXISTS(
+                SELECT 1 FROM memory_blocks WHERE instr(memory_key(new.text),key)>0) BEGIN
+                UPDATE entries SET progress_consent=0 WHERE id=new.id;
+            END;
+            CREATE TRIGGER progress_block_revision AFTER UPDATE OF text ON entries
+            WHEN new.progress_consent<>0 AND EXISTS(
+                SELECT 1 FROM memory_blocks WHERE instr(memory_key(new.text),key)>0) BEGIN
+                UPDATE entries SET progress_consent=0 WHERE id=new.id;
+            END;
+            CREATE TABLE memory_progress(
+                memory_id TEXT PRIMARY KEY REFERENCES memory_records(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL CHECK(kind IN ('started','activity','planned','learned','partial',
+                    'attempted','completed','resumed','cancelled')),
+                project TEXT COLLATE BINARY,
+                identity_key TEXT NOT NULL,
+                event_day TEXT NOT NULL,
+                timing TEXT NOT NULL CHECK(timing IN ('reported','today','yesterday')),
+                reported REAL NOT NULL,
+                ordinal INTEGER NOT NULL
+            ) WITHOUT ROWID;
+            CREATE INDEX progress_project ON memory_progress(project,event_day DESC,reported DESC,ordinal,memory_id);
+            CREATE INDEX progress_identity ON memory_progress(identity_key,event_day);
+            CREATE INDEX progress_time ON memory_progress(event_day DESC,reported DESC,ordinal,memory_id);
+            CREATE TRIGGER progress_revised AFTER UPDATE OF text,event,valid_from,valid_until ON memory_records
+            WHEN new.text<>old.text OR new.event IS NOT old.event OR new.corrected=1
+              OR new.valid_from IS NOT old.valid_from OR new.valid_until IS NOT old.valid_until BEGIN
+                DELETE FROM memory_progress WHERE memory_id=new.id;
+            END;
+            CREATE VIEW permitted_progress AS
+                SELECT p.*,m.text,m.confirmed,x.entry_id,x.revision
+                FROM memory_progress p JOIN memory_visible m ON m.id=p.memory_id
+                JOIN memory_evidence x ON x.memory_id=p.memory_id
+                WHERE (SELECT enabled AND NOT paused FROM memory_policy);
+            """)
     }
 
     private func upgradeThroughV7(from version: Int32) throws {

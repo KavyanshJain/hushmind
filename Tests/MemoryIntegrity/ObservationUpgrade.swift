@@ -6,7 +6,7 @@ extension JournalStore {
     }
 
     func migratedV7() throws {
-        try check(scalar("PRAGMA user_version") == "8")
+        try check(scalar("PRAGMA user_version") == "9")
         let settings = try memorySettings()
         try check(settings.enabled && !settings.paused && settings.allowHistory && settings.blockedTerms == ["courtyard"])
         try check(sources("canal").count == 1 && sources("orchid").isEmpty)

@@ -39,7 +39,7 @@ status=0
 "$scratch/checks" "$scratch/vault" verify
 mkdir "$scratch/fresh" "$scratch/v5" "$scratch/legacy"
 "$scratch/checks" "$scratch/fresh" fresh
-for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store,StoreSchema}.swift; do
   git show "1593fb3d5e3b5483228bdef133386719950370e1:$name" > "$scratch/v5/$(basename "$name")"
 done
 "${compiler[@]}" "$scratch"/v5/*.swift Tests/MemoryIntegrity/SeedV5.swift -o "$scratch/seed5"
@@ -64,7 +64,7 @@ echo "PASS v5 atomicity after failure and process death"
 "$scratch/checks" "$scratch/legacy" v5
 
 mkdir "$scratch/v6" "$scratch/previous" "$scratch/grants"
-for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store,StoreSchema}.swift; do
   git show "dbcd724971e4568214e11aa0fafbb7b5c7c72099:$name" > "$scratch/v6/$(basename "$name")"
 done
 "${compiler[@]}" "$scratch"/v6/*.swift Tests/MemoryIntegrity/SeedV6.swift -o "$scratch/seed6"
@@ -94,7 +94,7 @@ echo "PASS v6 atomicity after failure and process death"
 "$scratch/checks" "$scratch/grants" grants
 
 mkdir "$scratch/v7" "$scratch/automatic"
-for name in "${sources[@]}" Sources/Memory/Memory{Models,Store*}.swift; do
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store,StoreSchema}.swift; do
   git show "ef7037bbf0abbf57b2d4134d2018ae381084c48f:$name" > "$scratch/v7/$(basename "$name")"
 done
 "${compiler[@]}" "$scratch"/v7/*.swift Tests/MemoryIntegrity/SeedV7.swift -o "$scratch/seed7"
@@ -118,3 +118,27 @@ status=0
 [[ "$(snapshot_v7)" == "$before" ]]
 echo "PASS v7 atomicity after failure and process death"
 "$scratch/checks" "$scratch/automatic" v7
+
+mkdir "$scratch/v8" "$scratch/build11"
+for name in "${sources[@]}" Sources/Memory/Memory{Models,Store,StoreSchema}.swift; do
+  git show "c33060e3a2dfa0d8e602e1d450bcafe8b1a7d425:$name" > "$scratch/v8/$(basename "$name")"
+done
+"${compiler[@]}" "$scratch"/v8/*.swift Tests/MemoryIntegrity/SeedV8.swift -o "$scratch/seed8"
+"$scratch/seed8" "$scratch/build11"
+snapshot_v8() {
+  sqlite3 "$scratch/build11/Journal.sqlite3" "
+    PRAGMA user_version; PRAGMA integrity_check; PRAGMA foreign_key_check;
+    SELECT count(*) FROM pragma_table_info('entries') WHERE name='progress_consent';
+    SELECT count(*) FROM sqlite_master WHERE name='memory_progress';
+    SELECT * FROM memory_policy; SELECT * FROM entry_analysis_jobs;
+    SELECT * FROM memory_records; SELECT * FROM journal_tasks; SELECT * FROM review_feelings;"
+}
+before="$(snapshot_v8)"
+[[ "$before" == $'8\nok\n0\n0\n'* ]]
+"$scratch/checks" "$scratch/build11" denied
+[[ "$(snapshot_v8)" == "$before" ]]
+status=0
+"$scratch/checks" "$scratch/build11" interrupt || status=$?
+[[ "$status" == 84 && "$(snapshot_v8)" == "$before" ]]
+echo "PASS v8 atomicity after failure and process death"
+"$scratch/checks" "$scratch/build11" v8
