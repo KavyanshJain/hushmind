@@ -14,6 +14,7 @@ struct ReviewPassage: Codable, Equatable, Sendable {
 }
 
 struct FeelingCandidate: Codable, Equatable, Sendable {
+    var indirect: Bool? = nil
     var label: String
     var quote: String
 }
@@ -522,6 +523,9 @@ extension ReviewAnalysis {
             }
             cursor = NSMaxRange(range)
             var body = automaticBody(quote)
+            if moodRetraction.matches(body), let last = excerpts.indices.last {
+                excerpts[last].feelings.removeAll()
+            }
             // Interpret a conversational withdrawal inside this entry only.
             // Keep the reading and the quoted source independent of this step.
             if let topic = cancellationTopic(in: body) {
@@ -997,6 +1001,10 @@ extension ReviewAnalysis {
     }
 
     private static func automaticFeelings(in body: String, evidence: String) -> ([FeelingCandidate], String) {
+        // An idiom supports a suggestion, never a direct self-report.
+        if let cue = indirectMoods.first(where: { $0.0.matches(body) }) {
+            return ([FeelingCandidate(indirect: true, label: cue.1, quote: evidence)], "")
+        }
         var labels: [String] = []
         var remaining = body
         var match = automaticFeeling.first(in: remaining)
@@ -1098,7 +1106,14 @@ extension ReviewAnalysis {
                 units.append(unit)
             }
         }
-        let quotes = units
+        // Keep conjunctions attached even when analysis split at the pronoun.
+        var joined: [String] = []
+        for unit in units {
+            if let previous = joined.last, danglingJoin.matches(previous) {
+                joined[joined.count - 1] += " " + unit
+            } else { joined.append(unit) }
+        }
+        let quotes = joined
         if !voice {
             guard quotes.count > 1 else { return source }
             if sentenceEnd.matches(source) {
@@ -1127,8 +1142,17 @@ extension ReviewAnalysis {
                 // A comma at an identified new-thought boundary becomes a full stop.
                 if words.hasSuffix(",") { words.removeLast() }
             }
+            if voice, words.range(of: #"(?i)\b(?:um|uh|erm) (?:um|uh|erm)\b"#, options: .regularExpression) != nil {
+                words = words.replacingOccurrences(of: #"(?i) +(?:um|uh|erm)(?: +(?:um|uh|erm))+ +(?=\p{L})"#,
+                                                   with: " ", options: .regularExpression)
+            }
+            if !sentenceEnd.matches(words) {
+                for (pattern, replacement) in readingCommas {
+                    words = pattern.expression.stringByReplacingMatches(in: words, range: words.fullRange, withTemplate: replacement)
+                }
+            }
             let body = automaticBody(words)
-            let continuation = joinedThought.matches(words) && !paragraph.isEmpty
+            let continuation = readingJoin.matches(words) && !paragraph.isEmpty
                 && !terminalPunctuation.matches(quotes[index - 1])
             let newPlan = !continuation && paragraph.count >= 2 && (automaticTaskIntention.matches(body)
                 || automaticAppointment.matches(body) || reminderRequest.matches(body))
@@ -1136,7 +1160,7 @@ extension ReviewAnalysis {
             // complete thought. Keep related sentences together when possible.
             let content = Set(words.lowercased().split { !$0.isLetter }.filter { $0.count > 4 }.map(String.init))
             let change = !continuation && paragraph.count >= 4 && !content.isEmpty
-                && terms.isDisjoint(with: content) && !correctionOpening.matches(words)
+                && (paragraph.count >= 7 || terms.isDisjoint(with: content)) && !correctionOpening.matches(words)
             if (topicTransition.matches(words) || newPlan || change), !paragraph.isEmpty {
                 paragraphs.append(paragraph.joined(separator: " "))
                 paragraph.removeAll()
@@ -1149,7 +1173,7 @@ extension ReviewAnalysis {
             words = lowercasePronoun.expression.stringByReplacingMatches(in: words, range: words.fullRange,
                                                                           withTemplate: "I")
             if !terminalPunctuation.matches(words), (voiceStatementStart.matches(words) || quotes.count > 1) {
-                let joined = index + 1 < quotes.count && joinedThought.matches(quotes[index + 1])
+                let joined = index + 1 < quotes.count && readingJoin.matches(quotes[index + 1])
                 words += joined ? "," : "."
             }
             paragraph.append(words)
@@ -1160,8 +1184,14 @@ extension ReviewAnalysis {
 
     private static let literalContent = Pattern(#"https?://|www\.|\S+@\S+|[*_]{2}|\x60|\b(?:mr|mrs|dr|prof|e\.g|i\.e)\.\s"#)
     private static let mixedCase = Pattern(#"(?-i:^[a-z]+[A-Z])"#)
+    private static let readingJoin = Pattern(#"^(?!and yeah\b)(?:and|but|then)\s+"#)
+    private static let danglingJoin = Pattern(#"\b(?:and|but|because|so that|and yeah|but then somehow)$"#)
+    private static let readingCommas = [
+        (Pattern(#"^(anyway|meanwhile|honestly|and yeah|in other news|on another note|switching gears) (?=\p{L})"#), "$1, "),
+        (Pattern(#"(\p{L}) (but (?:then|somehow|i|we)\b|maybe (?:with|after|around)\b|honestly$)"#), "$1, $2")
+    ]
     private static let readingBoundary = Pattern(
-        #"\s+(?=i (?:went|came|walked|saw|sat|had|got|took|was|did|kept|spent|forgot|left|woke|think|don['’]t|didn['’]t|couldn['’]t|tried|noticed|found|ran|met|stopped)\b|we (?:went|came|took|had|were|saw|spent|got|sat|walked|left|stopped|waited|decided|stayed|ran)\b|(?:the next morning|later on|on the way home|by the time|then we|there (?:was|were)|it (?:turns out|made me|reminded me)|we (?:have|still have)|that was (?:the|my)|this was (?:the|my))\b)"#
+        #"\s+(?=and yeah i\b|on a different note\b|speaking of\b|the next day\b|i (?:finished|managed|realized|decided|started|learned|finally|went|came|walked|saw|sat|had|got|took|was|did|kept|spent|forgot|left|woke|think|don['’]t|didn['’]t|couldn['’]t|tried|noticed|found|ran|met|stopped)\b|we (?:went|came|took|had|were|saw|spent|got|sat|walked|left|stopped|waited|decided|stayed|ran)\b|(?:the next morning|later on|on the way home|by the time|then we|there (?:was|were)|it (?:turns out|made me|reminded me)|we (?:have|still have)|that was (?:the|my)|this was (?:the|my))\b)"#
     )
     private static func readingUnits(_ quote: String) -> [String] {
         guard !embeddedSpeech.matches(quote), !conditional.matches(quote) else { return [quote] }
@@ -1174,7 +1204,7 @@ extension ReviewAnalysis {
         var start = 0, result: [String] = []
         for cut in readingBoundary.expression.matches(in: quote, range: quote.fullRange) {
             let lead = input.substring(with: NSRange(location: start, length: cut.range.location - start))
-            guard lead.split(separator: " ").count >= 4, !unfinishedClause.matches(lead),
+            guard lead.split(separator: " ").count >= 4, !danglingJoin.matches(lead), !unfinishedClause.matches(lead),
                   !projection.matches(lead), !introductoryFragment.matches(lead) else { continue }
             result.append(lead)
             start = NSMaxRange(cut.range)
@@ -1291,8 +1321,13 @@ extension ReviewAnalysis {
     private static let automaticFeelingLabel =
         #"(?:(?:a\s+(?:bit|little)|kind\s+of|sort\s+of|really|very|quite|so|deeply|extremely|pretty|somewhat|both|also|still|especially|oddly|surprisingly|incredibly|weirdly|totally|super|simultaneously|equally|honestly|mostly|finally|actually|completely|genuinely|rather|more|slightly|absolutely|a bit more|a little more|just|somehow|unexpectedly|at once|too)\s+)*(scattered|overwhelmed|anxious|worried|stressed|relieved|calm|happy|sad|frustrated|angry|lonely|grateful|proud|excited|nervous|hopeful|disappointed|afraid|tired|drained|ashamed|embarrassed|upset|confused|discouraged|restless|joyful|insecure|irritable|envious|guilty|scared|content|exhausted|annoyed|peaceful|optimistic|pessimistic|unhappy|numb|bored|jealous|hurt|miserable|burned out|burnt out|thrilled|delighted|cheerful|ecstatic|energized|energised|focused|motivated|furious|irritated|uneasy|tense|relaxed|contented|gloomy|terrified|panicked|stuck|homesick|elated|joyous|dreadful|deflated|heartbroken|unsettled|surprised|devastated|shocked|satisfied|distracted|disheartened|impatient|inspired|thankful|low|blue|flat|disconnected|helpless|uncomfortable|gutted|overjoyed|curious|confident|unsure|unmotivated|sleepy|worn out|moved|shaky|fed up|lost|amazed|unfocused|overstimulated|distraught|crushed|weary|pleased)\b"#
     private static let automaticFeeling = Pattern(#"^(?:feeling\s+|\#(automaticFeelingOpening))\#(automaticFeelingLabel)"#)
+    private static let moodRetraction = Pattern(#"^(?:scratch that|i take that back|(?:no|actually|correction)[, :]+i (?:wasn['’]t|am not|didn['’]t feel))\b"#)
+    private static let indirectMoods = [
+        (Pattern(#"^i feel like (?:everything|things|it all|all my work) (?:is|are|keeps?|has been) piling up(?: on me)?[.!]*$"#), "overwhelmed"),
+        (Pattern(#"^(?:what a relief|that['’]s (?:such )?a relief|i can finally breathe again)[.!]*$"#), "relieved")
+    ]
     private static let resumedFeeling = Pattern(
-        #"^\s+(?:about|after|over|with|by|at|for)\s+(?:it|this|that|myself|(?:the|my|our)\s+\p{L}+),?\s+(?:and|but|yet)\s+\#(automaticFeelingLabel)"#
+        #"^\s+(?:about|after|over|with|by|at|for)\s+(?:it|this|that|myself|him|her|them|(?:the|my|our)\s+\p{L}+),?\s+(?:and|but|yet)\s+\#(automaticFeelingLabel)"#
     )
     private static let automaticJoinedFeeling = Pattern(#"^(?:\s*,\s*(?:(?:and|but|yet|though)\s+)?|\s+(?:and|but|yet|though|as well as|and at the same time)\s+)\#(automaticFeelingLabel)"#)
     private static let automaticClauseStart = Pattern(
@@ -1374,7 +1409,7 @@ extension ReviewAnalysis {
         #"^(?:i\b|today\b|this\s+(?:morning|afternoon|evening)\b|we\b|need\s+to\b|meeting\s+with\b|remind\s+me\b|\#(intentionOpening))"#
     )
     private static let joinedThought = Pattern(#"^(?:and|but|then)\s+"#)
-    private static let topicTransition = Pattern(#"^(?:anyway|on another note|changing the subject|later that day|meanwhile|separately|switching gears|in other news|back at home|as for work|after lunch|by evening)\b"#)
+    private static let topicTransition = Pattern(#"^(?:on a different note|speaking of|the next day|anyway|on another note|changing the subject|later that day|meanwhile|separately|switching gears|in other news|back at home|as for work|after lunch|by evening)\b"#)
     private static let lowercasePronoun = Pattern(#"(?<![\p{L}\p{N}])i(?=\b)"#)
     private static let terminalPunctuation = Pattern(#"[.!?;:…][”"’)]*$"#)
 }

@@ -8,7 +8,7 @@ enum ProgressKind: String, Sendable {
 struct ProgressObservation: Sendable {
     let kind: ProgressKind
     let quote: String
-    let project: String?
+    var project: String?
     let identity: String
     let timing: String
     let repeated: Bool
@@ -30,25 +30,34 @@ func projectKey(_ title: String) -> String {
 /// A narrow grammar over the saved words. No proposals from the reading copy
 /// or an alternate analyzer. Abstain across ambiguous speakers or retractions.
 struct LocalProgressExtractor: ProgressExtracting {
+    static let byteLimit = 262_144
+    static let observationLimit = 48
+    private static let resultForm = try! NSRegularExpression(pattern:
+        #"(?i)^got (.{1,120}?) (done|working|running)(?= (?:for|on|in|today|yesterday|again)\b|$)"#)
+    private static let projectFrame = try! NSRegularExpression(pattern:
+        #"(?i)^(?:on|for|back on|while (?:building|developing|working on)) ((?:project )?[\p{L}\d-]+(?: [\p{L}\d-]+){0,2}),\s+(?=i\b)"#)
+    private static let ready = try! NSRegularExpression(pattern:
+        #"(?i)^((?:my |the |project )?[\p{L}\d-]+(?: [\p{L}\d-]+){0,2}) is (?:finally |now )?(?:ready|done)$"#)
     private static let veto = try! NSRegularExpression(pattern:
         #"(?i)["“”?]|\b(if|fiction|character|script|example|dialogue|story|wish|dream\w*|imagin\w*|pretend\w*|hypothetical\w*|would|could have|might|maybe|probably|almost|nearly|joking|joke|kidding|in my head|correction|scratch that|take that back|i lied|turns out|on second thought|i was wrong|i meant|just a dream|didn['’]t|did not|never|wasn['’]t|haven['’]t|not really|not yet|just kidding|said|told|wrote that|remember|recap|as i mentioned|looking back)\b"#)
     private static let opening = try! NSRegularExpression(pattern:
-        #"(?i)^(?:(?:um|uh|oh|right|so|well|guess what)[, ]+)?(?:(?:today|yesterday|this morning|tonight|after a (?:long )?break|at work|after work|this evening)[, ]+)?i(?:(?=['’]m (?:shelving|putting|taking|going)|['’]ll )|(?:['’]ve| have)?\s+)(?:(?:finally|just|successfully|also|really|only|still|even|did)\s+)*"#)
+        #"(?i)^(?:(?:um|uh|oh|right|so|well|honestly|anyway|eventually|in the end|somehow|guess what)[, ]+)?(?:(?:today|yesterday|this morning|tonight|after a (?:long )?break|at work|after work|this evening)[, ]+)?i(?:(?=['’]m (?:shelving|putting|taking|going)|['’]ll )|(?:['’]ve| have)?\s+)(?:(?:finally|somehow|eventually|just|successfully|also|really|only|still|even|did)\s+)*"#)
     private static let nonliteral = try! NSRegularExpression(pattern:
         #"(?i)\b(?:if|unless|would|could have|should have|as if|told|says?|said|quoted?|wrote that|character|script|fiction|story|dialogue|suppose|wish\w*|hop(?:e|ed|ing)|thought|think|guess that|pretend\w*|dream\w*|imagin\w*|in my head|in my mind|jok\w*|kidding|not sure|unsure|uncertain|supposed|what if|example|remember(?:ed)?|looking back|recap|as i mentioned)\b"#)
     // Subjectless diary fragments have weaker attribution. Keep the excerpt
     // tentative and never select it as a direct self-report.
     private static let diary = try! NSRegularExpression(pattern:
-        #"(?i)^(?:(?:finally|just|also|today|yesterday|then|and|well|so|still|at last|changed my mind)[, ]+)*(?=(?:starting|started|began|finished|completed|shipped|submitted|delivered|learned|learnt|resumed|returned to|tried|worked on|taking a break from|back at it with|going to|plan is to|paused|postponed|gave up on|stopped working on|got halfway through|spent|practiced|practised|made progress on)\b)"#)
+        #"(?i)^(?:(?:finally|just|also|today|yesterday|then|and|well|so|still|at last|changed my mind)[, ]+)*(?=(?:managed to|wrapped up|figured out|fixed|built|got|couldn[’']t finish|starting|started|began|finished|completed|shipped|submitted|delivered|learned|learnt|resumed|returned to|tried|worked on|taking a break from|back at it with|going to|plan is to|paused|postponed|gave up on|stopped working on|got halfway through|spent|practiced|practised|made progress on)\b)"#)
     private static let attribution = try! NSRegularExpression(pattern:
         #"(?i)\b(?:he|she|they|says?|said|writes?|wrote|texted|reports?|reported|told|asked|friend|cousin|sister|brother|wife|husband|mom|dad|example|character|quote|fiction|story)\b"#)
+    private static let quoteMarks = try! NSRegularExpression(pattern: #"["“”‘]|(?<![\p{L}\d])['’](?!\d)|(?<=\p{L})['’](?![\p{L}\d])"#)
     private static let sentences = try! NSRegularExpression(pattern: #"[^.!?;\n]+[?]?"#)
     private static let boundaries = try! NSRegularExpression(pattern:
-        #"(?i)(?:,\s*|\s+(?:(?:and|but|then|so|and then)\s+)?)(?=(?:i(?:['’]ve|['’]m)?\s+(?:finally |also |just |only )?(?:didn['’]t|haven['’]t|started|began|worked|finished|graduated|completed|delivered|passed|learned|learnt|submitted|sent|shipped|paused|resumed|tried|made|got|felt|was|am|think|plan|need|want)\b|maybe\b|actually[ ,]|no,|scratch that|i was wrong))|\s+and\s+(?=(?:graduated|completed|delivered|finished|learned|passed|submitted|published|shipped|started|resumed|won)\b)"#)
+        #"(?i)(?:,\s*|\s+(?:(?:and|but|then|so|and then)\s+)?)(?=(?:i(?:['’]ve|['’]m)?\s+(?:finally |also |just |only )?(?:fixed|built|managed|figured|wrapped|practiced|continued|returned|cancelled|didn['’]t|haven['’]t|started|began|worked|finished|graduated|completed|delivered|passed|learned|learnt|submitted|sent|shipped|paused|resumed|tried|made|got|felt|was|am|think|plan|need|want)\b|maybe\b|actually[ ,]|no,|scratch that|i was wrong))|\s+and\s+(?=(?:fixed|built|figured out|graduated|completed|delivered|finished|learned|passed|submitted|published|shipped|started|resumed|won)\b)"#)
     private static let denial = try! NSRegularExpression(pattern:
         #"(?i)^(?:(?:actually|correction|no|turns out|wait)[,: ]+)?i (?:really |actually )?(?:didn['’]t|did not|never|haven['’]t|have not) (?:actually |really |yet )?(finish(?:ed)?|complete[d]?|submit(?:ted)?|ship(?:ped)?|deliver(?:ed)?) (.+)$"#)
     private static let aliasForm = try! NSRegularExpression(pattern:
-        #"(?i)^(.+?)(?:,? (?:also known as|aka|which i call|short for) | \((?:aka )?)([\p{L}\d-]+(?: [\p{L}\d-]+){0,2})\)?$"#)
+        #"(?i)^(.+?)(?:,? (?:also known as|aka|which i call|short for|also called|nicknamed) | \((?:aka )?)([\p{L}\d-]+(?: [\p{L}\d-]+){0,2})\)?$"#)
     private static let generic = Set("""
         a an the my this it that work working school home project projects job class course training practice running
         reading writing painting gym cooking lunch dinner walking learning coding exercise homework report thesis
@@ -56,11 +65,11 @@ struct LocalProgressExtractor: ProgressExtracting {
         yoga beta recorder export feature resume testing coffee town city park office studio library hospital college
         university therapy meditation language classes lessons shopping breakfast errands chores packing meeting
         volunteering sleep journaling studying piano guitar cycling driving travel medicine treatment rehab swimming
-        jogging tasks football art
+        jogging tasks football art dashboard portfolio website draft bug issue layout login page server backend recording
         """.split(whereSeparator: \.isWhitespace).map(String.init))
     private static let qualifier = try! NSRegularExpression(pattern:
         #"(?i)\s+(?:this (?:morning|afternoon|evening)|last night|separately from|until|till|for (?:a|the|two|three|four) (?:day|week|month)|next weekend|today|yesterday|tonight|again|up again|by (?:making|creating|setting|building|writing)|with (?:a|the)|to the printer|after (?:a|the)|next (?:week|month)|but|and i|are done|finished|with some|with the|because)\b.*$"#)
-    private static let connector = try! NSRegularExpression(pattern: #"(?i)(?:^|\s+)(?:for|on|in|of)\s+"#)
+    private static let connector = try! NSRegularExpression(pattern: #"(?i)(?:^|\s+)(?:while (?:building|developing|working on)|for|on|in|of)\s+"#)
 
     private func title(_ target: String, kind: ProgressKind, verb: String) -> (String?, String?, Bool, Bool) {
         var value = target
@@ -121,22 +130,25 @@ struct LocalProgressExtractor: ProgressExtracting {
         (.partial, #"(?:now have|got|finished|completed) (?:one|two|three|four|five|six|\d+) of|made (?:some |good )?progress on|got halfway through|(?:finished|completed|wrote|read) (?:half|part|some|most|\d+%|\d+ of)(?: of)?|am halfway through|got halfway into|managed half of|made it halfway through"#),
         (.completed, #"ran(?= .+ without stopping)"#),
         (.activity, #"spent .{1,40} [a-z]+ing|worked on|practiced|practised|continued|studied|went for|trained for|ran|read|wrote|painted|volunteered at"#),
-        (.completed, #"managed to (?:finish|complete|deliver|publish|pass|submit|ship)|wrapped up|handed in|released|published|turned in|exported|handed over|sent|graduated|finished|completed|delivered|shipped|passed|won|earned|submitted|published|built|launched|released|received|got my first job|got hired|got my (?:driver['’]s |driving )?licen[cs]e|got promoted|got married|got certified|moved into|signed|fixed"#)
+        (.completed, #"managed to (?:wrap up|fix|build|finish|complete|deliver|publish|pass|submit|ship)|wrapped up|handed in|released|published|turned in|exported|handed over|sent|graduated|finished|completed|delivered|shipped|passed|won|earned|submitted|published|built|launched|released|received|got my first job|got hired|got my (?:driver['’]s |driving )?licen[cs]e|got promoted|got married|got certified|moved into|signed|fixed"#)
     ].map { ($0, try! NSRegularExpression(pattern: "(?i)^(?:\($1))(?= |$)")) }
 
     func observations(in text: String) -> [ProgressObservation] {
-        guard text.utf8.count <= 16_384 else { return [] }
+        guard text.utf8.count <= Self.byteLimit, !Task.isCancelled else { return [] }
+        let limit = text.utf8.count > 16_384 ? Self.observationLimit : 12
+        let storage = text as NSString
         var result = [ProgressObservation]()
         var quoted = false, reportedSpeech = false, priorAttribution = false
-        for match in Self.sentences.matches(in: text, range: NSRange(location: 0, length: text.utf16.count)).prefix(64) {
-            let line = (text as NSString).substring(with: match.range).trimmingCharacters(in: .whitespacesAndNewlines)
+        for match in Self.sentences.matches(in: text, range: NSRange(location: 0, length: text.utf16.count)) {
+            if Task.isCancelled { return [] }
+            let line = storage.substring(with: match.range).trimmingCharacters(in: .whitespacesAndNewlines)
             let wasQuoted = quoted || reportedSpeech
             let ambiguousSpeaker = priorAttribution
             priorAttribution = Self.attribution.firstMatch(in: line, range: NSRange(location: 0, length: line.utf16.count)) != nil
             reportedSpeech = line.hasSuffix(":") || line.lowercased().hasSuffix(" said")
-            let marks = line.filter { "\"“”".contains($0) }.count
+            let marks = Self.quoteMarks.numberOfMatches(in: line, range: NSRange(location: 0, length: line.utf16.count))
             if marks % 2 == 1 { quoted.toggle() }
-            guard !wasQuoted, marks == 0, !line.hasSuffix("?"), !line.isEmpty, line.utf8.count <= 2048 else { continue }
+            guard !wasQuoted, marks == 0, !line.hasSuffix("?"), !line.isEmpty else { continue }
             if Self.nonliteral.firstMatch(in: line, range: NSRange(location: 0, length: line.utf16.count)) != nil {
                 if ReviewAnalysis.retractsReport(line), !result.isEmpty { result.removeLast() }
                 continue
@@ -150,16 +162,30 @@ struct LocalProgressExtractor: ProgressExtracting {
             }
             let range = NSRange(location: 0, length: line.utf16.count)
             let isDenial = Self.denial.firstMatch(in: line, range: range) != nil
-            let edges = (isDenial ? [] : Self.boundaries.matches(in: line, range: range).map(\.range)) + [NSRange(location: range.length, length: 0)]
+            let frame = Self.projectFrame.firstMatch(in: line, range: range)
+            let edgeStart = frame?.range.length ?? 0
+            let edges = (isDenial ? [] : Self.boundaries.matches(in: line, range: range).map(\.range).filter { $0.location >= edgeStart }) + [NSRange(location: range.length, length: 0)]
+            let lineStorage = line as NSString
             var start = 0, coordinated = false
             for edge in edges {
-                let fragment = (line as NSString).substring(with: NSRange(location: start, length: edge.location-start))
+                let firstClause = start == 0
+                let fragment = lineStorage.substring(with: NSRange(location: start, length: edge.location-start))
                 let quote = fragment.trimmingCharacters(in: CharacterSet(charactersIn: " ,\t"))
                 let inherits = coordinated
                 coordinated = false
-                let conjunction = (line as NSString).substring(with: edge).trimmingCharacters(in: .whitespaces).lowercased()
+                let conjunction = lineStorage.substring(with: edge).trimmingCharacters(in: .whitespaces).lowercased()
                 start = NSMaxRange(edge)
+                if Task.isCancelled { return [] }
                 if quote.isEmpty { continue }
+                // A long aside can precede a short independent report. Never
+                // turn a truncated fragment into evidence.
+                if quote.utf8.count > 2048 {
+                    if ReviewAnalysis.retractsReport(quote), !result.isEmpty { result.removeLast() }
+                    if Self.veto.firstMatch(in: quote, range: NSRange(location: 0, length: quote.utf16.count)) != nil {
+                        break
+                    }
+                    continue
+                }
                 let bounds = NSRange(location: 0, length: quote.utf16.count)
                 if quote != line && (ReviewAnalysis.retractsReport(quote) || ["no","actually","wait"].contains(quote.lowercased())) {
                     if let previous = result.last, previous.dispute == nil,
@@ -181,10 +207,23 @@ struct LocalProgressExtractor: ProgressExtracting {
                     }
                     continue
                 }
-                let lead = Self.opening.firstMatch(in: quote, range: bounds)
+                // Keep the frame in the literal evidence. It applies only to
+                // the first clause, never to an unnamed event later on.
+                let context = firstClause ? frame : nil
+                let report = context.map { lineStorage.substring(with: NSRange(location: $0.range.length, length: edge.location - $0.range.length)) } ?? quote
+                let lead = Self.opening.firstMatch(in: report, range: NSRange(location: 0, length: report.utf16.count))
                 let diary = ambiguousSpeaker || priorAttribution || inherits ? nil : Self.diary.firstMatch(in: quote, range: bounds)
-                let body = (quote as NSString).substring(from: lead?.range.length ?? diary?.range.length ?? 0)
+                let body = (report as NSString).substring(from: lead?.range.length ?? diary?.range.length ?? 0)
                 if lead == nil && !inherits && diary == nil {
+                    // A status has no established author or completion date.
+                    if !ambiguousSpeaker, !priorAttribution, !ReviewAnalysis.unsafeCompletion(quote),
+                       let status = Self.ready.firstMatch(in: quote, range: bounds),
+                       Self.veto.firstMatch(in: quote, range: bounds) == nil {
+                        let target = (quote as NSString).substring(with: status.range(at: 1))
+                        let project = title(target, kind: .activity, verb: "ready").0
+                        result.append(ProgressObservation(kind: .activity, quote: quote, project: project,
+                            identity: "activity|ready|" + target, timing: "reported", repeated: false, scope: "inferred.activity"))
+                    }
                     // A first-person fragment inside another speaker's report or
                     // a condition must not acquire independent authority.
                     if Self.veto.firstMatch(in: quote, range: bounds) != nil || quote.hasSuffix(":") { break }
@@ -192,13 +231,22 @@ struct LocalProgressExtractor: ProgressExtracting {
                 }
                 if Self.veto.firstMatch(in: quote, range: bounds) != nil { continue }
                 guard var item = parse(body, quote: quote) else { continue }
-                if diary != nil { item.scope = "inferred." + item.scope }
+                if let context, item.project == nil, item.scope != "life" {
+                    let name = lineStorage.substring(with: context.range(at: 1))
+                    if let project = title(name, kind: .activity, verb: "context").0,
+                       name.lowercased().hasPrefix("project ") || line.lowercased().hasPrefix("while ") {
+                        item.project = project
+                    }
+                }
+                if diary != nil || (inherits && result.last?.scope.hasPrefix("inferred.") == true) { item.scope = "inferred." + item.scope }
                 if ![.attempted,.partial,.activity,.started].contains(item.kind) && quote.lowercased().contains(" but ") { continue }
-                if result.count < 12 { result.append(item) }
+                if item.kind != .completed || item.repeated || !result.suffix(Self.observationLimit).contains(where: {
+                    $0.identity.caseInsensitiveCompare(item.identity) == .orderedSame && $0.timing == item.timing
+                }) { result.append(item) }
                 coordinated = conjunction == "and" && ![.attempted,.planned,.cancelled,.paused].contains(item.kind)
             }
         }
-        return Array(result.prefix(12))
+        return Array(result.prefix(limit))
     }
 
     private func parse(_ body: String, quote: String) -> ProgressObservation? {
@@ -210,6 +258,15 @@ struct LocalProgressExtractor: ProgressExtracting {
         let today = lower.hasPrefix("today") || quote.hasSuffix(" today")
         guard !yesterday || !today else { return nil }
         let timing = yesterday ? "yesterday" : today ? "today" : "reported"
+        if let match = Self.resultForm.firstMatch(in: body, range: bounds) {
+            let object = (body as NSString).substring(with: match.range(at: 1))
+            guard object.range(of: #"(?i)\b(?:to|and|but|him|her|them|someone|it|this|myself|he|she|they)\b"#,
+                               options: .regularExpression) == nil else { return nil }
+            let tail = (body as NSString).substring(from: NSMaxRange(match.range))
+            let done = (body as NSString).substring(with: match.range(at: 2)).lowercased() == "done"
+            // Reuse the same completion guards and identity for equivalent reports.
+            return parse((done ? "finished " : "fixed ") + object + tail, quote: quote)
+        }
         for (kind, pattern) in Self.rules {
             guard let match = pattern.firstMatch(in: body, range: bounds) else { continue }
             let verb = (body as NSString).substring(with: match.range).lowercased()
@@ -219,16 +276,18 @@ struct LocalProgressExtractor: ProgressExtracting {
             guard !target.isEmpty || ReviewAnalysis.isLifeMilestone("I " + body) else { return nil }
             if kind == .completed && ReviewAnalysis.unsafeCompletion(quote) { return nil }
             if verb.hasPrefix("got ") && kind == .completed && !ReviewAnalysis.isLifeMilestone("I " + body) { return nil }
-            let (project, alias, introduced, direct) = title(rest, kind: kind, verb: verb)
+            let reference = rest.replacingOccurrences(of: #"(?i)^(?:work(?:ing)? on |building |developing )"#,
+                                                       with: "", options: .regularExpression)
+            let (project, alias, introduced, direct) = title(kind == .started ? reference : rest, kind: kind, verb: verb)
             let scope: String
             if kind == .paused { scope = "paused" }
             else if kind != .completed { scope = "activity" }
             else if ReviewAnalysis.isLifeMilestone("I " + body) { scope = "life" }
-            else if project != nil && direct && ["finished","completed","wrapped up"].contains(verb) { scope = "whole" }
+            else if project != nil && direct && ["finished","completed","wrapped up","managed to finish","managed to wrap up","managed to complete"].contains(verb) { scope = "whole" }
             else { scope = "component" }
             // An unresolved pronoun cannot identify an accomplishment.
             if kind == .completed && ["it", "this", "that", "them", "everything"].contains(target.lowercased()) { return nil }
-            let action = verb == "finished" ? "completed" : verb
+            let action = ["finished","managed to wrap up","managed to finish","managed to complete"].contains(verb) ? "completed" : verb
             let key = [kind.rawValue, action, target].joined(separator: "|")
             return ProgressObservation(kind: kind, quote: quote, project: project, identity: key,
                                        timing: timing, repeated: lower.hasSuffix(" again") || lower.contains(" another "),

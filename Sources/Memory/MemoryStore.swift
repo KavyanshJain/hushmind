@@ -523,7 +523,7 @@ extension JournalStore {
         guard try rows("""
             SELECT 1 FROM entries e JOIN entry_analysis_jobs j ON j.entry_id=e.id
             JOIN memory_policy p ON p.singleton=1
-            WHERE e.analysis_live=1 AND length(CAST(e.text AS BLOB))<=16384
+            WHERE e.analysis_live=1 AND length(CAST(e.text AS BLOB))<=\(LocalProgressExtractor.byteLimit)
               AND e.id=? AND j.token=? AND e.memory_revision=? AND e.memory_epoch=p.epoch
               AND p.enabled AND NOT p.paused AND e.progress_consent=p.consent_revision
               AND e.memory_barrier=p.barrier AND e.created=? AND e.kind=? AND e.creation_zone IS ?
@@ -577,7 +577,7 @@ extension JournalStore {
         guard let epoch = try rows("SELECT epoch FROM memory_policy", [], { Int(sqlite3_column_int64($0, 0)) }).first else { return }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = job.entry.reviewCalendar.timeZone
-        for (ordinal, item) in observations.prefix(12).enumerated() {
+        for (ordinal, item) in observations.prefix(LocalProgressExtractor.observationLimit).enumerated() {
             guard !item.quote.isEmpty, source.text.range(of: item.quote, options: .literal) != nil,
                   try rows("SELECT 1 FROM memory_suppressions WHERE digest IN (?,?) AND scope IN ('',?)",
                            [.text(try memoryDigest(item.quote)), .text(try memoryDigest("progress:" + item.identity)),

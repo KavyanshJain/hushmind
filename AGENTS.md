@@ -55,3 +55,5 @@ Builds 9 through 11 use [schema 8](docs/consent-3.2b.2.md). Keep self-reports di
 Keep reading segmentation separate from action authority. Preserve internal evidence without putting scores or citations in ordinary journaling. Evaluate complete actionable titles and organisation separately. After isolated QA, preserve reports and failed investigations. Remove only verified disposable fixtures from that successful run after process exit and vault detach.
 
 Keep this workflow independent of optional personal memory. Inactive or stale captures and edits require a subsequent deliberate history grant. See [consent rules](docs/consent-3.2b.1.md). Preserve the frozen evaluation split. Follow the [product roadmap](docs/roadmap.md) for progress recognition and occasional encouragement. Do not build a chatbot.
+
+During personal-beta development, run focused regressions and isolated fictional smoke checks. Defer comprehensive benchmarks to final integration. Preserve all privacy, integrity and signature checks.

@@ -379,11 +379,11 @@ extension JournalStore {
                 for item in feelings {
                     try run("""
                         INSERT INTO review_feelings(id,entry_id,suggestion,label,quote,state,inferred,self_reported)
-                        SELECT ?,?,?,?,?,'suggested',1,1 WHERE NOT EXISTS(
+                        SELECT ?,?,?,?,?,'suggested',1,? WHERE NOT EXISTS(
                             SELECT 1 FROM review_feelings WHERE entry_id=? AND mood_label_key(label)=mood_label_key(?))
                         ON CONFLICT(entry_id,suggestion) DO NOTHING
                         """, [.uuid(UUID()), .uuid(entry.id), .text(item.label.lowercased()), .text(item.label),
-                              .text(item.quote), .uuid(entry.id), .text(item.label)])
+                              .text(item.quote), .integer(item.indirect == true ? 0 : 1), .uuid(entry.id), .text(item.label)])
                 }
                 for (key, item) in actions {
                     let kind = item.due == nil ? "none" : item.before ? "before" : item.dateOnly ? "date" : "time"
