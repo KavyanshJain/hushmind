@@ -1,0 +1,622 @@
+[
+  {
+    "history": 1,
+    "day": 1,
+    "voice": false,
+    "text": "I kept calling it the stupid spreadsheet but I'll give it a name. Started Project Lantern today, it's my tracker for all the maintenance visits.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "Started Project Lantern today",
+        "project": "Lantern"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 2,
+    "voice": false,
+    "text": "That tracker was a rabbit hole. I added the three existing visits to Lantern and then worked on the totals for a while. The totals are still wrong.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "added the three existing visits to Lantern",
+        "project": "Lantern"
+      },
+      {
+        "kind": "partial",
+        "anchor": "worked on the totals for a while",
+        "project": "Lantern"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 3,
+    "voice": true,
+    "text": "i opened lantern and just kept trying to make the dates sort by actual month but couldn’t get it to work and i was so angry at myself for wasting nearly an hour",
+    "events": [
+      {
+        "kind": "attempted",
+        "anchor": "trying to make the dates sort by actual month but couldn’t get it to work",
+        "project": "Lantern"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 4,
+    "voice": false,
+    "text": "We went to Lantern Cafe this afternoon. Jo got the cardamom buns again. It was lovely sitting out in the sun for a bit.",
+    "events": []
+  },
+  {
+    "history": 1,
+    "day": 5,
+    "voice": false,
+    "text": "I started Project Lantern Signs this evening — that one's for the craft fair posters. Having two things called Lantern isn't ideal but at least I remember which is which.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "started Project Lantern Signs this evening",
+        "project": "Lantern Signs"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 6,
+    "voice": false,
+    "text": "I fixed the month sorting in Lantern. Somehow the answer was a different date format. Also finished the first poster layout for Lantern Signs before the kettle boiled.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "fixed the month sorting in Lantern",
+        "project": "Lantern"
+      },
+      {
+        "kind": "completed",
+        "anchor": "finished the first poster layout for Lantern Signs",
+        "project": "Lantern Signs"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 7,
+    "voice": false,
+    "text": "thinking I'll do a second poster for Lantern Signs next weekend. On reflection the first layout isn't too bad, I did finish it yesterday after all.",
+    "events": [
+      {
+        "kind": "planned",
+        "anchor": "do a second poster for Lantern Signs next weekend",
+        "project": "Lantern Signs"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 8,
+    "voice": false,
+    "text": "I'm putting Lantern Signs on hold till the fair organizers pick a new venue. And I dropped that plan to do a second poster; the one is plenty.",
+    "events": [
+      {
+        "kind": "paused",
+        "anchor": "putting Lantern Signs on hold",
+        "project": "Lantern Signs"
+      },
+      {
+        "kind": "cancelled",
+        "anchor": "dropped that plan to do a second poster",
+        "project": "Lantern Signs"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 9,
+    "voice": false,
+    "text": "Lantern's overdue visit alerts are live now! The test account got the email. I can finally stop thinking about them.",
+    "events": [],
+    "retracted": true
+  },
+  {
+    "history": 1,
+    "day": 10,
+    "voice": true,
+    "text": "oh hang on what I wrote yesterday about the alerts being live was wrong. that was a preview email from the demo service, I haven't put the overdue alerts live on Lantern yet. anyway I learned how to tell the two kinds of email apart",
+    "events": [
+      {
+        "kind": "learned",
+        "anchor": "learned how to tell the two kinds of email apart",
+        "project": "Lantern"
+      }
+    ]
+  },
+  {
+    "history": 1,
+    "day": 11,
+    "voice": false,
+    "text": "I fixed the month sorting in Lantern. Just remembering last Tuesday's good news because I was feeling a bit useless again.",
+    "events": [],
+    "repeat": true
+  },
+  {
+    "history": 1,
+    "day": 12,
+    "voice": false,
+    "text": "finally finished setting up the overdue visit alerts on Lantern for the proper account. verified them with a new test visit. I would have thought that'd take all night and it took twenty minutes.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "finished setting up the overdue visit alerts on Lantern for the proper account",
+        "project": "Lantern"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 1,
+    "voice": false,
+    "text": "I spent most of the morning thinking about the ugly rug and deciding whether I should just put it by the stairs. Then later I actually made a start on Paper Orchestra, the little sound collage I'm assembling from bits of packaging. Only meant to fiddle for five minutes but it was oddly relaxing.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "made a start on Paper Orchestra",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 2,
+    "voice": false,
+    "text": "Finished recording the cereal box sounds for Paper Orchestra! They sound nothing like a cereal box when you slow them down.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "Finished recording the cereal box sounds for Paper Orchestra",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 3,
+    "voice": true,
+    "text": "sat down with tea and tried to make the kettle recording less hissy in paper orchestra it is still all hiss and i don't want to hear a kettle again for a while",
+    "events": [
+      {
+        "kind": "attempted",
+        "anchor": "tried to make the kettle recording less hissy in paper orchestra",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 4,
+    "voice": false,
+    "text": "Orchestra took the train today. That's our nickname for my rabbit (long story). He was surprisingly calm on the way to the vet. I'm really glad he seems healthy.",
+    "events": []
+  },
+  {
+    "history": 2,
+    "day": 5,
+    "voice": false,
+    "text": "Didn't get far and it felt like an absolute write-off. I did cut out the clicks from the first half of the Paper Orchestra track but the other half still needs doing.",
+    "events": [
+      {
+        "kind": "partial",
+        "anchor": "cut out the clicks from the first half of the Paper Orchestra track",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 6,
+    "voice": false,
+    "text": "Need to give it a rest. Taking a break from Paper Orchestra for a week to let my ears recover.",
+    "events": [
+      {
+        "kind": "paused",
+        "anchor": "Taking a break from Paper Orchestra for a week",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 7,
+    "voice": false,
+    "text": "My cousin called. I got my driver's license in the post at last! All those years imagining driving out to the hills on a whim. Then I burnt the toast, obviously.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "got my driver's license in the post at last",
+        "project": ""
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 8,
+    "voice": false,
+    "text": "The walk did me some good. Back at it with Paper Orchestra this afternoon. Learned how to set a noise gate while cleaning up the sound, which finally made sense.",
+    "events": [
+      {
+        "kind": "resumed",
+        "anchor": "Back at it with Paper Orchestra this afternoon",
+        "project": "Paper Orchestra"
+      },
+      {
+        "kind": "learned",
+        "anchor": "Learned how to set a noise gate",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 9,
+    "voice": false,
+    "text": "I took my laptop to the cafe because there was a delivery due and supposedly I could save time by going when they were there instead of hanging round, which made absolutely no sense because I missed them anyway. Between coffees I finished cutting the clicks from the second half of Paper Orchestra though, and made a final mix of the whole thing. Listened walking home and the taps on the packaging really stand out now.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "finished cutting the clicks from the second half of Paper Orchestra",
+        "project": "Paper Orchestra"
+      },
+      {
+        "kind": "completed",
+        "anchor": "made a final mix of the whole thing",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 10,
+    "voice": false,
+    "text": "I'll upload Paper Orchestra to the family drive at the weekend, when I can check how to share the folder with everyone.",
+    "events": [
+      {
+        "kind": "planned",
+        "anchor": "upload Paper Orchestra to the family drive at the weekend",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 11,
+    "voice": false,
+    "text": "finished uploading Paper Orchestra to the family drive. This is actually the first music thing I have shared with anyone in years. Feels so weird pressing that button.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "finished uploading Paper Orchestra to the family drive",
+        "project": "Paper Orchestra"
+      }
+    ]
+  },
+  {
+    "history": 2,
+    "day": 12,
+    "voice": false,
+    "text": "I started a new recording today called Porch Rain. Felt good to have another creative thing to do in the evening.",
+    "events": [],
+    "action": "exclude"
+  },
+  {
+    "history": 3,
+    "day": 1,
+    "voice": false,
+    "text": "Starting Project Trail Log, my map of the local wheelchair-friendly routes, while the mornings are nice enough to go for walks.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "Starting Project Trail Log",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 2,
+    "voice": false,
+    "text": "For Trail Log I'm going to map the path from the bus stop to the pond tomorrow if I remember my notebook.",
+    "events": [
+      {
+        "kind": "planned",
+        "anchor": "map the path from the bus stop to the pond tomorrow",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 3,
+    "voice": false,
+    "text": "Trail Log: mapped the west path to the pond. It had two kerbs that weren't marked on the old map.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "mapped the west path to the pond",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 4,
+    "voice": false,
+    "text": "Trail Log: mapped the east path to the pond. That one is much nicer to walk along but the turn by the shop is hard to find.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "mapped the east path to the pond",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 5,
+    "voice": false,
+    "text": "It turns out there is already an outfit called Trail riding club in the area. Talked to someone from it near the gate for twenty minutes and heard about a great fish and chip shop. The bus was late.",
+    "events": []
+  },
+  {
+    "history": 3,
+    "day": 6,
+    "voice": false,
+    "text": "New side thing! Started Project Trail Photos separately from Trail Log so I can have a record of tree changes from season to season.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "Started Project Trail Photos",
+        "project": "Trail Photos"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 7,
+    "voice": true,
+    "text": "today for trail photos i finished labeling the first batch of pond pictures and for trail log i updated the map pins for the west path then went home because it started pelting rain",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "finished labeling the first batch of pond pictures",
+        "project": "Trail Photos"
+      },
+      {
+        "kind": "completed",
+        "anchor": "updated the map pins for the west path",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 8,
+    "voice": false,
+    "text": "i literally have nothing to show for all this time. Spent twenty minutes filling in the slope information for the west path in Trail Log, but only got halfway through my field notes.",
+    "events": [
+      {
+        "kind": "partial",
+        "anchor": "filling in the slope information for the west path in Trail Log",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 9,
+    "voice": false,
+    "text": "I finished labeling the second batch of pond pictures for Trail Photos. I nearly gave up because the light makes all those pictures look pretty much the same to me.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "finished labeling the second batch of pond pictures for Trail Photos",
+        "project": "Trail Photos"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 10,
+    "voice": false,
+    "text": "I tried a new scale in Trail Log this morning, failed to get it lined up with the real distance, and went back to the old scale.",
+    "events": [
+      {
+        "kind": "attempted",
+        "anchor": "tried a new scale in Trail Log this morning, failed to get it lined up",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 11,
+    "voice": false,
+    "text": "Yesterday I thought I was just too bad at maps but today I've learned to measure real distances on Trail Log using the grid. The air was cold enough that I could see my breath the whole time.",
+    "events": [
+      {
+        "kind": "learned",
+        "anchor": "learned to measure real distances on Trail Log using the grid",
+        "project": "Trail Log"
+      }
+    ]
+  },
+  {
+    "history": 3,
+    "day": 12,
+    "voice": false,
+    "text": "Finally finished drawing the elevation chart for Trail Log. I had been putting that off for ages and I actually quite like how it looks.",
+    "events": [],
+    "action": "forget"
+  },
+  {
+    "history": 4,
+    "day": 1,
+    "voice": false,
+    "text": "Well, I started Citrine today. The name sounds like some mysterious app but it's really just my attempt at keeping a herb garden on the little ledge outside the office window.",
+    "events": [
+      {
+        "kind": "started",
+        "anchor": "started Citrine today",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 2,
+    "voice": false,
+    "text": "Citrine - filled all four pots with soil and labeled them. Put the basil seeds in. Then I stared at the mess on the floor for so long that dinner was late.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "filled all four pots with soil and labeled them",
+        "project": "Citrine"
+      },
+      {
+        "kind": "completed",
+        "anchor": "Put the basil seeds in",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 3,
+    "voice": false,
+    "text": "At work I knocked out the last of my November invoices. Couldn't believe what a relief that was, I think they had been quietly taking up space in my brain for days.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "knocked out the last of my November invoices",
+        "project": ""
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 4,
+    "voice": false,
+    "text": "ahhhh I lost the little lid for the watering can. Been feeling a bit down and I didn't touch Citrine today. I also haven't cleaned my flat and I didn't even take out the rubbish when the bin lorry came by. Maybe some sleep will help.",
+    "events": []
+  },
+  {
+    "history": 4,
+    "day": 5,
+    "voice": false,
+    "text": "I need a bigger tray. Plan is to build a draining tray for Citrine by next Wednesday; the water dripping on the sill is going to cause trouble.",
+    "events": [
+      {
+        "kind": "planned",
+        "anchor": "build a draining tray for Citrine by next Wednesday",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 6,
+    "voice": false,
+    "text": "Got a coat of blue paint on the board for Citrine's draining tray. Probably two more coats to go, plus the holes and the rubber feet.",
+    "events": [
+      {
+        "kind": "partial",
+        "anchor": "Got a coat of blue paint on the board for Citrine's draining tray",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 7,
+    "voice": false,
+    "text": "Good grief I am so tired. Weighed some flour, lost interest in baking, stared at my phone, had that sad little moment when the day seems to have gone for no reason and then at about seven I drilled all the drainage holes in Citrine's tray. It felt like I was moving through syrup all day. Can't point to a single thing that went right. At least the drill didn't wake anybody as far as I can tell.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "drilled all the drainage holes in Citrine's tray",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 8,
+    "voice": true,
+    "text": "citrine is a pain right now but I watered it and checked the soil before work basically the same routine as last week i wonder when i'll start seeing the seedlings",
+    "events": [
+      {
+        "kind": "activity",
+        "anchor": "watered it and checked the soil before work",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 9,
+    "voice": false,
+    "text": "Changed my mind, going to stop work on Citrine's draining tray altogether. A friend gave me a proper one that fits the sill; gave the board to my neighbor for their shelf.",
+    "events": [
+      {
+        "kind": "cancelled",
+        "anchor": "stop work on Citrine's draining tray altogether",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 10,
+    "voice": false,
+    "text": "I just signed the lease renewal! It had been sitting there stressing me out. No more paperwork for a year, I hope. The bus home was full of teenagers loudly singing that song about rain.",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "signed the lease renewal",
+        "project": ""
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 11,
+    "voice": false,
+    "text": "Citrine sprouted, or at least the basil did, and it made me excited. I learned why you have to plant basil seeds close to the surface while checking whether I'd done it the right way.",
+    "events": [
+      {
+        "kind": "learned",
+        "anchor": "learned why you have to plant basil seeds close to the surface",
+        "project": "Citrine"
+      }
+    ]
+  },
+  {
+    "history": 4,
+    "day": 12,
+    "voice": true,
+    "text": "i put the thyme seeds in the empty pot for citrine and watered the garden and checked the soil before work again nice quiet morning to myself for once",
+    "events": [
+      {
+        "kind": "completed",
+        "anchor": "put the thyme seeds in the empty pot for citrine",
+        "project": "Citrine"
+      },
+      {
+        "kind": "activity",
+        "anchor": "watered the garden and checked the soil before work again",
+        "project": "Citrine"
+      }
+    ]
+  }
+]
