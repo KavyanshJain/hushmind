@@ -1,0 +1,601 @@
+[
+  {
+    "id": "unseen-01",
+    "text": "I was so nervous about the hill by the water tower. This morning I cycled all the way up without stopping. The view was mostly someone's washing.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "nervous"
+    ],
+    "done": [
+      "cycled all the way up without stopping"
+    ],
+    "progress": [],
+    "reading": "I was so nervous about the hill by the water tower. This morning I cycled all the way up without stopping. The view was mostly someone's washing.",
+    "correction": false
+  },
+  {
+    "id": "unseen-02",
+    "text": "i can hear the kettle from bed again please remind me to put the spare key under the blue pot today at eleven am",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "put the spare key under the blue pot",
+        "due": "2026-12-07T11:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I can hear the kettle from bed again. Please remind me to put the spare key under the blue pot today at eleven AM.",
+    "correction": false
+  },
+  {
+    "id": "unseen-03",
+    "text": "The gallery smells like wet cardboard. I need to bring two folding stools on Wednesday and collect the borrowed lamps on Friday.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "bring two folding stools",
+        "due": "2026-12-09",
+        "notify": false
+      },
+      {
+        "title": "collect the borrowed lamps",
+        "due": "2026-12-11",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "The gallery smells like wet cardboard. I need to bring two folding stools on Wednesday and collect the borrowed lamps on Friday.",
+    "correction": false
+  },
+  {
+    "id": "unseen-04",
+    "text": "In my head I won the radio quiz and paid off the scooter with the prize money. In real life the line was busy.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "In my head I won the radio quiz and paid off the scooter with the prize money. In real life the line was busy.",
+    "correction": false
+  },
+  {
+    "id": "unseen-05",
+    "text": "got about halfway through sorting the buttons by size and then the cat discovered the tray i feel tired",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "tired"
+    ],
+    "done": [],
+    "progress": [
+      "halfway through sorting the buttons"
+    ],
+    "reading": "Got about halfway through sorting the buttons by size and then the cat discovered the tray. I feel tired.",
+    "correction": false
+  },
+  {
+    "id": "unseen-06",
+    "text": "Remind me tomorrow at 2 pm to reserve a table for six. The cousins are all in town for once. Dev just sent a photo of his new dining room and there's space for the lot of us. Forget the table reminder, we're eating at his place.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me tomorrow at 2 pm to reserve a table for six. The cousins are all in town for once. Dev just sent a photo of his new dining room and there's space for the lot of us. Forget the table reminder, we're eating at his place.",
+    "correction": true
+  },
+  {
+    "id": "unseen-07",
+    "text": "i finally passed the lifeguard test today i feel proud and also a little surprised",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "proud",
+      "surprised"
+    ],
+    "done": [
+      "passed the lifeguard test"
+    ],
+    "progress": [],
+    "reading": "I finally passed the lifeguard test today. I feel proud and also a little surprised.",
+    "correction": false
+  },
+  {
+    "id": "unseen-08",
+    "text": "I didn't send the drawings. I didn't even get the scanner to turn on. The only thing I finished was my impression of a broken scanner.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I didn't send the drawings. I didn't even get the scanner to turn on. The only thing I finished was my impression of a broken scanner.",
+    "correction": false
+  },
+  {
+    "id": "unseen-09",
+    "text": "Can you remind me to call the piano tuner at 4:15 pm tomorrow? Wait, make that 5:15 pm tomorrow. School pickup runs late on Tuesdays.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "call the piano tuner",
+        "due": "2026-12-08T17:15",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Can you remind me to call the piano tuner at 4:15 pm tomorrow? Wait, make that 5:15 pm tomorrow. School pickup runs late on Tuesdays.",
+    "correction": true
+  },
+  {
+    "id": "unseen-10",
+    "text": "its funny how quiet the flat is when the twins are away i thought id be lonely but i actually feel calm",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "calm"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "It's funny how quiet the flat is when the twins are away. I thought I'd be lonely, but I actually feel calm.",
+    "correction": false
+  },
+  {
+    "id": "unseen-11",
+    "text": "Two tiny victories before breakfast. I fixed the zip on my coat and found my lost bus pass in the lining. Still haven't touched the kitchen drawer.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [
+      "fixed the zip on my coat",
+      "found my lost bus pass"
+    ],
+    "progress": [],
+    "reading": "Two tiny victories before breakfast. I fixed the zip on my coat and found my lost bus pass in the lining. Still haven't touched the kitchen drawer.",
+    "correction": false
+  },
+  {
+    "id": "unseen-12",
+    "text": "remind me to take the bread out today at ten thirty am and remind me to ring the vet today at noon hang on the clinic just called back cancel the vet reminder",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "take the bread out",
+        "due": "2026-12-07T10:30",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me to take the bread out today at ten thirty AM and remind me to ring the vet today at noon. Hang on, the clinic just called back. Cancel the vet reminder.",
+    "correction": true
+  },
+  {
+    "id": "unseen-13",
+    "text": "The upstairs neighbour is learning the flute. The first three notes of the same tune have been drifting in through the bathroom window for an hour. I feel annoyed, which is rich coming from someone who owns a drum kit.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "annoyed"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "The upstairs neighbour is learning the flute. The first three notes of the same tune have been drifting in through the bathroom window for an hour. I feel annoyed, which is rich coming from someone who owns a drum kit.",
+    "correction": false
+  },
+  {
+    "id": "unseen-14",
+    "text": "i have to drop off the costume at the theatre on thursday at six pm the stage door is round the back",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "drop off the costume at the theatre",
+        "due": "2026-12-10T18:00",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I have to drop off the costume at the theatre on Thursday at six PM. The stage door is round the back.",
+    "correction": false
+  },
+  {
+    "id": "unseen-15",
+    "text": "I finished the blanket! Sorry, that's wishful thinking. I've only knitted the first three rows so far. At least the edges look straight.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [
+      "knitted the first three rows"
+    ],
+    "reading": "I finished the blanket! Sorry, that's wishful thinking. I've only knitted the first three rows so far. At least the edges look straight.",
+    "correction": true
+  },
+  {
+    "id": "unseen-16",
+    "text": "At dinner Jo said, “Remind me to return the kayak tomorrow at three.” She was talking to her watch. It played a song about rivers instead.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "At dinner Jo said, “Remind me to return the kayak tomorrow at three.” She was talking to her watch. It played a song about rivers instead.",
+    "correction": false
+  },
+  {
+    "id": "unseen-17",
+    "text": "the lease is in my name now i signed the papers this morning and i feel relieved remind me on saturday at nine am to photograph the meter reading",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "photograph the meter reading",
+        "due": "2026-12-12T09:00",
+        "notify": true
+      }
+    ],
+    "moods": [
+      "relieved"
+    ],
+    "done": [
+      "signed the papers"
+    ],
+    "progress": [],
+    "reading": "The lease is in my name now. I signed the papers this morning and I feel relieved. Remind me on Saturday at nine AM to photograph the meter reading.",
+    "correction": false
+  },
+  {
+    "id": "unseen-18",
+    "text": "Sunday was our first rehearsal in the old hall since the roof fell in. Even the chairs sound different. I got through the opening verse of my solo but stopped before the chorus. Nobody laughed. That was the part I'd been dreading the most, especially with my old music teacher sitting right there in the front row. I need to practise the key change tomorrow. Please remind me on Thursday at 7:40 pm to send Ria the rehearsal recording.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "practise the key change",
+        "due": "2026-12-08",
+        "notify": false
+      },
+      {
+        "title": "send Ria the rehearsal recording",
+        "due": "2026-12-10T19:40",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [
+      "got through the opening verse"
+    ],
+    "reading": "Sunday was our first rehearsal in the old hall since the roof fell in. Even the chairs sound different. I got through the opening verse of my solo but stopped before the chorus. Nobody laughed. That was the part I'd been dreading the most, especially with my old music teacher sitting right there in the front row. I need to practise the key change tomorrow. Please remind me on Thursday at 7:40 pm to send Ria the rehearsal recording.",
+    "correction": false
+  },
+  {
+    "id": "unseen-19",
+    "text": "i was going to paint the fence today but the rain has settled in for the week the paint is still sealed",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I was going to paint the fence today, but the rain has settled in for the week. The paint is still sealed.",
+    "correction": false
+  },
+  {
+    "id": "unseen-20",
+    "text": "I'll pick up the poster tubes on Tuesday. No, on Wednesday. Tuesday is the shop's weekly day off.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "pick up the poster tubes",
+        "due": "2026-12-09",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I'll pick up the poster tubes on Tuesday. No, on Wednesday. Tuesday is the shop's weekly day off.",
+    "correction": true
+  },
+  {
+    "id": "unseen-21",
+    "text": "The bakery turned my sketch into a real cake, complete with crooked chimney. I'm happy. I want to remember that little puff of icing smoke forever.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "happy"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "The bakery turned my sketch into a real cake, complete with crooked chimney. I'm happy. I want to remember that little puff of icing smoke forever.",
+    "correction": false
+  },
+  {
+    "id": "unseen-22",
+    "text": "i need to replace the rubber feet on the kitchen stool and i need to buy a longer shower curtain",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "replace the rubber feet on the kitchen stool",
+        "due": "",
+        "notify": false
+      },
+      {
+        "title": "buy a longer shower curtain",
+        "due": "",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "I need to replace the rubber feet on the kitchen stool and I need to buy a longer shower curtain.",
+    "correction": false
+  },
+  {
+    "id": "unseen-23",
+    "text": "Remind me at 6 pm today to order a taxi for Gran. Remind me at 8 pm today to water the seedlings. The balcony gets a surprising amount of sun this time of year and the soil already looks like dust. Gran just rang from the station. She's sharing a ride with her neighbour, the one with the enormous sunglasses. We won't need a taxi after all, so please drop that reminder.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "water the seedlings",
+        "due": "2026-12-07T20:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me at 6 pm today to order a taxi for Gran. Remind me at 8 pm today to water the seedlings. The balcony gets a surprising amount of sun this time of year and the soil already looks like dust. Gran just rang from the station. She's sharing a ride with her neighbour, the one with the enormous sunglasses. We won't need a taxi after all, so please drop that reminder.",
+    "correction": true
+  },
+  {
+    "id": "unseen-24",
+    "text": "if i ever ran a marathon id tell everyone i finished it in two hours and leave out the bit about the bus",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "If I ever ran a marathon I'd tell everyone I finished it in two hours and leave out the bit about the bus.",
+    "correction": false
+  },
+  {
+    "id": "unseen-25",
+    "text": "On December 15 I have to submit the stall application with a photo of the cart. The fee is lower this year.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "submit the stall application with a photo of the cart",
+        "due": "2026-12-15",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "On December 15 I have to submit the stall application with a photo of the cart. The fee is lower this year.",
+    "correction": false
+  },
+  {
+    "id": "unseen-26",
+    "text": "i felt sad on the way home from the last class the woman who always sat by the door gave me a tiny paper crane",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "sad"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "I felt sad on the way home from the last class. The woman who always sat by the door gave me a tiny paper crane.",
+    "correction": false
+  },
+  {
+    "id": "unseen-27",
+    "text": "My brother got his first short story published. I haven't submitted mine yet. It's strange seeing our surname in print.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "My brother got his first short story published. I haven't submitted mine yet. It's strange seeing our surname in print.",
+    "correction": false
+  },
+  {
+    "id": "unseen-28",
+    "text": "remind me to buy red thread tomorrow at four pm sorry i mean buy green thread tomorrow at four pm the lining is red already",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "buy green thread",
+        "due": "2026-12-08T16:00",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me to buy red thread tomorrow at four PM. Sorry, I mean buy green thread tomorrow at four PM. The lining is red already.",
+    "correction": true
+  },
+  {
+    "id": "unseen-29",
+    "text": "My first paid translation is out in the world. I delivered the final manuscript last night. The editor called this morning just as the milk was boiling over and I could barely hear a word over the hiss. I'm excited about seeing my name on the cover. I've started translating the sequel, only a page or so. I still need to send the invoice by Friday.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "send the invoice",
+        "due": "2026-12-11",
+        "notify": false
+      }
+    ],
+    "moods": [
+      "excited"
+    ],
+    "done": [
+      "delivered the final manuscript"
+    ],
+    "progress": [
+      "started translating the sequel"
+    ],
+    "reading": "My first paid translation is out in the world. I delivered the final manuscript last night. The editor called this morning just as the milk was boiling over and I could barely hear a word over the hiss. I'm excited about seeing my name on the cover. I've started translating the sequel, only a page or so. I still need to send the invoice by Friday.",
+    "correction": false
+  },
+  {
+    "id": "unseen-30",
+    "text": "i got the top shelf level at last but the rest of the bookcase is still in pieces so im only partway through assembling the bookcase",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [
+      "got the top shelf level"
+    ],
+    "progress": [
+      "partway through assembling the bookcase"
+    ],
+    "reading": "I got the top shelf level at last, but the rest of the bookcase is still in pieces, so I'm only partway through assembling the bookcase.",
+    "correction": false
+  },
+  {
+    "id": "unseen-31",
+    "text": "Please remind me on December 11 at 8:05 am to pack the charger for the train. The sockets are under the seats this time.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "pack the charger for the train",
+        "due": "2026-12-11T08:05",
+        "notify": true
+      }
+    ],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Please remind me on December 11 at 8:05 am to pack the charger for the train. The sockets are under the seats this time.",
+    "correction": false
+  },
+  {
+    "id": "unseen-32",
+    "text": "I thought the bus strike would make me anxious. It didn't. I'm angry about the way the school handled it, though.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [
+      "angry"
+    ],
+    "done": [],
+    "progress": [],
+    "reading": "I thought the bus strike would make me anxious. It didn't. I'm angry about the way the school handled it, though.",
+    "correction": false
+  },
+  {
+    "id": "unseen-33",
+    "text": "remind me tomorrow at nine am to check the parcel locker i was sure the little slip was in the bottom of my bag because thats where the driver usually tells me to keep it oh theres a message from min she picked up the parcel on her way out never mind about checking the locker cancel that reminder",
+    "voice": true,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "Remind me tomorrow at nine AM to check the parcel locker. I was sure the little slip was in the bottom of my bag because that's where the driver usually tells me to keep it. Oh, there's a message from Min. She picked up the parcel on her way out. Never mind about checking the locker. Cancel that reminder.",
+    "correction": true
+  },
+  {
+    "id": "unseen-34",
+    "text": "The old cinema is a supermarket now. This is where we used to queue in the rain for the cheap seats. The fruit aisle is exactly where the screen was.",
+    "voice": false,
+    "language": "en",
+    "tasks": [],
+    "moods": [],
+    "done": [],
+    "progress": [],
+    "reading": "The old cinema is a supermarket now. This is where we used to queue in the rain for the cheap seats. The fruit aisle is exactly where the screen was.",
+    "correction": false
+  },
+  {
+    "id": "unseen-35",
+    "text": "i finished mending the fishing net before dawn and i managed to untangle the anchor rope too i need to rinse the boots tonight",
+    "voice": true,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "rinse the boots",
+        "due": "2026-12-07",
+        "notify": false
+      }
+    ],
+    "moods": [],
+    "done": [
+      "finished mending the fishing net",
+      "untangle the anchor rope"
+    ],
+    "progress": [],
+    "reading": "I finished mending the fishing net before dawn and I managed to untangle the anchor rope too. I need to rinse the boots tonight.",
+    "correction": false
+  },
+  {
+    "id": "unseen-36",
+    "text": "I feel frustrated. I'm halfway through filling in the grant form and the website keeps losing my answers. If I ever get this thing submitted, I'm buying the biggest slice of pie in town. For now I need to save a copy of my answers. Remind me tomorrow at 1:30 pm to phone the grants office.",
+    "voice": false,
+    "language": "en",
+    "tasks": [
+      {
+        "title": "save a copy of my answers",
+        "due": "",
+        "notify": false
+      },
+      {
+        "title": "phone the grants office",
+        "due": "2026-12-08T13:30",
+        "notify": true
+      }
+    ],
+    "moods": [
+      "frustrated"
+    ],
+    "done": [],
+    "progress": [
+      "halfway through filling in the grant form"
+    ],
+    "reading": "I feel frustrated. I'm halfway through filling in the grant form and the website keeps losing my answers. If I ever get this thing submitted, I'm buying the biggest slice of pie in town. For now I need to save a copy of my answers. Remind me tomorrow at 1:30 pm to phone the grants office.",
+    "correction": false
+  }
+]
